@@ -3,6 +3,7 @@ package settingdust.lazyyyyy.game
 import org.apache.logging.log4j.LogManager
 import settingdust.lazyyyyy.api.config.FeatureConfig
 import settingdust.lazyyyyy.api.config.FeatureDefinition
+import settingdust.lazyyyyy.util.LoaderAdapter
 import settingdust.lazyyyyy.util.TriState
 import settingdust.lazyyyyy.util.config.ConfigIO
 import settingdust.lazyyyyy.util.config.FeatureEvaluator
@@ -17,6 +18,11 @@ import kotlin.io.path.Path
 object LazyyyyyMixinConfig : FeatureConfig {
     const val FEATURE_PACK_RESOURCES_CACHE = "pack_resources_cache"
     const val FEATURE_PACK_RESOURCES_CACHE_PERSISTENCE = "pack_resources_cache.persistence"
+    const val FEATURE_LAZY_ENTITY_RENDERERS = "lazy_entity_renderers"
+    const val FEATURE_LAZY_ENTITY_RENDERERS_ENTITIES = "lazy_entity_renderers.entities"
+    const val FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES = "lazy_entity_renderers.block_entities"
+    const val FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS = "lazy_entity_renderers.players"
+    const val FEATURE_LAZY_ENTITY_RENDERERS_STRICT_COMPAT = "lazy_entity_renderers.strict_compat"
 
     private val logger = LogManager.getLogger()
 
@@ -44,6 +50,42 @@ object LazyyyyyMixinConfig : FeatureConfig {
             FEATURE_PACK_RESOURCES_CACHE_PERSISTENCE,
             true,
             "Enable pack resources cache persistence."
+        )
+        registerFeature(
+            FEATURE_LAZY_ENTITY_RENDERERS,
+            true,
+            "Enable lazy entity renderer infrastructure."
+        )
+        registerFeature(
+            FEATURE_LAZY_ENTITY_RENDERERS_ENTITIES,
+            true,
+            "Enable lazy on-demand loading for normal entity renderers."
+        )
+        registerFeature(
+            FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES,
+            true,
+            "Enable lazy on-demand loading for block entity renderers."
+        )
+        registerFeature(
+            FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS,
+            false,
+            "Enable lazy on-demand loading for player renderers. Disabled by default for compatibility."
+        )
+        registerFeature(
+            FEATURE_LAZY_ENTITY_RENDERERS_STRICT_COMPAT,
+            true,
+            "Prefer compatibility over aggressive renderer laziness."
+        )
+
+        registerDisableCondition(
+            FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS,
+            {
+                LoaderAdapter.get().isModLoaded("entity_model_features") ||
+                    LoaderAdapter.get().isModLoaded("emf") ||
+                    LoaderAdapter.get().isModLoaded("curios") ||
+                    LoaderAdapter.get().isModLoaded("botania")
+            },
+            "high-risk renderer mods are loaded"
         )
     }
 
@@ -105,6 +147,8 @@ object LazyyyyyMixinConfig : FeatureConfig {
      * Logs the disable reason if feature is disabled.
      */
     fun shouldApplyFeature(featureName: String): Boolean {
+        if (config.isEmpty()) load()
+
         // Find matching config entry by prefix
         val matchedEntry = config.entries.firstOrNull { (key, _) ->
             featureName.startsWith(key)
@@ -127,7 +171,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         return true
     }
 
-    private lateinit var config: Map<String, Boolean>
+    private var config: Map<String, Boolean> = emptyMap()
 
     override fun getDefinitions(): List<FeatureDefinition> = features
 
