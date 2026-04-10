@@ -98,6 +98,12 @@ repositories {
         name = "SettingDust's Maven"
     }
 
+    maven("https://maven.fzzyhmstrs.me/") {
+        content {
+            includeGroup("me.fzzyhmstrs")
+        }
+    }
+
     mavenCentral()
 
     cloche {
@@ -498,23 +504,12 @@ cloche {
     val fasterModuleResolver = common("faster-module-resolver") {
         dependencies {
             compileOnly(catalog.mixin.fabric)
-        }
-
-        project.dependencies {
-            val implementation = lowerCamelCaseGradleName(name, JavaPlugin.IMPLEMENTATION_CONFIGURATION_NAME)
-
-            implementation(project(":")) {
-                capabilities {
-                    requireFeature(commonMain.capabilitySuffix)
-                }
-            }
+            implementation(target(commonMain))
         }
     }
 
     val fasterMixin = common("faster-mixin") {
-        project.dependencies {
-            val compileOnly = lowerCamelCaseGradleName(name, JavaPlugin.COMPILE_ONLY_CONFIGURATION_NAME)
-
+        dependencies {
             compileOnly(catalog.mixin.fabric)
             compileOnly(catalog.hash4j)
         }
@@ -552,9 +547,7 @@ cloche {
         }
 
         dependencies {
-            minecraftVersion.orNull
-                ?.let(String::fabricApiVersion)
-                ?.let(::fabricApi)
+            fabricApi(minecraftVersion.map(String::fabricApiVersion))
 
             modImplementation("net.fabricmc:fabric-language-kotlin:1.13.7+kotlin.2.2.21")
         }
@@ -611,9 +604,17 @@ cloche {
 
     val game201 = common("game:20.1") {
         dependsOn(game)
+        project.dependencies {
+            val compileOnly = lowerCamelCaseGradleName(name, "compileOnly")
+            compileOnly(catalog.fzzy.config.mc1201.fabric)
+        }
     }
     val game211 = common("game:21.1") {
         dependsOn(game)
+        project.dependencies {
+            val compileOnly = lowerCamelCaseGradleName(name, "compileOnly")
+            compileOnly(catalog.fzzy.config.mc121.fabric)
+        }
     }
 
     // endregion
@@ -627,6 +628,8 @@ cloche {
 
         dependencies {
             implementation(catalog.preloadingTricks)
+
+            implementation(target(fasterMixin))
         }
 
         project.dependencies {
@@ -656,6 +659,8 @@ cloche {
             implementation(catalog.preloadingTricks)
             implementation(catalog.betterLog4jConfig)
             localImplementation(catalog.hash4j)
+
+            modImplementation(catalog.fzzy.config.mc1201.fabric)
         }
 
         tasks.named<GenerateFabricModJson>(generateModsManifestTaskName) {
@@ -683,6 +688,7 @@ cloche {
             implementation(catalog.betterLog4jConfig)
             localImplementation(catalog.hash4j)
 
+            modImplementation(catalog.fzzy.config.mc121.fabric)
             modImplementation(catalog.dynamictrees.mc121.fabric)
         }
     }
@@ -758,6 +764,8 @@ cloche {
             modImplementation(catalog.dynamictrees.mc120.forge)
 
             modImplementation(catalog.forgifiedFabricApi.mc120)
+
+            modImplementation(catalog.fzzy.config.mc1201.forge)
         }
 
         tasks {
@@ -840,6 +848,8 @@ cloche {
             implementation(catalog.dynamictrees.mc121.neoforge)
 
             implementation(catalog.forgifiedFabricApi.mc121)
+
+            modImplementation(catalog.fzzy.config.mc121.neoforge)
         }
 
         tasks {

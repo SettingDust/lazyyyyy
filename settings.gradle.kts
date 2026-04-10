@@ -179,6 +179,22 @@ dependencyResolutionManagement.versionCatalogs.create("catalog") {
 
     library("hash4j", "com.dynatrace.hash4j", "hash4j").version("0.29.0")
 
+    dependency("fzzy_config", "me.fzzyhmstrs") {
+        versionFormat = { mcVersion, version -> "$version+$mcVersion" }
+
+        version("1.20.1") {
+            modVersion = "0.7.5"
+            loader("forge") { version(VersionFormatter.plusLoader) }
+            loader("fabric")
+        }
+
+        version("1.21") {
+            modVersion = "0.7.5"
+            loader("neoforge") { version(VersionFormatter.plusLoader) }
+            loader("fabric")
+        }
+    }
+
     modrinth("dynamictrees") {
         version("1.20") {
             modVersion = "1.4.10"
