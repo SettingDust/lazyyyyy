@@ -1,4 +1,4 @@
-package settingdust.lazyyyyy.mixin.game.v1_20.pack_resources_cache;
+package settingdust.lazyyyyy.mixin.game.v20.pack_resources_cache;
 
 import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackResources;

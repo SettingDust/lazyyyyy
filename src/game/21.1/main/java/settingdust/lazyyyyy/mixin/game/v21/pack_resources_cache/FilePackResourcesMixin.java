@@ -1,4 +1,4 @@
-package settingdust.lazyyyyy.mixin.game.v1_21.pack_resources_cache;
+package settingdust.lazyyyyy.mixin.game.v21.pack_resources_cache;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;

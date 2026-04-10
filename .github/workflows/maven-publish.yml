@@ -9,8 +9,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     env:
-      GROUP_PATH: "settingdust/preloading_tricks"
-      ARTIFACT_ID: "PreloadingTricks"
+      GROUP_PATH: "settingdust/lazyyyyy"
+      ARTIFACT_ID: "Lazyyyyy"
 
     steps:
       - uses: actions/checkout@v6

@@ -1,4 +1,4 @@
-package settingdust.lazyyyyy.mixin.game.v1_21.pack_resources_cache.dynamic_trees;
+package settingdust.lazyyyyy.mixin.game.v21.pack_resources_cache.dynamic_trees;
 
 import com.dtteam.dynamictrees.treepack.TreePackResources;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
