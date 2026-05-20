@@ -162,7 +162,7 @@ dependencyResolutionManagement.versionCatalogs.create("catalog") {
 
     dependency("klf", "dev.nyon") {
         artifact = "KotlinLangForge"
-        versionFormat = { _, ver -> "2.10.6-k2.2.21-$ver" }
+        versionFormat = { _, ver -> "2.11.2-k2.3.20-$ver" }
 
         version("20") {
             modVersion = "2.0"
@@ -241,6 +241,36 @@ dependencyResolutionManagement.versionCatalogs.create("catalog") {
         version("1.21") {
             modVersion = "0.116.7+2.2.4+1.21.1"
             loader("neoforge")
+        }
+    }
+
+    dependency("fzzy_config", "me.fzzyhmstrs") {
+        versionFormat = { mcVersion, version -> "$version+$mcVersion" }
+
+        version("1.20") {
+            modVersion = "0.7.6"
+            loader("forge") {
+                version { mcVer, version, loader ->
+                    "$version.1+$loader"
+                }
+            }
+            loader("fabric") {
+                version { mcVer, version, _ ->
+                    "$version.1"
+                }
+            }
+        }
+
+        version("1.21") {
+            modVersion = "0.7.6"
+            loader("neoforge") { version(VersionFormatter.plusLoader) }
+            loader("fabric")
+        }
+
+        version("26.1") {
+            modVersion = "0.7.6"
+            loader("neoforge") { version(VersionFormatter.plusLoader) }
+            loader("fabric")
         }
     }
 }

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "settingdust.lazyyyyy.mixin.game.v26",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "lazyyyyy.refmap.json",
+  "mixinextras": {
+    "minVersion": "0.5.3"
+  },
+  "mixins": [
+    "pack_resources_cache.FilePackResourcesMixin"
+  ],
+  "client": [
+    "lazy_entity_renderers.BlockEntityRenderersMixin",
+    "lazy_entity_renderers.EntityRenderersMixin"
+  ]
+}

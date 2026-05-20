@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "settingdust.lazyyyyy.v26_1.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "refmap": "lazyyyyy.26_1.refmap.json",
+  "mixins": [
+  ],
+  "client": [
+  ]
+}

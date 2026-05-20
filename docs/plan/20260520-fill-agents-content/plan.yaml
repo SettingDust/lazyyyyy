@@ -1,0 +1,308 @@
+plan_id: 20260520-fill-agents-content
+objective: "Update/fill AGENTS.md for repository d:\Projects\\Minecraft\\Lazyyyyy following agent-rules workflow, using verified repository facts and commands."
+created_at: "2026-05-20"
+created_by: gem-planner
+status: pending
+research_confidence: high
+plan_metrics:
+  wave_1_task_count: 1
+  total_dependencies: 2
+  risk_score: low
+tldr: |
+  Fill the existing root AGENTS.md with concise agent-facing repository guidance. Verify facts from Gradle, CI, source layout, and the existing empty AGENTS.md; then run the documented build command before completion.
+open_questions: []
+gaps: []
+pre_mortem:
+  overall_risk_level: low
+  critical_failure_modes:
+    - scenario: "AGENTS.md documents commands or paths that do not exist in this repository."
+      likelihood: low
+      impact: medium
+      mitigation: "Use only facts verified from build.gradle.kts, settings.gradle.kts, gradle.properties, source/resource layout, and GitHub workflow files; verify build with Gradle."
+  assumptions:
+    - "Editing the existing AGENTS.md is explicitly requested and does not violate the no-extra-Markdown reminder."
+    - "No docs/PRD.yaml or research findings exist for this plan, so direct repository inspection is the evidence source."
+implementation_specification:
+  code_structure: "Root Gradle Kotlin DSL Minecraft mod repository using Kotlin/JVM 2.3.20, Java, Cloche, Fabric, Forge, NeoForge, common/game/service/faster modules, and GitHub Actions build verification."
+  affected_areas:
+    - "AGENTS.md"
+  component_details:
+    - component: "Root agent instructions"
+      responsibility: "Provide concise, verified commands, project layout, conventions, and safety notes for future coding agents."
+      interfaces:
+        - "AGENTS.md at repository root"
+      dependencies: []
+      integration_points:
+        - "Gradle wrapper build command"
+        - "GitHub Actions build workflow"
+contracts:
+  - from_task: "T1"
+    to_task: "T2"
+    interface: "Verified repository facts"
+    format: "Concise bullet/table facts: stack, source sets, build command, CI Java version, artifact and mod metadata."
+  - from_task: "T2"
+    to_task: "T3"
+    interface: "Drafted AGENTS.md content"
+    format: "Existing root AGENTS.md updated in-place with no extra Markdown files."
+tasks:
+  - id: "T1"
+    title: "Verify repository facts for AGENTS.md"
+    description: "Inspect existing root AGENTS.md, Gradle Kotlin DSL files, gradle.properties, README, source/resource layout, and GitHub Actions to collect only documented and verifiable facts."
+    wave: 1
+    agent: gem-researcher
+    prototype: false
+    covers:
+      - "agent-rules Detect and Extract workflow steps"
+      - "Need verify project facts and documented commands"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "AGENTS.md"
+        description: "Existing requested target file; currently empty."
+      - path: "build.gradle.kts"
+        description: "Root build configuration, plugins, repositories, targets, and build packaging."
+      - path: "settings.gradle.kts"
+        description: "Version catalog and dependency declarations."
+      - path: "gradle.properties"
+        description: "Project metadata and Gradle settings."
+      - path: ".github/workflows/build.yml"
+        description: "CI build command and Java setup."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan for filling AGENTS.md."
+        timestamp: "2026-05-20"
+    estimated_effort: small
+    estimated_files: 0
+    estimated_lines: 0
+    focus_area: "repository-facts"
+    verification:
+      - "Confirm AGENTS.md exists and is the only Markdown file to edit."
+      - "Confirm build command from CI is Gradle `build` via wrapper."
+      - "Confirm Java version from CI is Temurin 21."
+      - "Confirm project metadata from gradle.properties."
+    acceptance_criteria:
+      - "All facts planned for AGENTS.md are traceable to existing repository files."
+      - "No fabricated paths, commands, modules, or policies are introduced."
+    success_criteria:
+      - "verified_facts.count > 0"
+      - "undocumented_claims.count === 0"
+    failure_modes:
+      - scenario: "Important project facts are missed because source layout is multi-target and nonstandard."
+        likelihood: medium
+        impact: medium
+        mitigation: "Use file discovery across src, Gradle files, and workflow files before drafting."
+    tech_stack:
+      - "Gradle Kotlin DSL"
+      - "Kotlin/JVM"
+      - "Java"
+      - "Minecraft Cloche"
+      - "Fabric"
+      - "Forge"
+      - "NeoForge"
+    test_coverage: null
+    debugger_diagnosis: null
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "AGENTS.md exists and is empty."
+        - "Root build uses Kotlin JVM 2.3.20 and Cloche 0.18.11-dust.2."
+        - "CI uses Temurin Java 21 and runs Gradle build."
+      required_test_first: "None; documentation-only update."
+      target_files:
+        - "AGENTS.md"
+      minimal_change: "Collect factual bullets only; do not create scoped AGENTS.md or other Markdown files."
+      acceptance_checks:
+        - "AGENTS.md content references only existing paths and commands."
+    research_sources: []
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+    validation_matrix: []
+    flows: []
+    fixtures: {}
+    test_data: []
+    cleanup: false
+    visual_regression: {}
+    environment: null
+    requires_approval: false
+    devops_security_sensitive: false
+    task_type: null
+    audience: null
+    coverage_matrix: []
+  - id: "T2"
+    title: "Fill root AGENTS.md in place"
+    description: "Write concise agent-facing guidance into the existing root AGENTS.md using thin structured sections: overview, source layout, commands, coding conventions, testing/build checks, and constraints."
+    wave: 2
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "agent-rules Generate workflow step"
+      - "Update/fill AGENTS.md"
+      - "Respect no extra Markdown files except requested edit"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T1"
+    conflicts_with: []
+    context_files:
+      - path: "AGENTS.md"
+        description: "Only target file for content changes."
+      - path: "README.md"
+        description: "Human overview of mod purpose and features to summarize without duplicating."
+      - path: "src"
+        description: "Verified source set layout for documented navigation guidance."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan for filling AGENTS.md."
+        timestamp: "2026-05-20"
+    estimated_effort: small
+    estimated_files: 1
+    estimated_lines: 120
+    focus_area: "agent-rules-content"
+    verification:
+      - "Read generated AGENTS.md and check all paths mentioned exist."
+      - "Check commands are copied from verified Gradle/CI facts."
+      - "Ensure no additional Markdown files are created."
+    acceptance_criteria:
+      - "AGENTS.md is no longer empty."
+      - "AGENTS.md is concise, structured, and intended for agents."
+      - "AGENTS.md documents verified project facts and build command."
+      - "No files other than AGENTS.md are modified by the implementation task."
+    success_criteria:
+      - "file_exists('AGENTS.md') === true"
+      - "AGENTS.md.size > 0"
+      - "changed_files == ['AGENTS.md']"
+    failure_modes:
+      - scenario: "Content becomes too verbose or duplicates README instead of giving agent instructions."
+        likelihood: medium
+        impact: medium
+        mitigation: "Use thin structured sections and pointer principle; link to existing files rather than copying detailed feature prose."
+    tech_stack:
+      - "Markdown"
+      - "Gradle Kotlin DSL"
+      - "Kotlin/JVM"
+      - "Java"
+    test_coverage: null
+    debugger_diagnosis: null
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Do not create docs or scoped AGENTS.md files."
+        - "Do not run destructive delete tasks present in VS Code task list."
+      required_test_first: "None; documentation-only update."
+      target_files:
+        - "AGENTS.md"
+      minimal_change: "Populate root AGENTS.md only with verified facts and commands."
+      acceptance_checks:
+        - "AGENTS.md has sections for project overview, layout, commands, conventions, and verification."
+        - "No unverified command or path appears."
+    research_sources: []
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+    validation_matrix: []
+    flows: []
+    fixtures: {}
+    test_data: []
+    cleanup: false
+    visual_regression: {}
+    environment: null
+    requires_approval: false
+    devops_security_sensitive: false
+    task_type: null
+    audience: null
+    coverage_matrix: []
+  - id: "T3"
+    title: "Verify AGENTS.md content and build command"
+    description: "Validate that AGENTS.md only documents existing files/commands and run the repository build command to verify the documented primary check."
+    wave: 3
+    agent: gem-reviewer
+    prototype: false
+    covers:
+      - "agent-rules Verify workflow step"
+      - "Mandatory content and command verification"
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T2"
+    conflicts_with: []
+    context_files:
+      - path: "AGENTS.md"
+        description: "Updated instructions to verify."
+      - path: ".github/workflows/build.yml"
+        description: "Source for primary build command."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan for filling AGENTS.md."
+        timestamp: "2026-05-20"
+    estimated_effort: small
+    estimated_files: 1
+    estimated_lines: 0
+    focus_area: "verification"
+    verification:
+      - "Run `.\\gradlew.bat build` from repository root or existing equivalent VS Code build task."
+      - "Inspect AGENTS.md for nonexistent paths or unsupported claims."
+      - "Check working tree to ensure only intended file changes remain, aside from build outputs if any."
+    acceptance_criteria:
+      - "Primary Gradle build command completes successfully or any failure is reported with exact failing task/output."
+      - "AGENTS.md content verification finds no fabricated facts."
+      - "No additional Markdown documentation files are created."
+    success_criteria:
+      - "documented_paths_missing.count === 0"
+      - "documented_commands_verified.primary_build === true"
+      - "extra_markdown_files_created.count === 0"
+    failure_modes:
+      - scenario: "Gradle build fails for pre-existing repository reasons unrelated to AGENTS.md."
+        likelihood: medium
+        impact: medium
+        mitigation: "Report exact failing task and note AGENTS.md is documentation-only; do not broaden scope into build fixes without replan."
+    tech_stack:
+      - "Gradle"
+      - "PowerShell on Windows"
+    test_coverage: null
+    debugger_diagnosis: null
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Use existing build task or `.\\gradlew.bat build`; do not run delete tasks."
+      required_test_first: "None; run verification after AGENTS.md update."
+      target_files:
+        - "AGENTS.md"
+      minimal_change: "Review and verify; do not edit unless verification reveals factual errors."
+      acceptance_checks:
+        - "Build command result recorded for final response."
+        - "Factual errors, if any, corrected in AGENTS.md only."
+    research_sources: []
+    requires_review: true
+    review_depth: lightweight
+    review_security_sensitive: false
+    validation_matrix: []
+    flows: []
+    fixtures: {}
+    test_data: []
+    cleanup: false
+    visual_regression: {}
+    environment: development
+    requires_approval: false
+    devops_security_sensitive: false
+    task_type: null
+    audience: null
+    coverage_matrix: []
+extra:
+  prd_update_recommended: false
+  prd_update_reason: null
+patterns_found:
+  - name: "Thin root AGENTS.md"
+    description: "Use structured, concise sections and point to existing Gradle, CI, and source files instead of duplicating implementation details."
+    confidence: 0.9

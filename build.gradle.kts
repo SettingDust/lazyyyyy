@@ -28,14 +28,15 @@ import net.msrandom.minecraftcodev.runs.MinecraftRunConfiguration
 import org.apache.tools.zip.ZipEntry
 import org.apache.tools.zip.ZipOutputStream
 import org.gradle.jvm.tasks.Jar
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.nio.charset.StandardCharsets
 
 plugins {
     java
     idea
 
-    kotlin("jvm") version "2.2.0"
-    kotlin("plugin.serialization") version "2.2.0"
+    kotlin("jvm") version "2.3.20"
+    kotlin("plugin.serialization") version "2.3.20"
 
     id("com.palantir.git-version") version "5.0.0"
     id("com.gradleup.shadow") version "9.4.1"
@@ -69,6 +70,18 @@ repositories {
         }
     }
 
+    maven("https://maven.fzzyhmstrs.me/") {
+        content {
+            includeGroup("me.fzzyhmstrs")
+        }
+    }
+
+    maven("https://thedarkcolour.github.io/KotlinForForge/") {
+        content {
+            includeGroup("thedarkcolour")
+        }
+    }
+
     maven("https://repo.nyon.dev/releases") {
         content {
             includeGroup("dev.nyon")
@@ -94,14 +107,14 @@ repositories {
         }
     }
 
-    maven("https://raw.githubusercontent.com/settingdust/maven/main/repository/") {
-        name = "SettingDust's Maven"
+    maven("https://maven.terraformersmc.com/") {
+        content {
+            includeGroup("com.terraformersmc")
+        }
     }
 
-    maven("https://maven.fzzyhmstrs.me/") {
-        content {
-            includeGroup("me.fzzyhmstrs")
-        }
+    maven("https://raw.githubusercontent.com/settingdust/maven/main/repository/") {
+        name = "SettingDust's Maven"
     }
 
     mavenCentral()
@@ -500,6 +513,10 @@ cloche {
         dependsOn(commonMain)
         // mixins.from("src/common/21.1/main/resources/$id.21_1.mixins.json")
     }
+    val common261 = common("common:26.1") {
+        dependsOn(commonMain)
+        // mixins.from("src/common/26.1/main/resources/$id.26_1.mixins.json")
+    }
 
     val fasterModuleResolver = common("faster-module-resolver") {
         dependencies {
@@ -549,7 +566,7 @@ cloche {
         dependencies {
             fabricApi(minecraftVersion.map(String::fabricApiVersion))
 
-            modImplementation("net.fabricmc:fabric-language-kotlin:1.13.7+kotlin.2.2.21")
+            modImplementation("net.fabricmc:fabric-language-kotlin:1.13.10+kotlin.2.3.20")
         }
     }
 
@@ -604,17 +621,12 @@ cloche {
 
     val game201 = common("game:20.1") {
         dependsOn(game)
-        project.dependencies {
-            val compileOnly = lowerCamelCaseGradleName(name, "compileOnly")
-            compileOnly(catalog.fzzy.config.mc1201.fabric)
-        }
     }
     val game211 = common("game:21.1") {
         dependsOn(game)
-        project.dependencies {
-            val compileOnly = lowerCamelCaseGradleName(name, "compileOnly")
-            compileOnly(catalog.fzzy.config.mc121.fabric)
-        }
+    }
+    val game261 = common("game:26.1") {
+        dependsOn(game)
     }
 
     // endregion
@@ -660,7 +672,7 @@ cloche {
             implementation(catalog.betterLog4jConfig)
             localImplementation(catalog.hash4j)
 
-            modImplementation(catalog.fzzy.config.mc1201.fabric)
+            modImplementation(catalog.fzzy.config.mc120.fabric)
         }
 
         tasks.named<GenerateFabricModJson>(generateModsManifestTaskName) {
@@ -688,8 +700,33 @@ cloche {
             implementation(catalog.betterLog4jConfig)
             localImplementation(catalog.hash4j)
 
-            modImplementation(catalog.fzzy.config.mc121.fabric)
             modImplementation(catalog.dynamictrees.mc121.fabric)
+
+            modImplementation(catalog.fzzy.config.mc121.fabric)
+        }
+    }
+
+    val fabric261 = fabric("fabric:26.1") {
+        dependsOn(common261, game261, fasterModuleResolver, fabricCommon)
+
+        minecraftVersion = "26.1"
+
+        metadata {
+            dependency {
+                modId = "minecraft"
+                type = CommonMetadata.Dependency.Type.Required
+                version {
+                    start = "26.1"
+                }
+            }
+        }
+
+        dependencies {
+            implementation(catalog.preloadingTricks)
+            implementation(catalog.betterLog4jConfig)
+            localImplementation(catalog.hash4j)
+
+            modImplementation(catalog.fzzy.config.mc261.fabric)
         }
     }
 
@@ -765,7 +802,7 @@ cloche {
 
             modImplementation(catalog.forgifiedFabricApi.mc120)
 
-            modImplementation(catalog.fzzy.config.mc1201.forge)
+            modImplementation(catalog.fzzy.config.mc120.forge)
         }
 
         tasks {
@@ -849,7 +886,52 @@ cloche {
 
             implementation(catalog.forgifiedFabricApi.mc121)
 
-            modImplementation(catalog.fzzy.config.mc121.neoforge)
+            implementation(catalog.fzzy.config.mc121.neoforge)
+        }
+
+        tasks {
+            named<Jar>(lowerCamelCaseGradleName(featureName, "jar")) {
+                manifest {
+                    attributes(
+                        "ForgeVariant" to "NeoForge"
+                    )
+                }
+            }
+        }
+    }
+
+    val neoforgeGame261 = neoforge("neoforge:game:26.1") {
+        dependsOn(game261)
+
+        minecraftVersion = "26.1.2"
+
+        metadata {
+            modLoader = "klf"
+            loaderVersion {
+                start = "1"
+            }
+
+            dependency {
+                modId = "minecraft"
+                type = CommonMetadata.Dependency.Type.Required
+                version {
+                    start = "26.1"
+                }
+            }
+
+            dependency {
+                modId = "preloading_tricks"
+                type = CommonMetadata.Dependency.Type.Required
+            }
+        }
+
+        dependencies {
+            implementation(catalog.preloadingTricks)
+
+            compileOnly(catalog.mixinextras.common)
+            implementation(catalog.mixinextras.forge)
+
+            implementation(catalog.fzzy.config.mc261.neoforge)
         }
 
         tasks {
@@ -890,6 +972,7 @@ cloche {
         dependencies {
             includeTarget(fabric201)
             includeTarget(fabric211)
+            includeTarget(fabric261)
 
             embed("boot", target(fasterMixin))
             embed("boot", catalog.hash4j)
@@ -1007,6 +1090,18 @@ cloche {
         }
     }
 
+    fabric("version:fabric:26.1") {
+        minecraftVersion = "26.1.2"
+
+        runs { client() }
+
+        dependencies {
+            runtimeOnly(container(fabricContainer)) {
+                exclude(project.group.toString())
+            }
+        }
+    }
+
     // endregion
 
     // region Forge Version Targets
@@ -1042,6 +1137,16 @@ cloche {
         }
     }
 
+    neoforge("version:neoforge:26.1") {
+        minecraftVersion = "26.1.2"
+
+        dependencies {
+            runtimeOnly(container(neoforgeContainer))
+
+            runtimeOnly(catalog.preloadingTricks)
+        }
+    }
+
     // endregion
 
     targets.withType<ForgeLikeTarget> {
@@ -1062,6 +1167,7 @@ cloche {
 fun String.fabricApiVersion(): String? = when (this) {
     "1.20.1" -> "0.92.7"
     "1.21.1" -> "0.116.10"
+    "26.1.2" -> "0.145.4"
     else -> null
 }
 
@@ -1078,6 +1184,7 @@ fun String.forgeLoaderVersion(): String? = when (this) {
 
 fun String.neoForgeLoaderVersion(): String? = when (this) {
     "1.21.1" -> "21.1.192"
+    "26.1.2" -> "26.1.2.7-beta"
     else -> null
 }
 
@@ -1136,6 +1243,12 @@ tasks {
 
     withType<Jar> {
         duplicatesStrategy = DuplicatesStrategy.WARN
+    }
+
+    withType<KotlinCompile> {
+        compilerOptions {
+            freeCompilerArgs.add("-Xexpect-actual-classes")
+        }
     }
 
     shadowJar {
