@@ -1,0 +1,582 @@
+plan_id: 20260521-game-to-minecraft
+objective: Research filesystem move from src/game/{main,20.1,21.1,26.1} into existing src/minecraft equivalents in Lazyyyyy
+focus_area: game_to_minecraft_filesystem_move
+created_at: "2026-05-21"
+created_by: gem-researcher
+status: completed
+tldr: |
+  - src/game contains 60 files; src/minecraft contains 17 files, of which 5 are .gitkeep placeholders and 12 are existing CommonIdentifier/IdentifierFactory/MinecraftAdapter service files.
+  - Direct path-preserving move src/game/** -> src/minecraft/** has zero file path collisions with existing non-placeholder files.
+  - Existing src/minecraft version service packages use settingdust.lazyyyyy.v20_1/v21_1/v26_1.util; moved game code would retain settingdust.lazyyyyy.game.* and settingdust.lazyyyyy.mixin.game.* packages unless package refactor is explicitly chosen.
+  - build.gradle.kts currently wires mixins/accessWidener from src/game paths; moving resources requires updating those file() references to src/minecraft paths or the moved mixin configs/access widener will not be found.
+  - Safe move plan is path-preserving relocate all 60 src/game files, keep existing src/minecraft services, remove obsolete .gitkeep only where directories become non-empty, then update Gradle resource paths and optionally rename resource filenames in a separate mechanical step.
+research_metadata:
+  methodology: "AGENTS.md + repo memory + file_search + grep_search + targeted read_file + non-mutating PowerShell path mapping"
+  scope: "src/game/{main,20.1,21.1,26.1}, src/minecraft/{main,20.1,21.1,26.1}, Cloche target wiring in build.gradle.kts, service files under META-INF/services"
+  confidence: high
+  coverage: 92
+  decision_blockers: 0
+  research_blockers: 1
+files_analyzed:
+  - file: AGENTS.md
+    path: AGENTS.md
+    purpose: "Repository source-set and validation guardrails"
+    key_elements:
+      - element: "Top-Level Layout"
+        type: pattern
+        location: "AGENTS.md:31"
+        description: "Documents src/game as shared game source sets and src/minecraft as an existing top-level source family in workspace structure."
+        language: markdown
+      - element: "Source-Set Guardrails"
+        type: pattern
+        location: "AGENTS.md:87"
+        description: "Requires shared logic in narrowest existing shared source set and version-specific code under matching version directories."
+        language: markdown
+    lines: 113
+  - file: build.gradle.kts
+    path: build.gradle.kts
+    purpose: "Cloche source-set graph and explicit resource wiring"
+    key_elements:
+      - element: "minecraft common target"
+        type: pattern
+        location: "build.gradle.kts:155"
+        description: "Defines common(\"minecraft\") depending on commonMain and reflect; current mixin/access widener declarations are commented."
+        language: kotlin
+      - element: "minecraft version targets"
+        type: pattern
+        location: "build.gradle.kts:165"
+        description: "Defines minecraft:20.1, minecraft:21.1, minecraft:26.1 depending on minecraft."
+        language: kotlin
+      - element: "game common target"
+        type: pattern
+        location: "build.gradle.kts:174"
+        description: "Defines common(\"game\") depending on minecraft, with mixins/accessWideners currently pointing at src/game/main/resources."
+        language: kotlin
+      - element: "game version targets"
+        type: pattern
+        location: "build.gradle.kts:185"
+        description: "Defines game:20.1, game:21.1, game:26.1 depending on game plus corresponding minecraft version target; each points mixins at src/game version resources."
+        language: kotlin
+      - element: "loader dependencies"
+        type: pattern
+        location: "build.gradle.kts:255"
+        description: "Fabric/Forge/NeoForge targets depend on minecraft/game source sets; moving files between these source sets changes which target contributes classes/resources."
+        language: kotlin
+    lines: 260
+  - file: clocheTemplate.language.kotlin.gradle.kts
+    path: buildSrc/src/main/kotlin/clocheTemplate.language.kotlin.gradle.kts
+    purpose: "Kotlin plugin and metadata conventions for Cloche targets"
+    key_elements:
+      - element: "fabric metadata"
+        type: pattern
+        location: "buildSrc/src/main/kotlin/clocheTemplate.language.kotlin.gradle.kts:10"
+        description: "Non-version Fabric targets get Kotlin entrypoints and fabric-language-kotlin dependency."
+        language: kotlin
+      - element: "forge metadata"
+        type: pattern
+        location: "buildSrc/src/main/kotlin/clocheTemplate.language.kotlin.gradle.kts:32"
+        description: "Non-version Forge targets get klf loader metadata."
+        language: kotlin
+    lines: 46
+  - file: src/minecraft services and version adapters
+    path: src/minecraft/**
+    purpose: "Existing destination content and conflicts"
+    key_elements:
+      - element: "IdentifierFactory services"
+        type: class
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt:8"
+        description: "Version-specific IdentifierFactory implementations return CommonIdentifier wrappers over ResourceLocation/Identifier."
+        language: kotlin
+      - element: "MinecraftAdapter services"
+        type: class
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/MinecraftAdapter.kt:6"
+        description: "Version-specific Common MinecraftAdapter implementations enforce current MinecraftVersion."
+        language: kotlin
+      - element: "META-INF/services"
+        type: pattern
+        location: "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter:1"
+        description: "Service files point to existing settingdust.lazyyyyy.v*_*.util implementations; no same-path overlap with src/game resources."
+        language: text
+    lines: 17
+  - file: src/game file inventory
+    path: src/game/**
+    purpose: "Source files proposed for move"
+    key_elements:
+      - element: "game main Kotlin/Java/resources"
+        type: pattern
+        location: "src/game/main:1"
+        description: "33 main files include lazy_entity_renderers, pack_resources_cache, util expect declarations, mixin plugin/config, mixin config, access widener, and pack.mcmeta."
+        language: mixed
+      - element: "game 20.1"
+        type: pattern
+        location: "src/game/20.1:1"
+        description: "12 files include v20 mixins, version actuals, OnDemandRenderers, v20 game MinecraftAdapter, and version mixin config."
+        language: mixed
+      - element: "game 21.1"
+        type: pattern
+        location: "src/game/21.1:1"
+        description: "12 files include v21 mixins, Dynamic Trees mixin, version actuals, OnDemandRenderers, and version mixin config."
+        language: mixed
+      - element: "game 26.1"
+        type: pattern
+        location: "src/game/26.1:1"
+        description: "3 files include 26.1 actuals and mixin config; grep found no Java mixin source under src/game/26.1 for listed pack_resources_cache.FilePackResourcesMixin."
+        language: mixed
+    lines: 60
+  - file: src/game/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt
+    path: src/game/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt
+    purpose: "Game-local service interface that overlaps conceptually with common MinecraftAdapter"
+    key_elements:
+      - element: "MinecraftAdapter"
+        type: interface
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt:5"
+        description: "Game package interface uses ServiceLoaderUtil and exposes id(namespace,path): Identifier."
+        language: kotlin
+    lines: 8
+  - file: src/common/main/java/settingdust/lazyyyyy/util/MinecraftAdapter.java
+    path: src/common/main/java/settingdust/lazyyyyy/util/MinecraftAdapter.java
+    purpose: "Common service interface already consumed by src/minecraft"
+    key_elements:
+      - element: "MinecraftAdapter"
+        type: interface
+        location: "src/common/main/java/settingdust/lazyyyyy/util/MinecraftAdapter.java:6"
+        description: "Common interface memoizes ServiceLoaderUtil.findService(MinecraftAdapter.class); currently has no id method."
+        language: java
+    lines: 11
+  - file: src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt
+    path: src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt
+    purpose: "Representative game code using CommonIdentifier and game Identifier expect/actual"
+    key_elements:
+      - element: "CommonIdentifier.of"
+        type: function
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:92"
+        description: "Creates CommonIdentifier and casts to game.util.Identifier for PackResources.ResourceOutput."
+        language: kotlin
+      - element: "Identifier import"
+        type: variable
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:20"
+        description: "Uses settingdust.lazyyyyy.game.util.Identifier expect/actual at Minecraft API boundary."
+        language: kotlin
+    lines: 220
+  - file: src/game/main/resources/lazyyyyy.game.mixins.json
+    path: src/game/main/resources/lazyyyyy.game.mixins.json
+    purpose: "Shared game mixin config resource"
+    key_elements:
+      - element: "package"
+        type: variable
+        location: "src/game/main/resources/lazyyyyy.game.mixins.json:4"
+        description: "Mixin package remains settingdust.lazyyyyy.mixin.game; path move alone does not require package change."
+        language: json
+    lines: 14
+patterns_found:
+  - category: structure
+    pattern: "Cloche source-set directories mirror target names"
+    description: "Top-level src/<target>/<version>/main/{kotlin,java,resources} maps to common targets declared in build.gradle.kts."
+    examples:
+      - file: build.gradle.kts
+        location: "build.gradle.kts:155"
+        snippet: "val minecraft = common(\"minecraft\")"
+      - file: build.gradle.kts
+        location: "build.gradle.kts:174"
+        snippet: "val game = common(\"game\")"
+    prevalence: common
+  - category: structure
+    pattern: "Version-specific source directories use 20.1/21.1/26.1"
+    description: "Both src/game and src/minecraft use matching version directory names, enabling path-preserving moves by replacing src/game with src/minecraft."
+    examples:
+      - file: src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json
+        location: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json:1"
+        snippet: "src/game/20.1/main/resources"
+      - file: src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory
+        location: "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory:1"
+        snippet: "src/minecraft/20.1/main/resources"
+    prevalence: common
+  - category: architecture
+    pattern: "src/game depends on src/minecraft"
+    description: "game/common target depends on minecraft target and versioned game targets depend on versioned minecraft targets."
+    examples:
+      - file: build.gradle.kts
+        location: "build.gradle.kts:175"
+        snippet: "dependsOn(minecraft)"
+      - file: build.gradle.kts
+        location: "build.gradle.kts:187"
+        snippet: "dependsOn(game, minecraft201)"
+    prevalence: common
+  - category: architecture
+    pattern: "Existing src/minecraft holds version services under non-game packages"
+    description: "CommonIdentifier/IdentifierFactory service implementations live under settingdust.lazyyyyy.v20_1/v21_1/v26_1.util and META-INF/services."
+    examples:
+      - file: src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt:1"
+        snippet: "package settingdust.lazyyyyy.v20_1.util"
+      - file: src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory
+        location: "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory:1"
+        snippet: "settingdust.lazyyyyy.v20_1.util.IdentifierFactory"
+    prevalence: common
+  - category: architecture
+    pattern: "Game code uses package names independent of source root"
+    description: "Moved files can remain in settingdust.lazyyyyy.game and settingdust.lazyyyyy.mixin.game packages; mixin configs reference Java/Kotlin package declarations, not filesystem root names."
+    examples:
+      - file: src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyConfig.kt
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyConfig.kt:7"
+        snippet: "package settingdust.lazyyyyy.game"
+      - file: src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json
+        location: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json:4"
+        snippet: "\"package\": \"settingdust.lazyyyyy.mixin.game.v20\""
+    prevalence: common
+  - category: naming
+    pattern: "Resource filenames include source-set role"
+    description: "Game mixin/access widener resources are named lazyyyyy.game.*; minecraft target comments expect lazyyyyy.minecraft.* if enabled as minecraft resources."
+    examples:
+      - file: build.gradle.kts
+        location: "build.gradle.kts:156"
+        snippet: "src/minecraft/main/resources/$id.minecraft.mixins.json"
+      - file: build.gradle.kts
+        location: "build.gradle.kts:178"
+        snippet: "src/game/main/resources/$id.game.mixins.json"
+    prevalence: occasional
+  - category: error_handling
+    pattern: "ServiceLoader service names are fully qualified interface names"
+    description: "Moving service resources must preserve META-INF/services filenames and implementation class content; existing src/minecraft services do not collide with moved src/game files."
+    examples:
+      - file: src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter
+        location: "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter:1"
+        snippet: "settingdust.lazyyyyy.v20_1.util.MinecraftAdapter"
+      - file: src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter
+        location: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter:1"
+        snippet: "settingdust.lazyyyyy.forge.game.util.pack_resources_cache.UnionFileSystemPathAdapter"
+    prevalence: common
+related_architecture:
+  components_relevant_to_domain:
+    - component: "minecraft common source set"
+      responsibility: "Common Minecraft-version-aware abstractions and services shared by loader targets."
+      location: "build.gradle.kts:155"
+      relationship_to_domain: "Destination source set for moved src/game/main files if objective is consolidation under src/minecraft/main."
+    - component: "minecraft version source sets"
+      responsibility: "Version-specific implementations for 1.20.1, 1.21.1, and 26.1."
+      location: "build.gradle.kts:165"
+      relationship_to_domain: "Destination source sets for moved src/game/20.1, src/game/21.1, src/game/26.1 files."
+    - component: "game source set"
+      responsibility: "Current home for lazy entity renderer and pack resource cache feature code."
+      location: "build.gradle.kts:174"
+      relationship_to_domain: "Source to be emptied/removed or retained only as dependency facade after move."
+    - component: "loader targets"
+      responsibility: "Fabric, Forge, and NeoForge final targets consume common/minecraft/game source sets."
+      location: "build.gradle.kts:255"
+      relationship_to_domain: "Must continue depending on whichever source set owns moved classes/resources."
+  interfaces_used_by_domain:
+    - interface: "settingdust.lazyyyyy.util.IdentifierFactory"
+      location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java:6"
+      usage_pattern: "Loaded via META-INF/services from src/minecraft version resources; creates CommonIdentifier."
+    - interface: "settingdust.lazyyyyy.util.MinecraftAdapter"
+      location: "src/common/main/java/settingdust/lazyyyyy/util/MinecraftAdapter.java:6"
+      usage_pattern: "Loaded via META-INF/services from src/minecraft version resources; current interface only checks version through implementation init."
+    - interface: "settingdust.lazyyyyy.game.util.MinecraftAdapter"
+      location: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt:5"
+      usage_pattern: "Game-local ServiceLoader interface returning Identifier for Fzzy Config id creation; only 20.1 game implementation found in src/game/20.1."
+  data_flow_involving_domain: "Loader targets depend on common/minecraft/game Cloche targets; resources are explicitly included via mixins.from/accessWideners.from file paths in build.gradle.kts; service discovery uses META-INF/services files packaged from source-set resources."
+  key_relationships_to_domain:
+    - from: "game"
+      to: "minecraft"
+      relationship: imports
+    - from: "fabric:20.1/fabric:21.1/fabric:26.1"
+      to: "game:20.1/game:21.1/game:26.1 and minecraft:20.1/minecraft:21.1/minecraft:26.1"
+      relationship: composes
+    - from: "forge:minecraft"
+      to: "minecraft:20.1"
+      relationship: composes
+    - from: "neoforge:minecraft:21.1/neoforge:minecraft:26.1"
+      to: "minecraft:21.1/minecraft:26.1"
+      relationship: composes
+    - from: "src/game mixin configs"
+      to: "settingdust.lazyyyyy.mixin.game.* classes"
+      relationship: imports
+related_technology_stack:
+  languages_used_in_domain:
+    - Kotlin/JVM
+    - Java
+    - JSON
+    - Gradle Kotlin DSL
+  frameworks_used_in_domain:
+    - name: "Cloche"
+      usage_in_domain: "Defines common and loader-specific Minecraft source sets and packaging."
+    - name: "Mixin / MixinExtras"
+      usage_in_domain: "Mixin configs under src/game resources reference mixin classes in game packages."
+    - name: "Kotlin expect/actual"
+      usage_in_domain: "game.util.Identifier and PackResourceOutput use expect/actual across main and version source sets."
+    - name: "Java ServiceLoader"
+      usage_in_domain: "Common IdentifierFactory/MinecraftAdapter and game FileSystemPathAdapter/MinecraftAdapter services."
+  libraries_used_in_domain:
+    - name: "hash4j"
+      purpose_in_domain: "Pack resource cache hashing dependency currently declared on game source set."
+    - name: "Fzzy Config"
+      purpose_in_domain: "Lazy entity renderer config dependency currently declared on game version targets."
+    - name: "Dynamic Trees"
+      purpose_in_domain: "Compile-only dependency for 21.1 Dynamic Trees pack resources mixin."
+  external_apis_used_in_domain:
+    - name: "Minecraft PackResources API"
+      integration_point: "PackCacheCore and pack_resources_cache mixins."
+    - name: "Minecraft rendering API"
+      integration_point: "lazy_entity_renderers classes and mixins."
+related_conventions:
+  naming_patterns_in_domain: "Source-set roots use common/minecraft/game/fabric/forge/neoforge; versions use 20.1, 21.1, 26.1; packages keep feature role names such as settingdust.lazyyyyy.game and settingdust.lazyyyyy.mixin.game."
+  structure_of_domain: "Main source set contains expect/common feature code; version source sets contain actual implementations and version-specific mixins/resources."
+  error_handling_in_domain: "No move-specific error handling pattern; runtime service discovery fails if META-INF/services class names do not match package names."
+  testing_in_domain: "No dedicated tests found; repository validation rule is Gradle build."
+  documentation_in_domain: "AGENTS.md documents source-set guardrails; no docs/PRD.yaml exists."
+related_dependencies:
+  internal:
+    - component: "src/common"
+      relationship_to_domain: "Provides Lazyyyyy id helper, CommonIdentifier, IdentifierFactory, ServiceLoaderUtil, and common MinecraftAdapter consumed by src/minecraft and game code."
+      direction: outbound
+    - component: "src/minecraft"
+      relationship_to_domain: "Existing destination already provides version-specific CommonIdentifier services and is depended on by game."
+      direction: bidirectional
+    - component: "src/fabric"
+      relationship_to_domain: "Imports settingdust.lazyyyyy.game.* pack cache and lazy renderer classes."
+      direction: inbound
+    - component: "src/forge/game"
+      relationship_to_domain: "Imports settingdust.lazyyyyy.game.* pack cache and lazy renderer classes and provides FileSystemPathAdapter service."
+      direction: inbound
+    - component: "src/neoforge/minecraft/common"
+      relationship_to_domain: "Depends on minecraft target and has NeoForge minecraft mixin resources independent from game move."
+      direction: inbound
+  external:
+    - name: "hash4j"
+      purpose_for_domain: "Must move from game target dependencies to minecraft target dependencies if PackCache code moves to minecraft."
+    - name: "Fzzy Config"
+      purpose_for_domain: "Must move from game version target dependencies to minecraft version targets if LazyyyyyConfig/lazy renderer config moves to minecraft."
+    - name: "Dynamic Trees"
+      purpose_for_domain: "Must move from game:21.1 dependency to minecraft:21.1 if TreePackResourcesMixin moves to minecraft:21.1."
+domain_security_considerations:
+  sensitive_areas:
+    - area: "META-INF/services"
+      location: "src/minecraft/*/main/resources/META-INF/services"
+      concern: "ServiceLoader class names must not be overwritten or merged incorrectly during filesystem move."
+    - area: "Mixin configs"
+      location: "src/game/*/main/resources/*.mixins.json"
+      concern: "Incorrect resource path wiring can omit mixins from packaged jars."
+  authentication_patterns_in_domain: "None observed."
+  authorization_patterns_in_domain: "None observed."
+  data_validation_in_domain: "CommonIdentifier.of validates resource identifiers; invalid pack paths are logged and ignored in PackCacheCore."
+testing_patterns:
+  framework: "Gradle build validation"
+  coverage_areas:
+    - "Kotlin/Java compilation"
+    - "Mixin/resource packaging"
+    - "Access widener wiring"
+  test_organization: "No test source sets found in researched scope."
+  mock_patterns: []
+open_questions:
+  - question: "Should packages be renamed from settingdust.lazyyyyy.game/mixin.game to settingdust.lazyyyyy.minecraft/mixin.minecraft?"
+    context: "User requested filesystem move, not package/API rename. Path-preserving move avoids broad inbound import/mixin config changes."
+    type: nice_to_know
+    affects:
+      - "import rewrites"
+      - "mixin config package values"
+      - "loader-specific code"
+  - question: "Should resource filenames be renamed from lazyyyyy.game.* to lazyyyyy.minecraft.*?"
+    context: "build.gradle.kts comments under minecraft target mention minecraft names, while current active game target uses game names. Either filename can work if Gradle paths are updated consistently."
+    type: nice_to_know
+    affects:
+      - "resource names"
+      - "build.gradle.kts mixins/accessWideners paths"
+  - question: "Should the game source set remain as an empty/dependency facade or be removed from build.gradle.kts?"
+    context: "Removing game targets requires loader dependency rewiring and dependency migration; leaving empty game targets is less disruptive but keeps obsolete source-set abstraction."
+    type: nice_to_know
+    affects:
+      - "build.gradle.kts target graph"
+      - "loader target dependencies"
+gaps:
+  - area: "semantic_search"
+    description: "semantic_search timed out; grep/file inventory/read_file supplied sufficient evidence for file move planning."
+    impact: nice_to_know
+    affects:
+      - "pattern discovery confidence"
+  - area: "src/game/26.1 mixin source"
+    description: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json references pack_resources_cache.FilePackResourcesMixin, but file_search did not find matching src/game/26.1 Java mixin source."
+    impact: research_blocker
+    affects:
+      - "26.1 mixin packaging verification"
+  - area: "Build validation after move"
+    description: "No edits were performed by request; compile/build impact is inferred from source-set wiring and cannot be verified without implementation."
+    impact: nice_to_know
+    affects:
+      - "final validation"
+exact_move_plan:
+  assumptions:
+    - "Filesystem move means preserve package declarations and relative paths below src/game/{main,20.1,21.1,26.1}; only replace source root src/game with src/minecraft."
+    - "Existing src/minecraft CommonIdentifier/IdentifierFactory/MinecraftAdapter service files stay in place."
+    - "No package rename is included in the safe plan."
+  conflicts:
+    same_destination_path_collisions: 0
+    existing_destination_files_to_preserve:
+      - "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt"
+      - "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/MinecraftAdapter.kt"
+      - "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+      - "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter"
+      - "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/v21_1/util/IdentifierFactory.kt"
+      - "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/v21_1/util/MinecraftAdapter.kt"
+      - "src/minecraft/21.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+      - "src/minecraft/21.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter"
+      - "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt"
+      - "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/MinecraftAdapter.kt"
+      - "src/minecraft/26.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+      - "src/minecraft/26.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter"
+    placeholder_files_after_move:
+      - "Remove src/minecraft/main/java/.gitkeep after Java files move into src/minecraft/main/java."
+      - "Remove src/minecraft/main/kotlin/.gitkeep after Kotlin files move into src/minecraft/main/kotlin."
+      - "Remove src/minecraft/20.1/main/kotlin/.gitkeep after Kotlin files move into src/minecraft/20.1/main/kotlin."
+      - "Remove src/minecraft/21.1/main/kotlin/.gitkeep after Kotlin files move into src/minecraft/21.1/main/kotlin."
+      - "Remove src/minecraft/26.1/main/kotlin/.gitkeep after Kotlin files move into src/minecraft/26.1/main/kotlin."
+  move_groups:
+    - group: "main java"
+      moves:
+        - from: "src/game/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyBlockEntityRendererMap.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyBlockEntityRendererMap.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyEntityRendererMap.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyEntityRendererMap.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyPlayerRendererMap.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyPlayerRendererMap.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyResolvedRenderer.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyResolvedRenderer.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/mixin/game/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/mixin/game/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/mixin/game/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/mixin/game/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/FilePackResourcesMixin.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/FilePackResourcesMixin.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/PathPackResourcesMixin.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/PathPackResourcesMixin.java"
+        - from: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/VanillaPackResourcesMixin.java"
+          to: "src/minecraft/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/VanillaPackResourcesMixin.java"
+    - group: "main kotlin"
+      moves:
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyConfig.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyConfig.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinConfig.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinConfig.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinPlugin.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinPlugin.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyEntityRenderers.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyEntityRenderers.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyRendererFeatureConfig.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/LazyRendererFeatureConfig.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/DefaultPackCacheLayout.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/DefaultPackCacheLayout.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCache.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCache.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheHashProvider.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheHashProvider.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheHolder.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheHolder.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheLayout.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheLayout.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCachePathStrategy.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCachePathStrategy.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheSnapshot.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheSnapshot.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheStorage.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheStorage.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/TreePackCacheLayout.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/TreePackCacheLayout.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/util/MinecraftAdapter.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/pack_resources_cache/FileSystemPathUtil.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/util/pack_resources_cache/FileSystemPathUtil.kt"
+        - from: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/pack_resources_cache/HashManager.kt"
+          to: "src/minecraft/main/kotlin/settingdust/lazyyyyy/game/util/pack_resources_cache/HashManager.kt"
+    - group: "main resources"
+      moves:
+        - from: "src/game/main/resources/lazyyyyy.game.accessWidener"
+          to: "src/minecraft/main/resources/lazyyyyy.game.accessWidener"
+        - from: "src/game/main/resources/lazyyyyy.game.mixins.json"
+          to: "src/minecraft/main/resources/lazyyyyy.game.mixins.json"
+        - from: "src/game/main/resources/pack.mcmeta"
+          to: "src/minecraft/main/resources/pack.mcmeta"
+    - group: "20.1"
+      moves:
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/BlockEntityRenderersMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/BlockEntityRenderersMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/EntityRenderersMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/lazy_entity_renderers/EntityRenderersMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/FilePackResourcesMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/FilePackResourcesMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/PathPackResourcesMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/PathPackResourcesMixin.java"
+        - from: "src/game/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/VanillaPackResourcesMixin.java"
+          to: "src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/game/v20/pack_resources_cache/VanillaPackResourcesMixin.java"
+        - from: "src/game/20.1/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/OnDemandRenderers.kt"
+          to: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/OnDemandRenderers.kt"
+        - from: "src/game/20.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+          to: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+        - from: "src/game/20.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+          to: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+        - from: "src/game/20.1/main/kotlin/settingdust/lazyyyyy/game/v20/util/MinecraftAdapter.kt"
+          to: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/game/v20/util/MinecraftAdapter.kt"
+        - from: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+          to: "src/minecraft/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+    - group: "21.1"
+      moves:
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/BlockEntityRenderDispatcherMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/BlockEntityRenderersMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/BlockEntityRenderersMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/EntityRenderDispatcherMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/EntityRenderersMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/lazy_entity_renderers/EntityRenderersMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/FilePackResourcesMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/FilePackResourcesMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/PathPackResourcesMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/PathPackResourcesMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/VanillaPackResourcesMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/VanillaPackResourcesMixin.java"
+        - from: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/dynamic_trees/TreePackResourcesMixin.java"
+          to: "src/minecraft/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/dynamic_trees/TreePackResourcesMixin.java"
+        - from: "src/game/21.1/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/OnDemandRenderers.kt"
+          to: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/OnDemandRenderers.kt"
+        - from: "src/game/21.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+          to: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+        - from: "src/game/21.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+          to: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+        - from: "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json"
+          to: "src/minecraft/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json"
+    - group: "26.1"
+      moves:
+        - from: "src/game/26.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+          to: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+        - from: "src/game/26.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+          to: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/game/util/PackResourceOutput.kt"
+        - from: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json"
+          to: "src/minecraft/26.1/main/resources/lazyyyyy.game.26.1.mixins.json"
+  required_build_wiring_after_move:
+    - "Update build.gradle.kts game target mixins/accessWideners paths from src/game/main/resources/... to src/minecraft/main/resources/... if game target remains responsible for registering these resources."
+    - "Update build.gradle.kts game201/game211/game261 mixins.from paths from src/game/<version>/main/resources/... to src/minecraft/<version>/main/resources/... if game version targets remain."
+    - "If moved files are intended to compile as minecraft/minecraft:<version> target code rather than game/game:<version> target code, also move hash4j from game dependencies to minecraft dependencies, move Fzzy Config from game201/game211/game261 to minecraft201/minecraft211/minecraft261, move Dynamic Trees compileOnly from game211 to minecraft211, and update loader target dependencies to avoid relying on empty game targets."
+    - "Keep existing src/minecraft META-INF/services files unchanged; do not merge with game-local services unless package/API refactor is chosen."
+    - "If package rename is later chosen, update all imports in src/fabric, src/forge, src/neoforge, mixin config package values, forge/neoforge plugin references, and service filenames/contents accordingly."
+  safest_order:
+    - "1. Move src/game/main files to src/minecraft/main using path-preserving destinations listed above."
+    - "2. Move src/game/20.1, src/game/21.1, src/game/26.1 files to matching src/minecraft version roots using path-preserving destinations listed above."
+    - "3. Remove only the now-obsolete src/minecraft .gitkeep placeholders in directories that received real files."
+    - "4. Update build.gradle.kts resource file paths for mixins/accessWidener to the new src/minecraft locations, or move those declarations from game targets to minecraft targets together with dependency migration."
+    - "5. Run a non-mutating check for remaining src/game references in build.gradle.kts, resource JSONs, service files, and source imports."
+    - "6. Validate with .\\gradlew.bat build."
+  non_goals_for_safe_plan:
+    - "Do not overwrite existing src/minecraft CommonIdentifier/IdentifierFactory/MinecraftAdapter files."
+    - "Do not rename packages from game to minecraft in the same filesystem move."
+    - "Do not delete src/game target declarations until dependency/resource ownership is decided."
+    - "Do not delete generated build/bin/run content."

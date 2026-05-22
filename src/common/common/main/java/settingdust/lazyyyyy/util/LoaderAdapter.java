@@ -1,29 +1,32 @@
 package settingdust.lazyyyyy.util;
 
+import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 
 import java.nio.file.Path;
-import java.util.ServiceLoader;
-import java.util.function.Supplier;
 
 public interface LoaderAdapter {
-    Supplier<LoaderAdapter> supplier =
-        Suppliers.memoize(() -> ServiceLoaderUtil.findService(
-            LoaderAdapter.class,
-            ServiceLoader.load(LoaderAdapter.class, LoaderAdapter.class.getClassLoader())
-        ));
+    Supplier<LoaderAdapter> INSTANCE = Suppliers.memoize(() -> ServiceLoaderUtil.findService(LoaderAdapter.class));
 
-    static LoaderAdapter get() {
-        return supplier.get();
+    static LoaderAdapter getInstance() {
+        return INSTANCE.get();
     }
 
     boolean isClient();
 
+    Path gameDir();
+
     boolean isModLoaded(String modId);
 
-    Path getConfigDirectory();
+    default Path getConfigDirectory() {
+        return gameDir().resolve("config");
+    }
 
-    Path getModsDirectory();
+    default Path getModsDirectory() {
+        return gameDir().resolve("mods");
+    }
 
-    boolean hasEarlyErrors();
+    default boolean hasEarlyErrors() {
+        return false;
+    }
 }

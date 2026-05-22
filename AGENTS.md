@@ -31,10 +31,10 @@
 | Purpose | Optimizations using lazy/asynchronous loading and caching; see `README.md` |
 | Package root | `settingdust.lazyyyyy` |
 | Kotlin version | `2.3.20` |
-| Cloche version | `0.18.11-dust.2` |
+| Cloche version | `0.18.11-dust.22` |
 | Mappings | Official mappings; Parchment added per target when available |
-| CI Java | Temurin 21 |
-| Gradle flags | Parallel and build cache enabled; daemon disabled |
+| CI Java | Temurin 25 |
+| Gradle flags | Daemon disabled |
 
 ## Top-Level Layout
 
@@ -44,15 +44,14 @@
 | `settings.gradle.kts` | Plugin repositories and `catalog` version catalog |
 | `gradle.properties` | Mod metadata and Gradle runtime properties |
 | `src/common/` | Shared common source sets: `common`, `20.1`, `21.1`, `26.1` |
-| `src/game/` | Shared game source sets: `main`, `20.1`, `21.1`, `26.1` |
+| `src/minecraft/` | Shared Minecraft source sets: `main`, `20.1`, `21.1`, `26.1` |
 | `src/fabric/` | Fabric common source set |
-| `src/forge/` | Forge `game` and `service` source sets |
-| `src/neoforge/` | NeoForge `game` and `service` source sets |
+| `src/forge/` | Forge `bootstrap`, `minecraft`, and `service` source sets |
+| `src/neoforge/` | NeoForge `bootstrap`, `minecraft`, and `service` source sets |
 | `src/faster-mixin/` | Faster Mixin support code/resources |
 | `src/faster-module-resolver/` | Faster module resolver support code |
 | `xplat/` | Separate cross-platform Gradle project and sources |
 | `lexforge/` | Separate LexForge Gradle project |
-| `context/` | Checked-in reference/source context |
 | `run/` | Local Minecraft run data; do not treat as source |
 | `build/`, `bin/` | Generated output; do not edit by hand |
 
@@ -61,10 +60,10 @@
 | Target group | Names in build script | Minecraft versions |
 | --- | --- | --- |
 | Common | `common:common`, `common:20.1`, `common:21.1`, `common:26.1` | shared inputs |
-| Game | `game`, `game:20.1`, `game:21.1`, `game:26.1` | shared game inputs |
+| Minecraft | `minecraft`, `minecraft:20.1`, `minecraft:21.1`, `minecraft:26.1` | shared Minecraft inputs |
 | Fabric | `fabric:20.1`, `fabric:21.1`, `fabric:26.1` | `1.20.1`, `1.21.1`, `26.1`/`26.1.2` |
-| Forge | `forge:service`, `forge:game` | `1.20.1` |
-| NeoForge | `neoforge:service`, `neoforge:game`, `neoforge:game:26.1` | `1.21.1`, `26.1.2` |
+| Forge | `forge:bootstrap`, `forge:minecraft`, `forge:service` | `1.20.1` |
+| NeoForge | `neoforge:bootstrap:21.1`, `neoforge:bootstrap:26.1`, `neoforge:minecraft:common`, `neoforge:minecraft:21.1`, `neoforge:minecraft:26.1`, `neoforge:service` | `1.21.1`, `26.1.2` |
 | Runtime version targets | `version:fabric:*`, `version:forge:20.1`, `version:neoforge:*` | local run/runtime targets |
 | Containers | Fabric, Forge, NeoForge container jars | packaged by root build |
 
@@ -72,7 +71,7 @@
 
 | Goal | Command | Notes |
 | --- | --- | --- |
-| Full verification | `./gradlew build` | CI command on Linux |
+| Full verification | `gradle build` | CI command after Gradle setup |
 | Full verification on Windows | `.\gradlew.bat build` | Preferred local command in this workspace |
 | Existing VS Code build task | `Verify Lazyyyyy build` | Non-destructive; runs `.\gradlew.bat build` |
 

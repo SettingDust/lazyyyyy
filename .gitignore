@@ -41,8 +41,8 @@ bin/
 
 run/*
 
-.qoder
-
 .cache-proxy
 
-context
+### Python ###
+__pycache__/
+*.py[cod]

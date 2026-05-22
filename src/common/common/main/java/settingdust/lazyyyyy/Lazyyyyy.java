@@ -2,8 +2,15 @@ package settingdust.lazyyyyy;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import settingdust.lazyyyyy.util.CommonIdentifier;
 
-public class Lazyyyyy {
+public final class Lazyyyyy {
     public static final String ID = "lazyyyyy";
     public static final Logger LOGGER = LogManager.getLogger();
+
+    private Lazyyyyy() {}
+
+    public static CommonIdentifier id(String path) {
+        return CommonIdentifier.of(ID, path);
+    }
 }

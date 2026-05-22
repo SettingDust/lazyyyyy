@@ -30,6 +30,6 @@ public class LoaderAdapter implements settingdust.lazyyyyy.util.LoaderAdapter {
 
     @Override
     public boolean hasEarlyErrors() {
-        return !LoadingModList.get().hasErrors();
+        return LoadingModList.get().hasErrors();
     }
 }

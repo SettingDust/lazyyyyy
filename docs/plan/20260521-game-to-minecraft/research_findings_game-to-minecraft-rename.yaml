@@ -1,0 +1,470 @@
+plan_id: "20260521-game-to-minecraft"
+objective: "Research all references to settingdust.lazyyyyy.game and mixin.game / lazyyyyyy.game resources that need rename to minecraft after moving src/game to src/minecraft. Include loader imports Fabric/Forge/NeoForge, resources JSON, service files, package declarations. Do not edit files. Return exact files/patterns and recommended replacements."
+focus_area: "game-to-minecraft-rename"
+created_at: "2026-05-21"
+created_by: "GitHub Copilot"
+status: completed
+tldr: |
+  - The tracked source tree still contains 60 files under src/game/** that belong to the game source set; moving the directory to src/minecraft requires package/path/resource rewrites.
+  - Core code package references use settingdust.lazyyyyy.game.* and should become settingdust.lazyyyyy.minecraft.*.
+  - Mixin implementation packages use settingdust.lazyyyyy.mixin.game* and should become settingdust.lazyyyyy.mixin.minecraft*.
+  - Resource files named lazyyyyy.game*.mixins.json and lazyyyyy.game.accessWidener, plus build.gradle.kts mixins/accessWidener paths, still point at src/game and game-named resources.
+  - Loader-side imports in Fabric and Forge source sets reference settingdust.lazyyyyy.game.*; no NeoForge loader-side source match was found for settingdust.lazyyyyy.game or settingdust.lazyyyyy.mixin.game.
+research_metadata:
+  methodology: "Read AGENTS.md; searched tracked source with git grep excluding generated build/bin/run/context; searched src, xplat, lexforge with grep_search; enumerated src/game/** and META-INF/services; inspected build.gradle.kts target wiring and game mixin JSON resources."
+  scope: "Tracked non-generated source/config files relevant to src/game -> src/minecraft rename. Generated build/bin/run/context and historical docs under docs/plan/20260520-template-update were treated as non-actionable evidence unless explicitly listed as gaps."
+  confidence: high
+  coverage: 92
+  decision_blockers: 0
+  research_blockers: 0
+files_analyzed:
+  - file: "AGENTS.md"
+    path: "AGENTS.md"
+    purpose: "Repository structure and source-set guardrails."
+    key_elements:
+      - element: "src/game source-set description"
+        type: pattern
+        location: "AGENTS.md:47"
+        description: "Documents src/game as shared game source sets; this doc becomes stale after moving the directory."
+        language: markdown
+      - element: "Game Cloche targets"
+        type: pattern
+        location: "AGENTS.md:63"
+        description: "Documents game, game:20.1, game:21.1, game:26.1 target names."
+        language: markdown
+    lines: 113
+  - file: "build.gradle.kts"
+    path: "build.gradle.kts"
+    purpose: "Cloche source-set and resource wiring for minecraft and game targets."
+    key_elements:
+      - element: "minecraft target"
+        type: pattern
+        location: "build.gradle.kts:154"
+        description: "Existing common(\"minecraft\") target has commented minecraft mixin/accessWidener wiring."
+        language: kotlin
+      - element: "game target"
+        type: pattern
+        location: "build.gradle.kts:175"
+        description: "common(\"game\") depends on minecraft and wires src/game/main/resources/lazyyyyy.game.mixins.json and lazyyyyyy.game.accessWidener."
+        language: kotlin
+      - element: "game version targets"
+        type: pattern
+        location: "build.gradle.kts:186"
+        description: "game:20.1, game:21.1, game:26.1 wire src/game/<version>/main/resources/lazyyyyy.game.*.mixins.json."
+        language: kotlin
+    lines: 699
+  - file: "src/game/main/resources/lazyyyyy.game.mixins.json"
+    path: "src/game/main/resources/lazyyyyy.game.mixins.json"
+    purpose: "Main game mixin config."
+    key_elements:
+      - element: "package"
+        type: variable
+        location: "src/game/main/resources/lazyyyyy.game.mixins.json:4"
+        description: "Mixin package is settingdust.lazyyyyy.mixin.game."
+        language: json
+    lines: 14
+  - file: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+    path: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+    purpose: "1.20.1 game mixin config."
+    key_elements:
+      - element: "package"
+        type: variable
+        location: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json:4"
+        description: "Mixin package is settingdust.lazyyyyy.mixin.game.v20."
+        language: json
+      - element: "client lazy_entity_renderers entries"
+        type: pattern
+        location: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json:16"
+        description: "Client entries are relative to the mixin package and include lazy_entity_renderers.*."
+        language: json
+    lines: 21
+  - file: "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json"
+    path: "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json"
+    purpose: "1.21.1 game mixin config."
+    key_elements:
+      - element: "package"
+        type: variable
+        location: "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json:4"
+        description: "Mixin package is settingdust.lazyyyyy.mixin.game.v21."
+        language: json
+      - element: "pack_resources_cache dynamic_trees entry"
+        type: pattern
+        location: "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json:14"
+        description: "Version-specific mixin entry under pack_resources_cache.dynamic_trees."
+        language: json
+    lines: 21
+  - file: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json"
+    path: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json"
+    purpose: "26.1 game mixin config."
+    key_elements:
+      - element: "package"
+        type: variable
+        location: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json:4"
+        description: "Mixin package is settingdust.lazyyyyy.mixin.game.v26."
+        language: json
+      - element: "FilePackResourcesMixin entry"
+        type: pattern
+        location: "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json:11"
+        description: "Relative mixin entry under pack_resources_cache."
+        language: json
+    lines: 13
+  - file: "src/game/main/resources/lazyyyyy.game.accessWidener"
+    path: "src/game/main/resources/lazyyyyy.game.accessWidener"
+    purpose: "Main game access widener resource."
+    key_elements:
+      - element: "accessWidener header"
+        type: pattern
+        location: "src/game/main/resources/lazyyyyy.game.accessWidener:1"
+        description: "Resource content has no package names; only file/path/name are game-scoped."
+        language: text
+    lines: 4
+  - file: "src/forge/game/main/resources/lazyyyyy.forge.mixins.json"
+    path: "src/forge/game/main/resources/lazyyyyy.forge.mixins.json"
+    purpose: "Forge game mixin config using the shared game mixin plugin."
+    key_elements:
+      - element: "plugin"
+        type: variable
+        location: "src/forge/game/main/resources/lazyyyyy.forge.mixins.json:7"
+        description: "Plugin points to settingdust.lazyyyyy.game.LazyyyyyMixinPlugin."
+        language: json
+      - element: "package"
+        type: variable
+        location: "src/forge/game/main/resources/lazyyyyy.forge.mixins.json:4"
+        description: "Forge mixin implementation package remains settingdust.lazyyyyy.forge.game.mixin unless loader package rename is also desired."
+        language: json
+    lines: 22
+  - file: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt"
+    path: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt"
+    purpose: "Fabric loader integration for lazy entity renderer platform hooks."
+    key_elements:
+      - element: "LazyEntityRenderers import"
+        type: pattern
+        location: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt:3"
+        description: "Imports settingdust.lazyyyyy.game.lazy_entity_renderers.LazyEntityRenderers."
+        language: kotlin
+      - element: "LazyRendererPlatform import"
+        type: pattern
+        location: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt:4"
+        description: "Imports settingdust.lazyyyyy.game.lazy_entity_renderers.LazyRendererPlatform."
+        language: kotlin
+    lines: 27
+  - file: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt"
+    path: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt"
+    purpose: "Forge loader integration for lazy entity renderer platform hooks."
+    key_elements:
+      - element: "LazyEntityRenderers import"
+        type: pattern
+        location: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt:5"
+        description: "Imports settingdust.lazyyyyy.game.lazy_entity_renderers.LazyEntityRenderers."
+        language: kotlin
+      - element: "LazyRendererPlatform import"
+        type: pattern
+        location: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt:6"
+        description: "Imports settingdust.lazyyyyy.game.lazy_entity_renderers.LazyRendererPlatform."
+        language: kotlin
+    lines: 34
+  - file: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+    path: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+    purpose: "Service descriptor whose service interface name is game-scoped."
+    key_elements:
+      - element: "service interface filename"
+        type: pattern
+        location: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter:1"
+        description: "File name contains settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter; content implementation is Forge loader-specific."
+        language: text
+    lines: 1
+patterns_found:
+  - category: naming
+    pattern: "Core game package rename"
+    description: "All settingdust.lazyyyyy.game package declarations and imports should be renamed to settingdust.lazyyyyy.minecraft after the src/game -> src/minecraft move."
+    examples:
+      - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinPlugin.kt"
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/LazyyyyyMixinPlugin.kt:1"
+        snippet: "package settingdust.lazyyyyy.game"
+      - file: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt"
+        location: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt:3"
+        snippet: "import settingdust.lazyyyyy.game.lazy_entity_renderers.LazyEntityRenderers"
+      - file: "src/forge/game/main/java/settingdust/lazyyyyy/forge/game/mixin/pack_resources_cache/ForgePathPackResourcesMixin.java"
+        location: "src/forge/game/main/java/settingdust/lazyyyyy/forge/game/mixin/pack_resources_cache/ForgePathPackResourcesMixin.java:16"
+        snippet: "import settingdust.lazyyyyy.game.pack_resources_cache.PackCache;"
+    prevalence: common
+  - category: naming
+    pattern: "Mixin game package rename"
+    description: "All settingdust.lazyyyyy.mixin.game package declarations/imports should be renamed to settingdust.lazyyyyy.mixin.minecraft; version suffixes v20/v21/v26 remain after minecraft."
+    examples:
+      - file: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/FilePackResourcesMixin.java"
+        location: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/FilePackResourcesMixin.java:1"
+        snippet: "package settingdust.lazyyyyy.mixin.game.pack_resources_cache;"
+      - file: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/dynamic_trees/TreePackResourcesMixin.java"
+        location: "src/game/21.1/main/java/settingdust/lazyyyyy/mixin/game/v21/pack_resources_cache/dynamic_trees/TreePackResourcesMixin.java:13"
+        snippet: "import settingdust.lazyyyyy.mixin.game.v21.pack_resources_cache.PathPackResourcesMixin;"
+    prevalence: common
+  - category: naming
+    pattern: "Resource file names use lazyyyyyy.game"
+    description: "Game mixin configs and access widener resource names use lazyyyyyy.game; recommended replacement is lazyyyyyy.minecraft while keeping version suffixes."
+    examples:
+      - file: "src/game/main/resources/lazyyyyy.game.mixins.json"
+        location: "src/game/main/resources/lazyyyyy.game.mixins.json:1"
+        snippet: "resource filename lazyyyyyy.game.mixins.json"
+      - file: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+        location: "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json:1"
+        snippet: "resource filename lazyyyyyy.game.20.1.mixins.json"
+      - file: "src/game/main/resources/lazyyyyy.game.accessWidener"
+        location: "src/game/main/resources/lazyyyyy.game.accessWidener:1"
+        snippet: "resource filename lazyyyyyy.game.accessWidener"
+    prevalence: common
+  - category: structure
+    pattern: "Build script hard-codes src/game resource paths"
+    description: "Root build.gradle.kts references src/game paths and game-named resources for mixins/accessWideners."
+    examples:
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:178"
+        snippet: "mixins.from(file(\"src/game/main/resources/$id.game.mixins.json\"))"
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:189"
+        snippet: "mixins.from(file(\"src/game/20.1/main/resources/$id.game.20.1.mixins.json\"))"
+    prevalence: common
+  - category: structure
+    pattern: "Service descriptor filename contains game package"
+    description: "The Forge game source set has a META-INF/services descriptor named after settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter; the filename must follow the renamed service interface package."
+    examples:
+      - file: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+        location: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter:1"
+        snippet: "settingdust.lazyyyyy.forge.game.util.pack_resources_cache.UnionFileSystemPathAdapter"
+    prevalence: rare
+related_architecture:
+  components_relevant_to_domain:
+    - component: "minecraft common source set"
+      responsibility: "Existing shared Minecraft API abstraction source set under src/minecraft with version-specific services."
+      location: "build.gradle.kts:154"
+      relationship_to_domain: "The move targets this directory/name, but current game target still exists and depends on minecraft."
+    - component: "game common source set"
+      responsibility: "Shared feature logic for pack resources cache, lazy entity renderers, mixin config/plugin, and access widener."
+      location: "build.gradle.kts:175"
+      relationship_to_domain: "Primary rename domain from game to minecraft."
+    - component: "Fabric loader source sets"
+      responsibility: "Fabric entrypoint and version mixins call shared game feature APIs."
+      location: "src/fabric/**"
+      relationship_to_domain: "Outbound imports to settingdust.lazyyyyy.game.* must become settingdust.lazyyyyy.minecraft.*."
+    - component: "Forge loader source set"
+      responsibility: "Forge entrypoint, mixin config, pack resource mixins, and service provider integrate shared game feature APIs."
+      location: "src/forge/game/**"
+      relationship_to_domain: "Outbound imports, plugin reference, and service descriptor filename must be renamed."
+    - component: "NeoForge loader source sets"
+      responsibility: "NeoForge-specific bootstrap/game sources."
+      location: "src/neoforge/**"
+      relationship_to_domain: "No direct settingdust.lazyyyyy.game or settingdust.lazyyyyy.mixin.game references found in tracked src/neoforge files."
+  interfaces_used_by_domain:
+    - interface: "settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+      location: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+      usage_pattern: "Java service loader descriptor filename for Forge-specific implementation."
+  data_flow_involving_domain: "Loader entrypoints (Fabric/Forge) call shared lazy renderer hooks under settingdust.lazyyyyy.game.lazy_entity_renderers; loader/resource-pack mixins call shared pack cache APIs under settingdust.lazyyyyy.game.pack_resources_cache and settingdust.lazyyyyy.game.util.pack_resources_cache; Mixin configs resolve implementation classes through settingdust.lazyyyyy.mixin.game*."
+  key_relationships_to_domain:
+    - from: "src/fabric/**"
+      to: "settingdust.lazyyyyy.game.*"
+      relationship: imports
+    - from: "src/forge/game/**"
+      to: "settingdust.lazyyyyy.game.*"
+      relationship: imports
+    - from: "src/game/**/resources/*.mixins.json"
+      to: "settingdust.lazyyyyy.mixin.game*"
+      relationship: composes
+    - from: "src/game/**/java/settingdust/lazyyyyy/mixin/game/**"
+      to: "settingdust.lazyyyyy.game.*"
+      relationship: imports
+related_technology_stack:
+  languages_used_in_domain:
+    - kotlin
+    - java
+    - json
+    - text
+    - gradle-kotlin-dsl
+  frameworks_used_in_domain:
+    - name: "Cloche"
+      usage_in_domain: "Defines common minecraft/game source sets and wires mixin/accessWidener resources in build.gradle.kts."
+    - name: "Mixin"
+      usage_in_domain: "Resource JSON package fields and plugin references resolve renamed mixin implementation classes."
+    - name: "Java ServiceLoader"
+      usage_in_domain: "META-INF/services descriptor filename references the game-scoped FileSystemPathAdapter interface."
+  libraries_used_in_domain:
+    - name: "Fzzy Config"
+      purpose_in_domain: "Dependency of game:20.1/game:21.1/game:26.1 targets for LazyyyyyConfig."
+    - name: "hash4j"
+      purpose_in_domain: "Dependency of the shared game target for pack cache hashing."
+  external_apis_used_in_domain: []
+related_conventions:
+  naming_patterns_in_domain: "Current convention separates feature package settingdust.lazyyyyy.game.* from mixin package settingdust.lazyyyyy.mixin.game*. Resource files include $id.game in their names. Recommended new convention for this move is settingdust.lazyyyyy.minecraft.*, settingdust.lazyyyyy.mixin.minecraft*, and $id.minecraft resource names."
+  structure_of_domain: "Current tracked game source set has main, 20.1, 21.1, 26.1 subtrees; Kotlin/Java implementation path mirrors settingdust/lazyyyyy/game and settingdust/lazyyyyy/mixin/game packages."
+  error_handling_in_domain: "No domain-specific error handling pattern relevant to rename was identified."
+  testing_in_domain: "No tests were identified for this rename scope; AGENTS.md requires .\\gradlew.bat build for code/build/resource changes."
+  documentation_in_domain: "AGENTS.md and historical docs/plan files mention src/game and settingdust.lazyyyyy.game; historical plan files are not source but become stale if docs are maintained."
+related_dependencies:
+  internal:
+    - component: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt"
+      relationship_to_domain: "Imports lazy renderer APIs from settingdust.lazyyyyy.game.lazy_entity_renderers."
+      direction: outbound
+    - component: "src/fabric/20.1 and src/fabric/21.1 ModNioResourcePackMixin.java"
+      relationship_to_domain: "Import pack cache APIs from settingdust.lazyyyyy.game.pack_resources_cache and util.pack_resources_cache."
+      direction: outbound
+    - component: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt"
+      relationship_to_domain: "Imports lazy renderer APIs from settingdust.lazyyyyy.game.lazy_entity_renderers."
+      direction: outbound
+    - component: "src/forge/game/main/java/settingdust/lazyyyyy/forge/game/mixin/pack_resources_cache/**"
+      relationship_to_domain: "Imports pack cache APIs from settingdust.lazyyyyy.game.pack_resources_cache and util.pack_resources_cache."
+      direction: outbound
+    - component: "src/game/**"
+      relationship_to_domain: "Defines game packages and mixin.game packages to be renamed."
+      direction: bidirectional
+  external:
+    - name: "Mixin runtime"
+      purpose_for_domain: "Loads classes named by package fields and plugin class references in *.mixins.json."
+    - name: "ServiceLoader"
+      purpose_for_domain: "Loads FileSystemPathAdapter provider based on META-INF/services filename."
+domain_security_considerations:
+  sensitive_areas: []
+  authentication_patterns_in_domain: "None identified."
+  authorization_patterns_in_domain: "None identified."
+  data_validation_in_domain: "Rename affects class/resource resolution, not user input validation."
+testing_patterns:
+  framework: "Gradle build"
+  coverage_areas:
+    - "compile all source sets"
+    - "resource/mixin metadata packaging"
+    - "access widener wiring"
+  test_organization: "No dedicated test source sets found in this research scope; validation is repository build task."
+  mock_patterns: []
+recommended_replacements:
+  package_and_import_patterns:
+    - find: "settingdust.lazyyyyy.game"
+      replace: "settingdust.lazyyyyy.minecraft"
+      applies_to:
+        - "src/game/**/*.kt"
+        - "src/game/**/*.java"
+        - "src/fabric/**/*.kt"
+        - "src/fabric/**/*.java"
+        - "src/forge/game/**/*.kt"
+        - "src/forge/game/**/*.java"
+        - "META-INF/services filenames containing settingdust.lazyyyyy.game"
+    - find: "settingdust.lazyyyyy.mixin.game"
+      replace: "settingdust.lazyyyyy.mixin.minecraft"
+      applies_to:
+        - "src/game/**/*.java"
+        - "src/game/**/*.json"
+  path_patterns:
+    - find: "src/game/"
+      replace: "src/minecraft/"
+      applies_to:
+        - "build.gradle.kts resource wiring"
+        - "source tree paths after move"
+    - find: "settingdust/lazyyyyy/game"
+      replace: "settingdust/lazyyyyy/minecraft"
+      applies_to:
+        - "Java/Kotlin source paths under moved source tree"
+    - find: "settingdust/lazyyyyy/mixin/game"
+      replace: "settingdust/lazyyyyy/mixin/minecraft"
+      applies_to:
+        - "Mixin source paths under moved source tree"
+  resource_name_patterns:
+    - find: "lazyyyyy.game.mixins.json"
+      replace: "lazyyyyy.minecraft.mixins.json"
+      files:
+        - "src/game/main/resources/lazyyyyy.game.mixins.json"
+    - find: "lazyyyyy.game.accessWidener"
+      replace: "lazyyyyy.minecraft.accessWidener"
+      files:
+        - "src/game/main/resources/lazyyyyy.game.accessWidener"
+    - find: "lazyyyyy.game.20.1.mixins.json"
+      replace: "lazyyyyy.minecraft.20.1.mixins.json"
+      files:
+        - "src/game/20.1/main/resources/lazyyyyy.game.20.1.mixins.json"
+    - find: "lazyyyyy.game.1.21.1.mixins.json"
+      replace: "lazyyyyy.minecraft.1.21.1.mixins.json"
+      files:
+        - "src/game/21.1/main/resources/lazyyyyy.game.1.21.1.mixins.json"
+    - find: "lazyyyyy.game.26.1.mixins.json"
+      replace: "lazyyyyy.minecraft.26.1.mixins.json"
+      files:
+        - "src/game/26.1/main/resources/lazyyyyy.game.26.1.mixins.json"
+  build_gradle_replacements:
+    - file: "build.gradle.kts"
+      location: "build.gradle.kts:178"
+      find: "src/game/main/resources/$id.game.mixins.json"
+      replace: "src/minecraft/main/resources/$id.minecraft.mixins.json"
+    - file: "build.gradle.kts"
+      location: "build.gradle.kts:179"
+      find: "src/game/main/resources/$id.game.accessWidener"
+      replace: "src/minecraft/main/resources/$id.minecraft.accessWidener"
+    - file: "build.gradle.kts"
+      location: "build.gradle.kts:189"
+      find: "src/game/20.1/main/resources/$id.game.20.1.mixins.json"
+      replace: "src/minecraft/20.1/main/resources/$id.minecraft.20.1.mixins.json"
+    - file: "build.gradle.kts"
+      location: "build.gradle.kts:203"
+      find: "src/game/21.1/main/resources/$id.game.1.21.1.mixins.json"
+      replace: "src/minecraft/21.1/main/resources/$id.minecraft.1.21.1.mixins.json"
+    - file: "build.gradle.kts"
+      location: "build.gradle.kts:222"
+      find: "src/game/26.1/main/resources/$id.game.26.1.mixins.json"
+      replace: "src/minecraft/26.1/main/resources/$id.minecraft.26.1.mixins.json"
+  loader_import_files:
+    fabric:
+      - file: "src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt"
+        replacements:
+          - "settingdust.lazyyyyy.game.lazy_entity_renderers -> settingdust.lazyyyyy.minecraft.lazy_entity_renderers"
+      - file: "src/fabric/20.1/main/java/settingdust/lazyyyyy/fabric/mixin/v20/pack_resources_cache/ModNioResourcePackMixin.java"
+        replacements:
+          - "settingdust.lazyyyyy.game.pack_resources_cache -> settingdust.lazyyyyy.minecraft.pack_resources_cache"
+          - "settingdust.lazyyyyy.game.util.pack_resources_cache -> settingdust.lazyyyyy.minecraft.util.pack_resources_cache"
+      - file: "src/fabric/21.1/main/java/settingdust/lazyyyyy/fabric/mixin/v21/pack_resources_cache/ModNioResourcePackMixin.java"
+        replacements:
+          - "settingdust.lazyyyyy.game.pack_resources_cache -> settingdust.lazyyyyy.minecraft.pack_resources_cache"
+          - "settingdust.lazyyyyy.game.util.pack_resources_cache -> settingdust.lazyyyyy.minecraft.util.pack_resources_cache"
+    forge:
+      - file: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/LazyyyyyForge.kt"
+        replacements:
+          - "settingdust.lazyyyyy.game.lazy_entity_renderers -> settingdust.lazyyyyy.minecraft.lazy_entity_renderers"
+      - file: "src/forge/game/main/kotlin/settingdust/lazyyyyy/forge/game/util/pack_resources_cache/UnionFileSystemPathAdapter.kt"
+        replacements:
+          - "settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter -> settingdust.lazyyyyy.minecraft.util.pack_resources_cache.FileSystemPathAdapter"
+      - file: "src/forge/game/main/java/settingdust/lazyyyyy/forge/game/mixin/pack_resources_cache/ForgePathPackResourcesMixin.java"
+        replacements:
+          - "settingdust.lazyyyyy.game.pack_resources_cache -> settingdust.lazyyyyy.minecraft.pack_resources_cache"
+          - "settingdust.lazyyyyy.game.util.pack_resources_cache -> settingdust.lazyyyyy.minecraft.util.pack_resources_cache"
+      - file: "src/forge/game/main/java/settingdust/lazyyyyy/forge/game/mixin/pack_resources_cache/dynamic_trees/FlatTreeResourcePackMixin.java"
+        replacements:
+          - "settingdust.lazyyyyy.game.pack_resources_cache -> settingdust.lazyyyyy.minecraft.pack_resources_cache"
+      - file: "src/forge/game/main/resources/lazyyyyy.forge.mixins.json"
+        replacements:
+          - "plugin settingdust.lazyyyyy.game.LazyyyyyMixinPlugin -> settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin"
+      - file: "src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.game.util.pack_resources_cache.FileSystemPathAdapter"
+        replacements:
+          - "rename filename to src/forge/game/main/resources/META-INF/services/settingdust.lazyyyyy.minecraft.util.pack_resources_cache.FileSystemPathAdapter"
+    neoforge:
+      - file: "src/neoforge/**"
+        replacements:
+          - "No tracked direct settingdust.lazyyyyy.game or settingdust.lazyyyyy.mixin.game references found."
+open_questions:
+  - question: "Should Cloche target names common(\"game\"), game:20.1, game:21.1, and game:26.1 also be renamed to minecraft targets, or only source paths/packages/resources?"
+    context: "build.gradle.kts already has common(\"minecraft\") targets and current game targets depend on minecraft; renaming target identity has broader dependency graph impact than moving source directories and packages."
+    type: research
+    affects:
+      - "build.gradle.kts"
+      - "task names"
+      - "Cloche target graph"
+  - question: "Should loader package names containing forge.game remain as loader-domain names or be renamed as part of this move?"
+    context: "User requested settingdust.lazyyyyy.game and mixin.game/lazyyyyy.game resources; loader package settingdust.lazyyyyy.forge.game is distinct and was not classified as a required rename except where it imports shared game packages."
+    type: nice_to_know
+    affects:
+      - "src/forge/game/**"
+      - "src/neoforge/**"
+gaps:
+  - area: "Exact total line counts for every one of the 60 src/game files"
+    description: "Research enumerated all tracked files and exact matching locations, but did not read every full source file because package/import/resource grep covered the requested rename patterns."
+    impact: nice_to_know
+    affects:
+      - "files_analyzed completeness metadata"
+  - area: "Historical docs"
+    description: "docs/plan/20260520-template-update contains stale src/game and settingdust.lazyyyyy.game mentions; these are historical planning artifacts and not source/runtime references."
+    impact: nice_to_know
+    affects:
+      - "docs/plan/20260520-template-update/**"

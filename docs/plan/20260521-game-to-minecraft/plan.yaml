@@ -1,0 +1,533 @@
+plan_id: "20260521-game-to-minecraft"
+objective: "Implement user request: merge the shared game source set into minecraft, rename shared Minecraft-domain packages/resources from game to minecraft, update Cloche wiring, and validate with full build."
+created_at: "2026-05-21"
+created_by: "gem-planner"
+status: pending
+research_confidence: high
+plan_metrics:
+  wave_1_task_count: 2
+  total_dependencies: 6
+  risk_score: medium
+tldr: |
+  Merge src/game into existing src/minecraft with zero same-path collisions, preserve existing src/minecraft service files, rename settingdust.lazyyyyy.game to settingdust.lazyyyyy.minecraft and settingdust.lazyyyyy.mixin.game to settingdust.lazyyyyy.mixin.minecraft, update lazyyyyy.game resources to lazyyyyy.minecraft, rewire build.gradle.kts so loader targets consume minecraft targets only, then run .\gradlew.bat build.
+open_questions: []
+gaps: []
+pre_mortem:
+  overall_risk_level: medium
+  critical_failure_modes:
+    - scenario: "Cloche target graph still references removed game/game:* targets or old src/game resource paths."
+      likelihood: medium
+      impact: high
+      mitigation: "Update build.gradle.kts in the same wave as resource rename; verify no src/game or game target references remain in build script before build."
+    - scenario: "Mixin JSON package entries or loader plugin strings do not match renamed Java/Kotlin packages."
+      likelihood: medium
+      impact: high
+      mitigation: "Search for settingdust.lazyyyyy.game, settingdust.lazyyyyy.mixin.game, and lazyyyyy.game after package/resource rewrite."
+    - scenario: "Existing src/minecraft META-INF/services descriptors are overwritten or removed during merge."
+      likelihood: low
+      impact: high
+      mitigation: "Use path-preserving move with collision check; preserve existing IdentifierFactory/MinecraftAdapter service files."
+  assumptions:
+    - "Research found zero same-path collisions for src/game/** -> src/minecraft/**."
+    - "Loader-specific src/forge/game and src/neoforge/game source roots remain named game unless a future template-specific task proves otherwise."
+    - "Dependencies remain in root build.gradle.kts; buildSrc is not changed."
+implementation_specification:
+  code_structure: "Move shared Minecraft-domain code/resources from src/game/{main,20.1,21.1,26.1} into matching src/minecraft/{main,20.1,21.1,26.1}; keep existing src/minecraft version service implementations and loader-specific source roots."
+  affected_areas:
+    - "src/game/**"
+    - "src/minecraft/**"
+    - "src/fabric/** imports"
+    - "src/forge/game/** imports/resources"
+    - "build.gradle.kts"
+  component_details:
+    - component: "minecraft common source set"
+      responsibility: "Own all shared Minecraft-domain feature code, mixins, access widener, and existing version utility services."
+      interfaces:
+        - "settingdust.lazyyyyy.minecraft.*"
+        - "settingdust.lazyyyyy.mixin.minecraft.*"
+        - "lazyyyyy.minecraft*.mixins.json"
+        - "lazyyyyy.minecraft.accessWidener"
+      dependencies:
+        - component: "common source sets"
+          relationship: "minecraft targets continue to depend on common/common-version targets as before."
+      integration_points:
+        - "Cloche common(\"minecraft\") and minecraft:* targets"
+        - "Fabric/Forge/NeoForge loader target dependOn lists"
+    - component: "loader integrations"
+      responsibility: "Reference renamed shared minecraft APIs while preserving loader-specific package/source-root names."
+      interfaces:
+        - "Fabric/Forge imports to settingdust.lazyyyyy.minecraft.*"
+        - "Forge service descriptor filename for FileSystemPathAdapter"
+      dependencies:
+        - component: "minecraft common source set"
+          relationship: "loader targets depend on minecraft targets instead of game targets."
+      integration_points:
+        - "src/fabric/**"
+        - "src/forge/game/**"
+    - component: "Gradle Cloche wiring"
+      responsibility: "Expose former game dependencies/resources through minecraft targets and remove stale game target wiring from consumers."
+      interfaces:
+        - "build.gradle.kts target graph"
+        - "mixins/accessWideners file references"
+      dependencies:
+        - component: "minecraft resources"
+          relationship: "resource filenames must match Gradle mixins/accessWideners paths."
+      integration_points:
+        - "container targets"
+        - "fabric/forge/neoforge targets"
+contracts:
+  - from_task: "T1-move-main-minecraft-sources"
+    to_task: "T3-update-build-wiring"
+    interface: "Moved main resources"
+    format: "src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json and lazyyyyyy.minecraft.accessWidener exist; src/game/main equivalents absent."
+  - from_task: "T2-move-versioned-minecraft-sources"
+    to_task: "T3-update-build-wiring"
+    interface: "Moved versioned mixin resources"
+    format: "src/minecraft/{20.1,21.1,26.1}/main/resources/lazyyyyy.minecraft*.mixins.json exist; existing META-INF/services preserved."
+  - from_task: "T3-update-build-wiring"
+    to_task: "T5-validate-and-clean-stale-references"
+    interface: "Build graph contract"
+    format: "Loader targets depend on minecraft/minecraft:* targets only for shared Minecraft-domain code; no stale game target variables remain."
+  - from_task: "T4-update-loader-references"
+    to_task: "T5-validate-and-clean-stale-references"
+    interface: "Loader reference contract"
+    format: "No source import/plugin/service descriptor references settingdust.lazyyyyy.game for moved shared APIs."
+tasks:
+  - id: "T1-move-main-minecraft-sources"
+    title: "Move main shared game sources into minecraft packages"
+    description: "Relocate src/game/main Kotlin/Java/resources into src/minecraft/main, rename package declarations and imports from settingdust.lazyyyyy.game to settingdust.lazyyyyy.minecraft and settingdust.lazyyyyy.mixin.game to settingdust.lazyyyyy.mixin.minecraft, and rename main resources from lazyyyyy.game.* to lazyyyyy.minecraft.*. Preserve pack.mcmeta and existing src/minecraft placeholders only where still needed."
+    wave: 1
+    agent: "gem-implementer"
+    prototype: false
+    covers:
+      - "src/game/main -> src/minecraft/main"
+      - "main package/resource rename"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "src/game/main"
+        description: "Current main shared game source/resources to move."
+      - path: "src/minecraft/main"
+        description: "Existing destination main source root with placeholders."
+      - path: "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+        description: "Package/resource rename inventory."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: medium
+    estimated_files: 3
+    estimated_lines: 300
+    focus_area: "main source move"
+    verification:
+      - "Search moved main sources for settingdust.lazyyyyy.game and settingdust.lazyyyyy.mixin.game."
+      - "Confirm src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json and lazyyyyyy.minecraft.accessWidener exist."
+    acceptance_criteria:
+      - "src/game/main contains no remaining moved source/resource files."
+      - "Main moved packages use settingdust.lazyyyyy.minecraft or settingdust.lazyyyyy.mixin.minecraft."
+      - "Main moved mixin JSON package points to settingdust.lazyyyyy.mixin.minecraft."
+    success_criteria:
+      - "grep('src/game/main') moved file count == 0"
+      - "grep('src/minecraft/main', 'settingdust.lazyyyyy.game|settingdust.lazyyyyy.mixin.game') == 0"
+    failure_modes:
+      - scenario: "Mechanical package rename misses Java imports inside moved mixins."
+        likelihood: medium
+        impact: high
+        mitigation: "Run exact reference search after move and before build."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Java"
+      - "Mixin"
+      - "Cloche"
+    test_coverage: "Full Gradle build in final validation."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Research found zero same-path collisions for src/game -> src/minecraft."
+      required_test_first: "Not applicable for mechanical source-set move; add no new tests unless build reveals a concrete regression."
+      target_files:
+        - "src/game/main"
+        - "src/minecraft/main"
+        - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+      minimal_change: "Perform only path/package/resource renames needed for the requested game-to-minecraft merge."
+      acceptance_checks:
+        - "No stale game package references in moved main source."
+        - "Main minecraft resource names match Gradle plan."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game_to_minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T2-move-versioned-minecraft-sources"
+    title: "Move versioned shared game sources into minecraft packages"
+    description: "Relocate src/game/20.1, src/game/21.1, and src/game/26.1 into matching src/minecraft version roots, preserving existing src/minecraft META-INF/services and version utility implementations. Rename package declarations/imports and versioned mixin JSON package entries to minecraft, and rename lazyyyyy.game version resource filenames to lazyyyyy.minecraft equivalents."
+    wave: 1
+    agent: "gem-implementer"
+    prototype: false
+    covers:
+      - "src/game/20.1 -> src/minecraft/20.1"
+      - "src/game/21.1 -> src/minecraft/21.1"
+      - "src/game/26.1 -> src/minecraft/26.1"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "src/game/20.1"
+        description: "Current 1.20.1 shared game sources/resources."
+      - path: "src/game/21.1"
+        description: "Current 1.21.1 shared game sources/resources."
+      - path: "src/game/26.1"
+        description: "Current 26.1 shared game sources/resources."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: medium
+    estimated_files: 3
+    estimated_lines: 300
+    focus_area: "versioned source move"
+    verification:
+      - "Confirm existing src/minecraft/*/main/resources/META-INF/services files remain present."
+      - "Search moved versioned sources for settingdust.lazyyyyy.game and settingdust.lazyyyyy.mixin.game."
+    acceptance_criteria:
+      - "Versioned moved packages use settingdust.lazyyyyy.minecraft or settingdust.lazyyyyy.mixin.minecraft."
+      - "Versioned mixin resource filenames use lazyyyyy.minecraft*.mixins.json."
+      - "Existing IdentifierFactory/MinecraftAdapter service descriptors and implementations are preserved."
+    success_criteria:
+      - "service_files_preserved === true"
+      - "grep('src/minecraft/{20.1,21.1,26.1}', 'settingdust.lazyyyyy.game|settingdust.lazyyyyy.mixin.game') == 0"
+    failure_modes:
+      - scenario: "Moving version directories overwrites or deletes src/minecraft service descriptors."
+        likelihood: low
+        impact: high
+        mitigation: "Move file-by-file or merge directories; verify service descriptor inventory after move."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Java"
+      - "Mixin"
+      - "Cloche"
+    test_coverage: "Full Gradle build in final validation."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "src/minecraft already exists and must be merged, not replaced."
+        - "Research found no same-path collisions for versioned move."
+      required_test_first: "Not applicable for mechanical source-set move; add no new tests unless build reveals a concrete regression."
+      target_files:
+        - "src/game/20.1"
+        - "src/game/21.1"
+        - "src/game/26.1"
+      minimal_change: "Path-preserving move plus package/resource rename only."
+      acceptance_checks:
+        - "No stale game package references in moved versioned source."
+        - "Existing src/minecraft services preserved."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game_to_minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T3-update-build-wiring"
+    title: "Rewire Cloche targets and resources from game to minecraft"
+    description: "Update root build.gradle.kts so former game dependencies, mixins, access widener, fzzyConfig/hash4j/dynamicTrees dependencies, and version-specific resource paths are attached to minecraft/minecraft:* targets. Remove or stop consuming game/game:* targets, and update Fabric/Forge/NeoForge dependOn lists to preserve behavior without stale game target references. Do not edit buildSrc."
+    wave: 2
+    agent: "gem-implementer"
+    prototype: false
+    covers:
+      - "build.gradle.kts target graph"
+      - "mixin/access widener resource paths"
+      - "loader target dependencies"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T1-move-main-minecraft-sources"
+      - "T2-move-versioned-minecraft-sources"
+    conflicts_with: []
+    context_files:
+      - path: "build.gradle.kts"
+        description: "Authoritative Cloche target graph and resource wiring."
+      - path: "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft.yaml"
+        description: "Build wiring research."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: medium
+    estimated_files: 1
+    estimated_lines: 180
+    focus_area: "build wiring"
+    verification:
+      - "Search build.gradle.kts for src/game, $id.game, common(\"game\"), and game201/game211/game261 consumers."
+      - "Run Gradle task discovery only if needed to diagnose target naming issues."
+    acceptance_criteria:
+      - "build.gradle.kts references src/minecraft resource paths and lazyyyyy.minecraft resource names."
+      - "Loader target dependencies no longer require game/game:* targets for shared Minecraft-domain code."
+      - "hash4j, fzzyConfig, and dynamicTrees dependencies remain attached to the appropriate minecraft targets."
+    success_criteria:
+      - "grep('build.gradle.kts', 'src/game|\\$id.game') == 0"
+      - "build_graph_has_no_stale_game_consumers === true"
+    failure_modes:
+      - scenario: "Removing game targets changes published/container target composition or task names unexpectedly."
+        likelihood: medium
+        impact: high
+        mitigation: "Keep the target graph minimal but verify containers include minecraft version targets and run full build."
+    tech_stack:
+      - "Gradle Kotlin DSL"
+      - "Cloche"
+    test_coverage: "Full Gradle build in final validation."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Dependencies remain in root build.gradle.kts, not buildSrc."
+      required_test_first: "No test-first change for build graph; final check is .\\gradlew.bat build."
+      target_files:
+        - "build.gradle.kts"
+      minimal_change: "Move existing game target dependency/resource logic into existing minecraft targets and update consumers."
+      acceptance_checks:
+        - "No stale src/game or lazyyyyy.game resource references in build script."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game_to_minecraft.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T4-update-loader-references"
+    title: "Update loader references to renamed minecraft APIs"
+    description: "Update Fabric and Forge imports, mixin plugin strings, and service descriptor filename/content references from settingdust.lazyyyyy.game to settingdust.lazyyyyy.minecraft for moved shared APIs. Preserve loader-specific src/forge/game and src/neoforge/game source roots and their loader package names unless a direct reference must change."
+    wave: 2
+    agent: "gem-implementer"
+    prototype: false
+    covers:
+      - "src/fabric/** shared API imports"
+      - "src/forge/game/** shared API imports/resources"
+      - "loader mixin plugin strings"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T1-move-main-minecraft-sources"
+      - "T2-move-versioned-minecraft-sources"
+    conflicts_with: []
+    context_files:
+      - path: "src/fabric"
+        description: "Fabric loader sources importing shared game APIs."
+      - path: "src/forge/game"
+        description: "Forge loader sources/resources importing shared game APIs."
+      - path: "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+        description: "Loader reference inventory."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 3
+    estimated_lines: 120
+    focus_area: "loader references"
+    verification:
+      - "Search src/fabric and src/forge/game for settingdust.lazyyyyy.game and settingdust.lazyyyyy.mixin.game after updates."
+      - "Confirm Forge service descriptor filename matches renamed FileSystemPathAdapter interface."
+    acceptance_criteria:
+      - "Fabric and Forge sources import settingdust.lazyyyyy.minecraft shared APIs."
+      - "Forge mixin JSON plugin points to settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin."
+      - "Loader-specific source-root names src/forge/game and src/neoforge/game are preserved."
+    success_criteria:
+      - "grep('src/fabric src/forge/game', 'settingdust.lazyyyyy.game|settingdust.lazyyyyy.mixin.game') == 0"
+      - "forge_service_descriptor_renamed === true"
+    failure_modes:
+      - scenario: "Service descriptor filename is not renamed with the service interface package, causing ServiceLoader lookup failure."
+        likelihood: medium
+        impact: medium
+        mitigation: "Rename META-INF/services filename and verify with exact file search."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Java"
+      - "Mixin"
+      - "ServiceLoader"
+    test_coverage: "Full Gradle build in final validation."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Research found Fabric and Forge loader-side references; no NeoForge loader-side match for shared game package was found."
+      required_test_first: "No new tests; use exact grep and full build."
+      target_files:
+        - "src/fabric"
+        - "src/forge/game"
+        - "src/neoforge/game"
+      minimal_change: "Only update references to moved shared APIs; do not rename loader-specific game source roots."
+      acceptance_checks:
+        - "No stale shared game package references in loader sources/resources."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T5-validate-and-clean-stale-references"
+    title: "Validate full build and stale reference cleanup"
+    description: "Run exact stale-reference checks for src/game paths, game package prefixes, mixin.game prefixes, lazyyyyy.game resources, and generated-output-only noise, then run the required .\\gradlew.bat build. Fix only direct compile/build failures caused by the rename."
+    wave: 3
+    agent: "gem-implementer"
+    prototype: false
+    covers:
+      - "stale reference checks"
+      - "full Gradle build validation"
+      - "minimal compile-fix loop"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T3-update-build-wiring"
+      - "T4-update-loader-references"
+    conflicts_with: []
+    context_files:
+      - path: "build.gradle.kts"
+        description: "Build script to validate for stale paths/resources."
+      - path: "src"
+        description: "Source tree to validate for stale packages/resources."
+      - path: "AGENTS.md"
+        description: "Validation command and generated output guardrails."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: medium
+    estimated_files: 3
+    estimated_lines: 180
+    focus_area: "validation"
+    verification:
+      - ".\\gradlew.bat build"
+      - "Search non-generated sources for src/game, settingdust.lazyyyyy.game, settingdust.lazyyyyy.mixin.game, and lazyyyyy.game."
+      - "Confirm generated build/bin/run output is not edited or committed."
+    acceptance_criteria:
+      - "Full Gradle build exits 0."
+      - "No stale non-generated src/game path or game package/resource references remain for moved shared Minecraft-domain code."
+      - "Generated build/bin/run outputs are ignored as validation artifacts, not source edits."
+    success_criteria:
+      - "gradle_build.exit_code === 0"
+      - "stale_reference_count_non_generated === 0"
+    failure_modes:
+      - scenario: "Access widener or mixin remap fails because renamed resource path is not included in target metadata."
+        likelihood: medium
+        impact: high
+        mitigation: "Inspect build output, fix build.gradle.kts mixins/accessWideners path only, rerun full build."
+    tech_stack:
+      - "Gradle Kotlin DSL"
+      - "Cloche"
+      - "Kotlin/JVM"
+      - "Java"
+    test_coverage: "Required full build validation."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Use .\\gradlew.bat build as required full validation on Windows."
+      required_test_first: "Run stale-reference checks before build; no separate tests required."
+      target_files:
+        - "build.gradle.kts"
+        - "src"
+        - "AGENTS.md"
+      minimal_change: "Only fix direct stale references or build failures introduced by the rename."
+      acceptance_checks:
+        - ".\\gradlew.bat build succeeds."
+        - "No stale shared game names remain outside historical docs/generated outputs."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T6-review-rename-safety"
+    title: "Review rename safety and source-set boundaries"
+    description: "Perform read-only review of the completed rename for source-set boundary mistakes, accidental loader-root renames, lost services, stale package/resource names, and generated-output edits."
+    wave: 4
+    agent: "gem-reviewer"
+    prototype: false
+    covers:
+      - "source-set boundary review"
+      - "service preservation review"
+      - "stale reference review"
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T5-validate-and-clean-stale-references"
+    conflicts_with: []
+    context_files:
+      - path: "src/minecraft"
+        description: "Merged destination source root."
+      - path: "src/forge/game"
+        description: "Loader-specific source root that should remain named game."
+      - path: "build.gradle.kts"
+        description: "Final build target graph."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial plan from user request and completed research."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 3
+    estimated_lines: 0
+    focus_area: "review"
+    verification:
+      - "Inspect git diff excluding build/bin/run."
+      - "Confirm full build evidence from T5."
+    acceptance_criteria:
+      - "Reviewer finds no high-severity stale reference, source-set boundary, or service preservation issue."
+      - "Any review findings are actionable and scoped to direct rename correctness."
+    success_criteria:
+      - "review.high_severity_findings == 0"
+    failure_modes:
+      - scenario: "Review misses a stale runtime string in JSON or service descriptor because compile still succeeds."
+        likelihood: low
+        impact: medium
+        mitigation: "Include JSON/resource/service descriptors in exact grep checks, not only Kotlin/Java files."
+    tech_stack: []
+    test_coverage: null
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Review should be read-only; implementation is complete by T5."
+      required_test_first: "Not applicable."
+      target_files:
+        - "src/minecraft"
+        - "src/fabric"
+        - "src/forge/game"
+      minimal_change: "No edits; report issues only."
+      acceptance_checks:
+        - "Diff review excludes generated build/bin/run artifacts."
+    research_sources:
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game_to_minecraft.yaml"
+      - "docs/plan/20260521-game-to-minecraft/research_findings_game-to-minecraft-rename.yaml"
+    requires_review: true
+    review_depth: standard
+    review_security_sensitive: false
+extra:
+  prd_update_recommended: false
+  prd_update_reason: null
+  patterns_found:
+    - name: "Cloche source-set directories mirror target names"
+      description: "src/<target>/<version>/main maps to common target names; moving game to minecraft requires matching build target/resource rewiring."
+      confidence: 0.92
+    - name: "Existing src/minecraft services must be preserved"
+      description: "Versioned IdentifierFactory/MinecraftAdapter services live under src/minecraft and do not collide with moved game files."
+      confidence: 0.95
+    - name: "Resource filenames encode source-set role"
+      description: "lazyyyy.game mixin/accessWidener resources should become lazyyyyy.minecraft when owned by minecraft targets."
+      confidence: 0.9

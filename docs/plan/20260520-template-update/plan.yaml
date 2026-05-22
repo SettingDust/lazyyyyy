@@ -1,0 +1,354 @@
+﻿plan_id: 20260520-template-update
+objective: "Adjust the ongoing template update to use the template CommonIdentifier API for cross-version identifier compatibility, especially PackCacheCore, while keeping dependencies in root build.gradle.kts and leaving access wideners out of scope."
+created_at: "2026-05-21"
+created_by: gem-planner
+status: pending
+research_confidence: high
+plan_metrics:
+  wave_1_task_count: 2
+  total_dependencies: 3
+  risk_score: medium
+tldr: |
+  Prefer CommonIdentifier where code only needs namespace/path/parse/of semantics, and keep native Minecraft Identifier/ResourceLocation types only at Minecraft API boundaries. Update PackCacheCore to stop importing ResourceLocation directly in shared game code; use the existing game.util.Identifier boundary type for PackResources signatures and CommonIdentifier for constructed identifiers before casting at output.accept. Keep RendererCompatPolicy string-key filtering unchanged unless compile evidence proves otherwise. Keep dependency declarations in root build.gradle.kts, not buildSrc. Do not address access wideners in this plan.
+open_questions: []
+gaps: []
+pre_mortem:
+  overall_risk_level: medium
+  critical_failure_modes:
+    - scenario: "CommonIdentifier-created values cannot be safely passed to PackResources.ResourceOutput without a concrete Minecraft API cast at the boundary."
+      likelihood: medium
+      impact: medium
+      mitigation: "Use CommonIdentifier for construction/namespace/path logic, then cast only at output.accept to the existing settingdust.lazyyyyy.game.util.Identifier expect/actual boundary type."
+    - scenario: "Changing RendererCompatPolicy to CommonIdentifier adds unnecessary casts around registry keys and creates new compile/runtime risk."
+      likelihood: medium
+      impact: medium
+      mitigation: "Leave RendererCompatPolicy string-key filtering unchanged; only revisit if validation reports a concrete identifier API compile failure."
+  assumptions:
+    - "CommonIdentifier and IdentifierFactory already exist in src/common and version-specific src/minecraft source sets."
+    - "The existing game.util.Identifier expect/actual type is the correct native Minecraft API boundary for shared game Kotlin signatures."
+    - "Access widener failures are explicitly out of scope for this plan."
+implementation_specification:
+  code_structure: "CommonIdentifier facade in src/common; version IdentifierFactory services under src/minecraft/{20.1,21.1,26.1}; shared game pack cache code under src/game/main; dependencies and Cloche source-set wiring in root build.gradle.kts."
+  affected_areas:
+    - "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+    - "src/game/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+    - "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java"
+    - "build.gradle.kts"
+    - "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+  component_details:
+    - component: "PackCacheCore identifier handling"
+      responsibility: "Resolve resource cache paths without importing ResourceLocation in shared game code."
+      interfaces:
+        - "getResource(type: PackType?, location: settingdust.lazyyyyy.game.util.Identifier)"
+        - "listResources(type: PackType?, namespace: String, prefix: String, output: PackResources.ResourceOutput)"
+      dependencies:
+        - component: "CommonIdentifier"
+          relationship: "Constructs and exposes namespace/path for cross-version identifiers."
+        - component: "game.util.Identifier"
+          relationship: "Native Minecraft boundary type for PackResources API calls."
+      integration_points:
+        - "PackResources.ResourceOutput.accept"
+        - "Pack resource cache mixins"
+    - component: "Root Gradle dependency wiring"
+      responsibility: "Keep template-update dependency declarations in root build.gradle.kts source-set dependencies."
+      interfaces:
+        - "cloche target dependencies"
+        - "multiversionDependencies"
+      dependencies: []
+      integration_points:
+        - "Cloche common/game/minecraft target graph"
+    - component: "RendererCompatPolicy"
+      responsibility: "Filter configured renderer exclusions using stringified registry keys."
+      interfaces:
+        - "EntityType.getKey(type)?.toString()"
+        - "BlockEntityType.getKey(type)?.toString()"
+      dependencies: []
+      integration_points:
+        - "Lazy renderer feature gating"
+contracts:
+  - from_task: "T1"
+    to_task: "T3"
+    interface: "PackCacheCore native-boundary signature and CommonIdentifier construction"
+    format: "PackCacheCore imports CommonIdentifier and game.util.Identifier; no direct net.minecraft.resources.ResourceLocation import remains."
+  - from_task: "T2"
+    to_task: "T3"
+    interface: "Build dependency location invariant"
+    format: "Dependencies needed for the template update are declared in root build.gradle.kts, not buildSrc."
+  - from_task: "T3"
+    to_task: "T4"
+    interface: "Compiled source state"
+    format: "Targeted compile/build evidence plus grep checks for direct ResourceLocation usage and AW scope exclusion."
+tasks:
+  - id: "T1"
+    title: "Adapt PackCacheCore to CommonIdentifier"
+    description: "Replace PackCacheCore's direct ResourceLocation dependency with CommonIdentifier for cross-version creation/namespace/path logic, while keeping game.util.Identifier at PackResources API boundaries."
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "CommonIdentifier adoption"
+      - "PackCacheCore 26.x identifier compatibility"
+      - "Native type only at Minecraft API boundary"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+        description: "Shared pack cache core with direct ResourceLocation import and tryBuild usage."
+      - path: "src/game/main/kotlin/settingdust/lazyyyyy/game/util/Identifier.kt"
+        description: "Expect/actual native identifier boundary type."
+      - path: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java"
+        description: "Template cross-version identifier facade."
+    planning_pass: 3
+    planning_history:
+      - pass: 3
+        reason: "User clarified template has CommonIdentifier API and PackCacheCore should prefer it over custom/string/manual abstraction."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 1
+    estimated_lines: 40
+    focus_area: "common-identifier-adoption"
+    verification:
+      - "Search PackCacheCore for net.minecraft.resources.ResourceLocation imports; expect none."
+      - "Compile at least a 26.1 loader target or run full build."
+    acceptance_criteria:
+      - "PackCacheCore does not import ResourceLocation directly."
+      - "getResource accepts the native boundary Identifier type, not CommonIdentifier."
+      - "listResources creates identifiers through CommonIdentifier and casts only at PackResources.ResourceOutput.accept."
+      - "No custom identifier/string abstraction is introduced."
+    success_criteria:
+      - "grep('import net.minecraft.resources.ResourceLocation' in PackCacheCore.kt).count === 0"
+      - "grep('CommonIdentifier' in PackCacheCore.kt).count >= 1"
+      - "gradle_compile_or_build.exit_code === 0"
+    failure_modes:
+      - scenario: "Kotlin overload/type inference rejects CommonIdentifier cast at output.accept."
+        likelihood: medium
+        impact: medium
+        mitigation: "Keep a single explicit cast to game.util.Identifier at the PackResources boundary and avoid changing cache-internal data structures."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Java"
+      - "Cloche"
+    test_coverage: "Compile affected loader target and full Gradle build when feasible."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "CommonIdentifier and IdentifierFactory already exist."
+        - "RendererCompatPolicy string filtering probably does not need CommonIdentifier."
+        - "Access widener work is out of scope."
+      required_test_first: "No new test required; run compile/build after the targeted compatibility edit."
+      target_files:
+        - "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+      minimal_change: "Only replace direct ResourceLocation usage in PackCacheCore with CommonIdentifier plus native boundary Identifier casts."
+      acceptance_checks:
+        - "No direct ResourceLocation import remains in PackCacheCore."
+        - "No new helper abstraction is created."
+    research_sources:
+      - "docs/plan/20260520-template-update/research_findings_common-identifier-adoption.yaml"
+    requires_review: false
+    review_depth: lightweight
+    review_security_sensitive: false
+  - id: "T2"
+    title: "Keep dependency wiring in root build script"
+    description: "Review any dependency changes needed by the template update and ensure they stay in root build.gradle.kts source-set wiring, not buildSrc."
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "Root build.gradle.kts dependency ownership"
+      - "Avoid buildSrc dependency drift"
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "build.gradle.kts"
+        description: "Root Cloche targets and dependency declarations."
+      - path: "buildSrc/build.gradle.kts"
+        description: "Should not receive template runtime/mod dependency declarations for this change."
+    planning_pass: 3
+    planning_history:
+      - pass: 3
+        reason: "User clarified dependencies must remain in root build.gradle.kts, not buildSrc."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 2
+    estimated_lines: 30
+    focus_area: "build-wiring"
+    verification:
+      - "Inspect git diff for buildSrc/build.gradle.kts; expect no dependency additions for template/runtime mod code."
+      - "Run Gradle build after any root build.gradle.kts change."
+    acceptance_criteria:
+      - "Any required mod/runtime dependency remains in root build.gradle.kts."
+      - "buildSrc is not used to host project runtime dependencies."
+      - "No unrelated build logic refactor is introduced."
+    success_criteria:
+      - "buildSrc_dependency_diff.count === 0"
+      - "gradle_build.exit_code === 0"
+    failure_modes:
+      - scenario: "Moving dependencies between Gradle scopes changes source-set visibility."
+        likelihood: low
+        impact: medium
+        mitigation: "Use existing Cloche dependency patterns in build.gradle.kts and validate with full build."
+    tech_stack:
+      - "Gradle Kotlin DSL"
+      - "Cloche"
+    test_coverage: "Full Gradle build if build script changes."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "AGENTS.md identifies build.gradle.kts as root target/dependency source."
+      required_test_first: "No test-first step; inspect current diff before making any build change."
+      target_files:
+        - "build.gradle.kts"
+        - "buildSrc/build.gradle.kts"
+      minimal_change: "Only adjust dependency declarations required by this template update; do not refactor build logic."
+      acceptance_checks:
+        - "No project runtime dependency is added to buildSrc."
+    research_sources:
+      - "docs/plan/20260520-template-update/research_findings_common-identifier-adoption.yaml"
+    requires_review: false
+    review_depth: lightweight
+    review_security_sensitive: false
+  - id: "T3"
+    title: "Validate identifier compatibility scope"
+    description: "Run focused checks after T1/T2 to verify CommonIdentifier adoption is limited to useful source boundaries and access widener work remains out of scope."
+    wave: 2
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "Targeted compile validation"
+      - "Scope guardrails"
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T1"
+      - "T2"
+    conflicts_with: []
+    context_files:
+      - path: "AGENTS.md"
+        description: "Preferred validation command and generated-folder guardrails."
+      - path: "docs/plan/20260520-template-update/research_findings_common-identifier-adoption.yaml"
+        description: "Research evidence for CommonIdentifier and RendererCompatPolicy scope."
+    planning_pass: 3
+    planning_history:
+      - pass: 3
+        reason: "Validation must reflect user clarification that AW is out of scope and RendererCompatPolicy likely stays string-based."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 0
+    estimated_lines: 0
+    focus_area: "validation"
+    verification:
+      - "Search PackCacheCore for direct ResourceLocation import and ResourceLocation.tryBuild; expect none."
+      - "Search RendererCompatPolicy diff; expect no CommonIdentifier churn unless needed by compile failure."
+      - "Run .\\gradlew.bat build, or targeted loader compile first if the full build is already blocked by unrelated AW failures."
+      - "Do not run or plan access-widener fixes as part of this validation."
+    acceptance_criteria:
+      - "PackCacheCore identifier compatibility compiles or reports a focused non-AW failure."
+      - "RendererCompatPolicy remains string-key based unless a concrete compile failure required otherwise."
+      - "No access widener files or AW build logic are changed."
+      - "Generated build/, bin/, and run/ outputs are not intentionally edited."
+    success_criteria:
+      - "pack_cache_resource_location_imports.count === 0"
+      - "aw_changed_files.count === 0"
+      - "renderer_compat_common_identifier_changes.count === 0 || compile_failure_required_change === true"
+    failure_modes:
+      - scenario: "Full build remains blocked by an existing access-widener issue unrelated to CommonIdentifier."
+        likelihood: medium
+        impact: medium
+        mitigation: "Record it as out-of-scope and provide targeted compile/search evidence for the CommonIdentifier change instead of broadening the task."
+    tech_stack:
+      - "Gradle"
+      - "Cloche"
+    test_coverage: "Full build preferred; targeted compile acceptable only when out-of-scope AW failure blocks full build."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "AW failures are out of scope for this plan."
+        - "RendererCompatPolicy likely does not need CommonIdentifier."
+      required_test_first: "Not applicable; validation task."
+      target_files: []
+      minimal_change: "No edits unless validation exposes a direct PackCacheCore/CommonIdentifier compile issue."
+      acceptance_checks:
+        - "Focused grep checks pass."
+        - "Build or targeted compile result is captured."
+    research_sources:
+      - "docs/plan/20260520-template-update/research_findings_common-identifier-adoption.yaml"
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: "T4"
+    title: "Review final template-update diff"
+    description: "Perform a lightweight read-only review of the final diff for scope creep, dependency placement, identifier boundary correctness, and generated-file pollution."
+    wave: 3
+    agent: gem-reviewer
+    prototype: false
+    covers:
+      - "Final quality gate"
+      - "Scope compliance"
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - "T3"
+    conflicts_with: []
+    context_files:
+      - path: "docs/plan/20260520-template-update/plan.yaml"
+        description: "Execution constraints and acceptance checks."
+      - path: "AGENTS.md"
+        description: "Repository build and source-set guardrails."
+    planning_pass: 3
+    planning_history:
+      - pass: 3
+        reason: "Medium-risk compatibility change benefits from a separate reviewer that does not implement."
+        timestamp: "2026-05-21"
+    estimated_effort: small
+    estimated_files: 0
+    estimated_lines: 0
+    focus_area: "review"
+    verification:
+      - "Review git diff for direct ResourceLocation use in PackCacheCore."
+      - "Review git diff for buildSrc dependency additions."
+      - "Review git diff for AW file/build-logic changes."
+    acceptance_criteria:
+      - "Identifier compatibility changes are limited and boundary-oriented."
+      - "Dependencies are rooted in build.gradle.kts when changed."
+      - "AW and generated output changes are absent or explicitly reported as out of scope."
+    success_criteria:
+      - "review_findings.blocking.count === 0"
+      - "scope_violations.count === 0"
+    failure_modes:
+      - scenario: "Reviewer identifies unnecessary abstraction or RendererCompatPolicy churn."
+        likelihood: medium
+        impact: medium
+        mitigation: "Send back to T1/T3 for minimization before final validation."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Gradle Kotlin DSL"
+    test_coverage: "Review consumes validation evidence from T3."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "This is review-only; do not modify files."
+      required_test_first: "Not applicable."
+      target_files: []
+      minimal_change: "No edits; produce findings only."
+      acceptance_checks:
+        - "No blocking review findings."
+    research_sources:
+      - "docs/plan/20260520-template-update/research_findings_common-identifier-adoption.yaml"
+    requires_review: true
+    review_depth: standard
+    review_security_sensitive: false
+extra:
+  prd_update_recommended: true
+  prd_update_reason: "User clarified scope and acceptance constraints: prefer CommonIdentifier, keep dependencies in root build.gradle.kts, and leave AW out of scope."

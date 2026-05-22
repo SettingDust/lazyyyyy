@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.fabric
 
-import settingdust.lazyyyyy.game.lazy_entity_renderers.LazyEntityRenderers
-import settingdust.lazyyyyy.game.lazy_entity_renderers.LazyRendererPlatform
+import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyEntityRenderers
+import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyRendererPlatform
 
 object LazyyyyyFabric {
     @JvmStatic

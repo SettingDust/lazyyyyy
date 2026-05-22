@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "settingdust.lazyyyyy.fabric.mixin.v21",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "pack_resources_cache.ModNioResourcePackMixin"
+  ],
+  "client": [
+  ]
+}

@@ -1,0 +1,418 @@
+plan_id: 20260521-update-agents-md
+objective: "Verify current facts needed to update AGENTS.md after template update and game->minecraft migration."
+focus_area: "agents-md-current-facts"
+created_at: "2026-05-21"
+created_by: "GitHub Copilot researcher"
+status: completed
+tldr: |
+  - AGENTS.md still documents src/game as shared source sets, but current source layout has src/minecraft/{main,20.1,21.1,26.1} and no files under src/game.
+  - AGENTS.md still describes Forge/NeoForge loader roots as game/service, but current layout has bootstrap, minecraft, and service roots under both src/forge and src/neoforge; src/forge/game and src/neoforge/game directories exist but contain no files.
+  - build.gradle.kts defines common("minecraft"), common("minecraft:20.1"), common("minecraft:21.1"), common("minecraft:26.1"), forge("forge:minecraft"), common("neoforge:minecraft:common"), neoforge("neoforge:minecraft:21.1"), and neoforge("neoforge:minecraft:26.1").
+  - Current package/resource names use settingdust.lazyyyyy.minecraft and settingdust.lazyyyyy.mixin.minecraft in src/minecraft resources; grep over src/** found no settingdust.lazyyyyy.game, settingdust.lazyyyyy.mixin.game, lazyyyyy.game, src/game, forge:game, or neoforge:game references.
+  - CI build workflow now uses Temurin 25 and runs gradle build; buildSrc uses Kotlin serialization plugin 2.3.20 and Cloche 0.18.11-dust.22.
+  - Recent terminal context reports .\gradlew.bat build exit code 0 from workspace root.
+research_metadata:
+  methodology: "Read AGENTS.md, build.gradle.kts, settings.gradle.kts, gradle.properties, buildSrc/build.gradle.kts, .github/workflows/build.yml; list src layout; file_search resources and services; grep_search stale names and current target/resource/package names; terminal context for latest build result."
+  scope: "AGENTS.md stale facts and replacement facts after template update plus game->minecraft migration; no files edited except this research artifact."
+  confidence: high
+  coverage: 92
+  decision_blockers: 0
+  research_blockers: 0
+files_analyzed:
+  - file: "AGENTS.md"
+    path: "AGENTS.md"
+    purpose: "Existing agent guidance to identify stale sections and lines."
+    key_elements:
+      - element: "Kotlin version"
+        type: variable
+        location: "AGENTS.md:33"
+        description: "Documents Kotlin version as 2.3.20; still consistent with buildSrc serialization plugin version."
+        language: "Markdown"
+      - element: "Cloche version"
+        type: variable
+        location: "AGENTS.md:34"
+        description: "Documents Cloche version as 0.18.11-dust.2; stale versus buildSrc dependency 0.18.11-dust.22."
+        language: "Markdown"
+      - element: "CI Java"
+        type: variable
+        location: "AGENTS.md:36"
+        description: "Documents Temurin 21; stale versus .github/workflows/build.yml using Temurin 25."
+        language: "Markdown"
+      - element: "src/game layout row"
+        type: pattern
+        location: "AGENTS.md:47"
+        description: "Documents src/game shared game source sets; stale because current source root is src/minecraft and src/game has no files."
+        language: "Markdown"
+      - element: "src/forge layout row"
+        type: pattern
+        location: "AGENTS.md:49"
+        description: "Documents Forge game/service roots; stale because current Forge source roots are bootstrap, minecraft, service, with empty src/forge/game directory."
+        language: "Markdown"
+      - element: "src/neoforge layout row"
+        type: pattern
+        location: "AGENTS.md:50"
+        description: "Documents NeoForge game/service roots; stale because current NeoForge source roots are bootstrap, minecraft, service, with empty src/neoforge/game directory."
+        language: "Markdown"
+      - element: "Forge target row"
+        type: pattern
+        location: "AGENTS.md:65"
+        description: "Documents forge:game; stale because build.gradle.kts defines forge:bootstrap and forge:minecraft."
+        language: "Markdown"
+      - element: "NeoForge target row"
+        type: pattern
+        location: "AGENTS.md:66"
+        description: "Documents neoforge:game and neoforge:game:26.1; stale because build.gradle.kts defines neoforge:bootstrap:* and neoforge:minecraft:* targets."
+        language: "Markdown"
+    lines: 125
+  - file: "build.gradle.kts"
+    path: "build.gradle.kts"
+    purpose: "Root Cloche target graph, resource paths, dependencies, and containers."
+    key_elements:
+      - element: "minecraft target"
+        type: variable
+        location: "build.gradle.kts:162"
+        description: "Defines common(\"minecraft\") and wires src/minecraft/main resources."
+        language: "Kotlin DSL"
+      - element: "minecraft resource paths"
+        type: pattern
+        location: "build.gradle.kts:163-164"
+        description: "Uses src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json and lazyyyyyy.minecraft.accessWidener."
+        language: "Kotlin DSL"
+      - element: "minecraft version targets"
+        type: variable
+        location: "build.gradle.kts:173,187,206"
+        description: "Defines common(\"minecraft:20.1\"), common(\"minecraft:21.1\"), common(\"minecraft:26.1\")."
+        language: "Kotlin DSL"
+      - element: "fabric targets consume minecraft"
+        type: pattern
+        location: "build.gradle.kts:242,252,270,288"
+        description: "fabric:common depends on minecraft; fabric version targets depend on matching minecraft version targets."
+        language: "Kotlin DSL"
+      - element: "forge targets"
+        type: variable
+        location: "build.gradle.kts:306,311"
+        description: "Defines forge:bootstrap and forge:minecraft, with forge:minecraft depending on minecraft201."
+        language: "Kotlin DSL"
+      - element: "neoforge targets"
+        type: variable
+        location: "build.gradle.kts:368,372,378,384,390,422"
+        description: "Defines neoforge:bootstrap:common, neoforge:bootstrap:21.1, neoforge:bootstrap:26.1, neoforge:minecraft:common, neoforge:minecraft:21.1, neoforge:minecraft:26.1."
+        language: "Kotlin DSL"
+      - element: "containers"
+        type: pattern
+        location: "build.gradle.kts:493,519,538"
+        description: "Forge container includes forgeMinecraft; NeoForge merged jars include neoforgeMinecraft211 and neoforgeMinecraft261."
+        language: "Kotlin DSL"
+    lines: 560
+  - file: "buildSrc/build.gradle.kts"
+    path: "buildSrc/build.gradle.kts"
+    purpose: "Template build dependency versions after update."
+    key_elements:
+      - element: "JVM toolchain"
+        type: variable
+        location: "buildSrc/build.gradle.kts:15"
+        description: "Uses jvmToolchain(25)."
+        language: "Kotlin DSL"
+      - element: "Cloche dependency"
+        type: variable
+        location: "buildSrc/build.gradle.kts:22"
+        description: "Uses earth.terrarium:cloche:0.18.11-dust.22."
+        language: "Kotlin DSL"
+      - element: "Kotlin serialization plugin"
+        type: variable
+        location: "buildSrc/build.gradle.kts:25"
+        description: "Uses org.jetbrains.kotlin.plugin.serialization.gradle.plugin:2.3.20."
+        language: "Kotlin DSL"
+    lines: 30
+  - file: ".github/workflows/build.yml"
+    path: ".github/workflows/build.yml"
+    purpose: "CI Java version and build command evidence."
+    key_elements:
+      - element: "setup-java"
+        type: pattern
+        location: ".github/workflows/build.yml:13-16"
+        description: "Uses actions/setup-java@v5 with distribution temurin and java-version 25."
+        language: "YAML"
+      - element: "build command"
+        type: pattern
+        location: ".github/workflows/build.yml:21-22"
+        description: "Runs gradle build."
+        language: "YAML"
+    lines: 22
+  - file: "settings.gradle.kts"
+    path: "settings.gradle.kts"
+    purpose: "Project name and plugin repository evidence."
+    key_elements:
+      - element: "rootProject.name"
+        type: variable
+        location: "settings.gradle.kts:22"
+        description: "Root project name remains Lazyyyyy."
+        language: "Kotlin DSL"
+    lines: 24
+  - file: "gradle.properties"
+    path: "gradle.properties"
+    purpose: "Project metadata and Gradle runtime flags."
+    key_elements:
+      - element: "org.gradle.daemon"
+        type: variable
+        location: "gradle.properties:6"
+        description: "Daemon disabled."
+        language: "Properties"
+      - element: "id"
+        type: variable
+        location: "gradle.properties:11"
+        description: "Mod id remains lazyyyyy."
+        language: "Properties"
+      - element: "description"
+        type: variable
+        location: "gradle.properties:14"
+        description: "Description remains Optimizations for many points."
+        language: "Properties"
+    lines: 14
+  - file: "src layout inventory"
+    path: "src/"
+    purpose: "Current source root structure after migration."
+    key_elements:
+      - element: "top-level source roots"
+        type: pattern
+        location: "src/:1"
+        description: "Current roots are common, fabric, faster-mixin, faster-module-resolver, forge, minecraft, neoforge."
+        language: "filesystem"
+      - element: "minecraft source roots"
+        type: pattern
+        location: "src/minecraft/:1"
+        description: "Contains 20.1, 21.1, 26.1, main."
+        language: "filesystem"
+      - element: "forge source roots"
+        type: pattern
+        location: "src/forge/:1"
+        description: "Contains bootstrap, game, minecraft, service; file_search found no files under src/forge/game/**."
+        language: "filesystem"
+      - element: "neoforge source roots"
+        type: pattern
+        location: "src/neoforge/:1"
+        description: "Contains bootstrap, game, minecraft, service; file_search found no files under src/neoforge/game/**."
+        language: "filesystem"
+    lines: 4
+patterns_found:
+  - category: structure
+    pattern: "minecraft replaces game for shared Minecraft-domain target and source root"
+    description: "Shared Minecraft-domain code/resources now live under src/minecraft and build target names are minecraft/minecraft:* rather than game/game:*."
+    examples:
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:162"
+        snippet: "val minecraft = common(\"minecraft\")"
+      - file: "src layout inventory"
+        location: "src/minecraft/:1"
+        snippet: "20.1/, 21.1/, 26.1/, main/"
+    prevalence: common
+  - category: naming
+    pattern: "resource names include minecraft segment"
+    description: "Root build and resource files use lazyyyyy.minecraft.* for shared Minecraft-domain mixins/access widener."
+    examples:
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:163-164"
+        snippet: "src/minecraft/main/resources/$id.minecraft.mixins.json; $id.minecraft.accessWidener"
+      - file: "src resources"
+        location: "src/minecraft/main/resources:1"
+        snippet: "lazyyyyy.minecraft.mixins.json; lazyyyyyy.minecraft.accessWidener"
+    prevalence: common
+  - category: naming
+    pattern: "mixin package names use minecraft segment"
+    description: "src/minecraft mixin configs point at settingdust.lazyyyyy.mixin.minecraft and versioned subpackages."
+    examples:
+      - file: "src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json"
+        location: "src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json:4"
+        snippet: "\"package\": \"settingdust.lazyyyyy.mixin.minecraft\""
+      - file: "src/minecraft/21.1/main/resources/lazyyyyy.minecraft.1.21.1.mixins.json"
+        location: "src/minecraft/21.1/main/resources/lazyyyyy.minecraft.1.21.1.mixins.json:4"
+        snippet: "\"package\": \"settingdust.lazyyyyy.mixin.minecraft.v21\""
+    prevalence: common
+  - category: structure
+    pattern: "loader minecraft roots align with loader minecraft targets"
+    description: "Forge and NeoForge build targets use minecraft naming and source roots under src/<loader>/minecraft contain files/services/resources."
+    examples:
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:311"
+        snippet: "val forgeMinecraft = forge(\"forge:minecraft\")"
+      - file: "build.gradle.kts"
+        location: "build.gradle.kts:384,390,422"
+        snippet: "neoforge:minecraft:common; neoforge:minecraft:21.1; neoforge:minecraft:26.1"
+    prevalence: common
+  - category: testing
+    pattern: "full build remains primary validation"
+    description: "AGENTS.md validation commands still match local workspace task; terminal context shows the most recent Verify Lazyyyyy build ran .\\gradlew.bat build with exit code 0."
+    examples:
+      - file: "AGENTS.md"
+        location: "AGENTS.md:75-76"
+        snippet: ".\\gradlew.bat build; Verify Lazyyyyy build"
+      - file: "terminal context"
+        location: "Terminal: Verify Lazyyyyy build"
+        snippet: "Last Command: .\\gradlew.bat build; Exit Code: 0"
+    prevalence: common
+related_architecture:
+  components_relevant_to_domain:
+    - component: "shared Minecraft source set"
+      responsibility: "Common Minecraft-facing code/resources and version-specific common targets."
+      location: "src/minecraft/**; build.gradle.kts:162-216"
+      relationship_to_domain: "Replaces old AGENTS.md src/game documentation."
+    - component: "Forge Minecraft target"
+      responsibility: "Forge 1.20.1 Minecraft-domain loader target and container input."
+      location: "src/forge/minecraft/**; build.gradle.kts:311-364,493"
+      relationship_to_domain: "Replaces old AGENTS.md forge:game target documentation."
+    - component: "NeoForge Minecraft targets"
+      responsibility: "NeoForge 1.21.1 and 26.1.2 Minecraft-domain loader targets and merged jar inputs."
+      location: "src/neoforge/minecraft/**; build.gradle.kts:384-444,519,538"
+      relationship_to_domain: "Replaces old AGENTS.md neoforge:game target documentation."
+  interfaces_used_by_domain:
+    - interface: "settingdust.lazyyyyy.minecraft.util.pack_resources_cache.FileSystemPathAdapter"
+      location: "src/forge/minecraft/main/resources/META-INF/services/settingdust.lazyyyyy.minecraft.util.pack_resources_cache.FileSystemPathAdapter"
+      usage_pattern: "Forge minecraft root provides service descriptor after package/resource rename."
+    - interface: "settingdust.lazyyyyy.util.MinecraftAdapter"
+      location: "src/minecraft/{20.1,21.1,26.1}/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter"
+      usage_pattern: "Versioned Minecraft services preserved under src/minecraft."
+  data_flow_involving_domain: "build.gradle.kts defines common minecraft targets and loader minecraft targets; Fabric targets depend on minecraft/minecraft:*; Forge and NeoForge containers include forgeMinecraft/neoforgeMinecraft* outputs; resource paths point to src/minecraft and src/neoforge/minecraft."
+  key_relationships_to_domain:
+    - from: "fabric:20.1/fabric:21.1/fabric:26.1"
+      to: "minecraft:20.1/minecraft:21.1/minecraft:26.1"
+      relationship: "calls"
+    - from: "forge:minecraft"
+      to: "minecraft:20.1"
+      relationship: "calls"
+    - from: "neoforge:minecraft:21.1"
+      to: "minecraft:21.1 and neoforge:minecraft:common"
+      relationship: "calls"
+    - from: "neoforge:minecraft:26.1"
+      to: "minecraft:26.1 and neoforge:minecraft:common"
+      relationship: "calls"
+related_technology_stack:
+  languages_used_in_domain: ["Kotlin/JVM", "Java", "Gradle Kotlin DSL", "JSON", "YAML", "Properties"]
+  frameworks_used_in_domain:
+    - name: "Cloche"
+      usage_in_domain: "Minecraft multi-loader target definitions and packaging. Current dependency is 0.18.11-dust.22 in buildSrc/build.gradle.kts."
+    - name: "Mixin"
+      usage_in_domain: "Mixin JSON configs under src/**/resources/*.mixins.json."
+    - name: "ClassTransform"
+      usage_in_domain: "Class transform JSON configs under src/**/resources/*.classtransform.json."
+  libraries_used_in_domain:
+    - name: "Kotlin Gradle/plugin serialization"
+      purpose_in_domain: "Kotlin/JVM build support; version 2.3.20 in buildSrc/build.gradle.kts."
+    - name: "minecraft-codev"
+      purpose_in_domain: "Cloche/minecraft build support dependencies in buildSrc/build.gradle.kts."
+  external_apis_used_in_domain:
+    - name: "GitHub Actions"
+      integration_point: ".github/workflows/build.yml uses Temurin 25 and gradle build."
+related_conventions:
+  naming_patterns_in_domain: "Shared Minecraft-domain target/source/resource names now use minecraft: src/minecraft, common(\"minecraft\"), common(\"minecraft:*\"), lazyyyyy.minecraft.*, settingdust.lazyyyyy.minecraft, settingdust.lazyyyyy.mixin.minecraft. Loader-specific Forge/NeoForge Minecraft roots use src/<loader>/minecraft and <loader>:minecraft target names."
+  structure_of_domain: "Top-level src roots: common, fabric, faster-mixin, faster-module-resolver, forge, minecraft, neoforge. Forge/NeoForge roots currently include bootstrap, minecraft, service; empty game directories remain but have no files."
+  error_handling_in_domain: "Not applicable to AGENTS.md fact verification."
+  testing_in_domain: "Primary validation remains .\\gradlew.bat build locally or the existing Verify Lazyyyyy build VS Code task; CI uses gradle build. Recent terminal evidence shows .\\gradlew.bat build exit code 0."
+  documentation_in_domain: "AGENTS.md stale rows should be replaced with current source layout, target names, CI Java, and Cloche version facts."
+related_dependencies:
+  internal:
+    - component: "buildSrc/build.gradle.kts"
+      relationship_to_domain: "Source of current Cloche, Kotlin plugin, and JVM toolchain versions."
+      direction: "outbound"
+    - component: "build.gradle.kts"
+      relationship_to_domain: "Source of current target graph and resource path facts."
+      direction: "outbound"
+    - component: "src/minecraft/**"
+      relationship_to_domain: "Current shared Minecraft-domain source/resource root."
+      direction: "outbound"
+    - component: "src/forge/minecraft/**"
+      relationship_to_domain: "Current Forge Minecraft-domain source/resource root."
+      direction: "outbound"
+    - component: "src/neoforge/minecraft/**"
+      relationship_to_domain: "Current NeoForge Minecraft-domain source/resource root."
+      direction: "outbound"
+  external:
+    - name: "Temurin 25"
+      purpose_for_domain: "CI Java runtime in .github/workflows/build.yml; replaces stale AGENTS.md Temurin 21 fact."
+    - name: "Gradle wrapper / Gradle build"
+      purpose_for_domain: "Local and CI build validation."
+domain_security_considerations:
+  sensitive_areas: []
+  authentication_patterns_in_domain: "No authentication patterns in AGENTS.md fact update scope."
+  authorization_patterns_in_domain: "No authorization patterns in AGENTS.md fact update scope."
+  data_validation_in_domain: "Use source-file facts from build.gradle.kts/buildSrc/.github workflows and grep stale-reference checks; do not rely on generated build/bin/run outputs for documentation facts."
+testing_patterns:
+  framework: "Gradle/Cloche build"
+  coverage_areas: ["target graph", "Kotlin/Java compilation", "resource/mixin metadata", "container packaging"]
+  test_organization: "No unit test layout identified in this research scope; repository validation is full build."
+  mock_patterns: []
+open_questions:
+  - question: "Should AGENTS.md keep mentioning empty src/forge/game and src/neoforge/game directories?"
+    context: "Directories exist, but file_search found no files under either; AGENTS.md source layout should probably document active roots rather than empty leftovers."
+    type: "nice_to_know"
+    affects: ["AGENTS.md Top-Level Layout"]
+gaps:
+  - area: "Exact task list"
+    description: "Workspace-provided context lists existing VS Code tasks, including Verify Lazyyyyy build; no tasks.json file was read because user requested research facts and task context was already supplied."
+    impact: "nice_to_know"
+    affects: ["AGENTS.md Commands"]
+stale_agents_sections:
+  - section: "Project Overview"
+    line: 34
+    stale_text: "| Cloche version | `0.18.11-dust.2` |"
+    replacement_fact: "| Cloche version | `0.18.11-dust.22` |"
+    evidence: "buildSrc/build.gradle.kts:22"
+  - section: "Project Overview"
+    line: 36
+    stale_text: "| CI Java | Temurin 21 |"
+    replacement_fact: "| CI Java | Temurin 25 |"
+    evidence: ".github/workflows/build.yml:13-16"
+  - section: "Top-Level Layout"
+    line: 47
+    stale_text: "| `src/game/` | Shared game source sets: `main`, `20.1`, `21.1`, `26.1` |"
+    replacement_fact: "| `src/minecraft/` | Shared Minecraft-domain source sets: `main`, `20.1`, `21.1`, `26.1` |"
+    evidence: "src/minecraft/:1; build.gradle.kts:162,173,187,206"
+  - section: "Top-Level Layout"
+    line: 49
+    stale_text: "| `src/forge/` | Forge `game` and `service` source sets |"
+    replacement_fact: "| `src/forge/` | Forge `bootstrap`, `minecraft`, and `service` source sets; `src/forge/game` is empty |"
+    evidence: "src/forge/:1; file_search src/forge/game/** no files; build.gradle.kts:306,311"
+  - section: "Top-Level Layout"
+    line: 50
+    stale_text: "| `src/neoforge/` | NeoForge `game` and `service` source sets |"
+    replacement_fact: "| `src/neoforge/` | NeoForge `bootstrap`, `minecraft`, and `service` source sets; `src/neoforge/game` is empty |"
+    evidence: "src/neoforge/:1; file_search src/neoforge/game/** no files; build.gradle.kts:368,372,378,384,390,422"
+  - section: "Cloche Targets"
+    line: 63
+    stale_text: "| Game | `game`, `game:20.1`, `game:21.1`, `game:26.1` | shared game inputs |"
+    replacement_fact: "| Minecraft | `minecraft`, `minecraft:20.1`, `minecraft:21.1`, `minecraft:26.1` | shared Minecraft-domain inputs |"
+    evidence: "build.gradle.kts:162,173,187,206"
+  - section: "Cloche Targets"
+    line: 65
+    stale_text: "| Forge | `forge:service`, `forge:game` | `1.20.1` |"
+    replacement_fact: "| Forge | `forge:bootstrap`, `forge:minecraft` | `1.20.1` |"
+    evidence: "build.gradle.kts:306,311-313"
+  - section: "Cloche Targets"
+    line: 66
+    stale_text: "| NeoForge | `neoforge:service`, `neoforge:game`, `neoforge:game:26.1` | `1.21.1`, `26.1.2` |"
+    replacement_fact: "| NeoForge | `neoforge:bootstrap:common`, `neoforge:bootstrap:21.1`, `neoforge:bootstrap:26.1`, `neoforge:minecraft:common`, `neoforge:minecraft:21.1`, `neoforge:minecraft:26.1` | `1.21.1`, `26.1.2` |"
+    evidence: "build.gradle.kts:368,372,378,384,390,422"
+  - section: "Source-Set Guardrails"
+    line: 91
+    stale_text: "| Put shared logic in the narrowest existing shared source set | Cloche target graph is explicit in `build.gradle.kts` |"
+    replacement_fact: "Keep but interpret shared Minecraft-domain logic as `src/minecraft/**`, not `src/game/**`."
+    evidence: "build.gradle.kts:162-216; grep src/** stale names no matches"
+  - section: "Code Patterns"
+    line: 102
+    stale_text: "| Mixin configs | `src/**/resources/*.mixins.json`, `xplat/src/main/resources/*.mixins.json`, `lexforge/lexforge-mod/src/main/resources/*.mixins.json` |"
+    replacement_fact: "Keep, with notable current shared configs at `src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json`, `src/minecraft/{20.1,21.1,26.1}/main/resources/lazyyyyy.minecraft*.mixins.json`, `src/forge/minecraft/main/resources/lazyyyyy.forge.mixins.json`, and `src/neoforge/minecraft/common/main/resources/lazyyyyy.neoforge.mixins.json`."
+    evidence: "file_search src/**/resources/*; build.gradle.kts:163,176,190,209,387"
+replacement_facts:
+  package_roots:
+    - "Overall root package remains settingdust.lazyyyyy."
+    - "Shared Minecraft-domain package root is settingdust.lazyyyyy.minecraft under src/minecraft/main/kotlin."
+    - "Shared Minecraft-domain mixin package root is settingdust.lazyyyyy.mixin.minecraft under src/minecraft/**/java."
+    - "Forge minecraft package roots include settingdust.lazyyyyy.forge.minecraft for Forge-specific Minecraft-domain code and settingdust.lazyyyyy.forge for current entrypoint/util files under src/forge/minecraft."
+    - "NeoForge minecraft package roots include settingdust.lazyyyyy.neoforge and settingdust.lazyyyyy.neoforge.v21_1/v26_1 under src/neoforge/minecraft."
+  stale_reference_check:
+    - "grep_search over src/** for settingdust.lazyyyyy.game|settingdust.lazyyyyy.mixin.game|lazyyyyy.game|src/game|forge:game|neoforge:game returned no matches."
+    - "file_search for src/forge/game/** and src/neoforge/game/** returned no files."
+  validation_commands:
+    - "Local Windows: .\\gradlew.bat build"
+    - "Existing VS Code task: Verify Lazyyyyy build, runs .\\gradlew.bat build"
+    - "CI: gradle build in .github/workflows/build.yml"
+    - "Recent build evidence from terminal context: .\\gradlew.bat build exit code 0"

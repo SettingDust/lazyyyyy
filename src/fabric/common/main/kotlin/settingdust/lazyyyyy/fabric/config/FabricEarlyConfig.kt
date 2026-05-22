@@ -61,7 +61,7 @@ class FabricEarlyConfig private constructor() : FeatureConfig {
     override fun getFileHeader(): Array<String> = HEADER
 
     companion object {
-        private val CONFIG_PATH = LoaderAdapter.get().configDirectory.resolve("lazyyyyy/fabric-early.properties")
+        private val CONFIG_PATH = LoaderAdapter.getInstance().configDirectory.resolve("lazyyyyy/fabric-early.properties")
 
         // Feature names
         const val BETTER_LOG4J_CONFIG_EARLIER_INIT = "better_log4j_config.earlier_init"

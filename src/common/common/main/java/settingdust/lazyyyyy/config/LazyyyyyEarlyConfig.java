@@ -21,7 +21,7 @@ import java.util.function.Supplier;
  * Singleton pattern with static feature definitions and instance state.
  */
 public class LazyyyyyEarlyConfig implements FeatureConfig {
-    private static final Path CONFIG_PATH = LoaderAdapter.get()
+    private static final Path CONFIG_PATH = LoaderAdapter.getInstance()
             .getConfigDirectory()
             .resolve("lazyyyyy/early.properties");
 

@@ -1,0 +1,360 @@
+plan_id: 20260520-template-update
+objective: "Research template CommonIdentifier API in Lazyyyyy and referenced template context for 26.x ResourceLocation/Identifier compatibility, especially PackCacheCore and RendererCompatPolicy."
+focus_area: common-identifier-adoption
+created_at: "2026-05-21"
+created_by: gem-researcher
+status: completed
+tldr: |
+  - Lazyyyyy already contains a template-style CommonIdentifier facade in src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java with of(namespace,path), parse(value), namespace(), and path().
+  - Version-specific IdentifierFactory services bind CommonIdentifier to ResourceLocation on 1.20.1/1.21.1 and Identifier on 26.1.
+  - PackCacheCore still imports net.minecraft.resources.ResourceLocation and uses ResourceLocation.tryBuild, location.namespace, and location.path, which is incompatible with 26.1 where the API class is net.minecraft.resources.Identifier and getters are getNamespace()/getPath().
+  - RendererCompatPolicy avoids direct ResourceLocation imports and currently uses registry key toString()/substringBefore(':'); CommonIdentifier is not required there for compilation, but can reduce string parsing if registry keys are castable through the injected interface.
+  - Current evidence does not show source-level mixin/interface-injection wiring for CommonIdentifier; the existing factories cast vanilla identifier objects to CommonIdentifier, so runtime/class-transform support is an assumed template mechanism and should be verified by build/runtime.
+research_metadata:
+  methodology: "Read AGENTS.md and plan.yaml; grep_search for CommonIdentifier, IdentifierFactory, ResourceLocation, Identifier, namespace/path access; read PackCacheCore, RendererCompatPolicy, Identifier factories, service files, mixin resources, and javap 26 API captures."
+  scope: "Current Lazyyyyy workspace source only; referenced template not present as separate checkout."
+  confidence: high
+  coverage: 90
+  decision_blockers: 0
+  research_blockers: 1
+files_analyzed:
+  - file: "CommonIdentifier.java"
+    path: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java"
+    purpose: "Common identifier abstraction shared across Minecraft versions."
+    key_elements:
+      - element: "CommonIdentifier"
+        type: interface
+        location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java:3"
+        description: "Defines namespace(), path(), static of(namespace,path), and static parse(value)."
+        language: Java
+      - element: "of"
+        type: function
+        location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java:8"
+        description: "Delegates creation to IdentifierFactory.getInstance().create(namespace, path)."
+        language: Java
+      - element: "parse"
+        type: function
+        location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java:12"
+        description: "Delegates parsing to IdentifierFactory.getInstance().parse(value)."
+        language: Java
+    lines: 14
+  - file: "IdentifierFactory.java"
+    path: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java"
+    purpose: "Service-loaded factory interface for version-specific identifier constructors."
+    key_elements:
+      - element: "getInstance"
+        type: function
+        location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java:11"
+        description: "Memoized service lookup via ServiceLoaderUtil.findService(IdentifierFactory.class)."
+        language: Java
+      - element: "create"
+        type: function
+        location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java:15"
+        description: "Signature CommonIdentifier create(String namespace, String path)."
+        language: Java
+      - element: "parse"
+        type: function
+        location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java:17"
+        description: "Signature CommonIdentifier parse(String value)."
+        language: Java
+    lines: 18
+  - file: "IdentifierFactory.kt"
+    path: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt"
+    purpose: "26.1 binding from CommonIdentifier to net.minecraft.resources.Identifier."
+    key_elements:
+      - element: "IdentifierFactory.create"
+        type: function
+        location: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt:14"
+        description: "Returns Identifier.fromNamespaceAndPath(namespace, path) as CommonIdentifier."
+        language: Kotlin
+      - element: "IdentifierFactory.parse"
+        type: function
+        location: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt:18"
+        description: "Returns Identifier.parse(value) as CommonIdentifier."
+        language: Kotlin
+    lines: 19
+  - file: "IdentifierFactory.kt"
+    path: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/v21_1/util/IdentifierFactory.kt"
+    purpose: "1.21.1 binding from CommonIdentifier to ResourceLocation factory methods."
+    key_elements:
+      - element: "IdentifierFactory.create"
+        type: function
+        location: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/v21_1/util/IdentifierFactory.kt:14"
+        description: "Returns ResourceLocation.fromNamespaceAndPath(namespace, path) as CommonIdentifier."
+        language: Kotlin
+      - element: "IdentifierFactory.parse"
+        type: function
+        location: "src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/v21_1/util/IdentifierFactory.kt:18"
+        description: "Returns ResourceLocation.parse(value) as CommonIdentifier."
+        language: Kotlin
+    lines: 19
+  - file: "IdentifierFactory.kt"
+    path: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt"
+    purpose: "1.20.1 binding from CommonIdentifier to ResourceLocation constructors."
+    key_elements:
+      - element: "IdentifierFactory.create"
+        type: function
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt:14"
+        description: "Returns ResourceLocation(namespace, path) as CommonIdentifier."
+        language: Kotlin
+      - element: "IdentifierFactory.parse"
+        type: function
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt:18"
+        description: "Returns ResourceLocation(value) as CommonIdentifier."
+        language: Kotlin
+    lines: 19
+  - file: "PackCacheCore.kt"
+    path: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+    purpose: "Shared pack resource cache core that currently uses ResourceLocation directly."
+    key_elements:
+      - element: "ResourceLocation import"
+        type: pattern
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:16"
+        description: "Imports net.minecraft.resources.ResourceLocation, which is absent/replaced by Identifier in 26.1."
+        language: Kotlin
+      - element: "getResource"
+        type: function
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:72"
+        description: "Accepts ResourceLocation and reads location.namespace/location.path."
+        language: Kotlin
+      - element: "listResources"
+        type: function
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:84"
+        description: "Builds output identifiers with ResourceLocation.tryBuild(namespace, relativeString)."
+        language: Kotlin
+    lines: 176
+  - file: "RendererCompatPolicy.kt"
+    path: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+    purpose: "Lazy renderer compatibility policy and config exclusion checks."
+    key_elements:
+      - element: "shouldUseLazyForEntityType"
+        type: function
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt:42"
+        description: "Uses EntityType.getKey(type)?.toString() and compares against excluded config IDs."
+        language: Kotlin
+      - element: "shouldUseLazyForBlockEntityType"
+        type: function
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt:50"
+        description: "Uses BlockEntityType.getKey(type)?.toString(), string contains checks, and namespace via substringBefore(':')."
+        language: Kotlin
+    lines: 69
+  - file: "javap-26-api.txt"
+    path: "javap-26-api.txt"
+    purpose: "Captured 26.1 API signatures for identifier and PackResources."
+    key_elements:
+      - element: "PackResources.getResource"
+        type: function
+        location: "javap-26-api.txt:39"
+        description: "26.1 signature uses getResource(PackType, net.minecraft.resources.Identifier)."
+        language: javap
+      - element: "Identifier"
+        type: class
+        location: "javap-26-api.txt:49"
+        description: "26.1 class net.minecraft.resources.Identifier exposes fromNamespaceAndPath, parse, tryBuild, getPath, getNamespace."
+        language: javap
+    lines: 75
+patterns_found:
+  - category: architecture
+    pattern: "Service-loaded cross-version factory"
+    description: "CommonIdentifier static methods delegate to IdentifierFactory.getInstance(), with version-specific service implementations under src/minecraft/{20.1,21.1,26.1}."
+    examples:
+      - file: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java"
+        location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java:8"
+        snippet: "static CommonIdentifier of(String namespace, String path) { return IdentifierFactory.getInstance().create(namespace, path); }"
+      - file: "src/minecraft/26.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+        location: "src/minecraft/26.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory:1"
+        snippet: "settingdust.lazyyyyy.v26_1.util.IdentifierFactory"
+    prevalence: common
+  - category: structure
+    pattern: "Version-specific Minecraft API bindings live under src/minecraft/<version>."
+    description: "20.1 and 21.1 factories use ResourceLocation; 26.1 factory uses Identifier."
+    examples:
+      - file: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt"
+        location: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/v20_1/util/IdentifierFactory.kt:15"
+        snippet: "ResourceLocation(namespace, path) as CommonIdentifier"
+      - file: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt"
+        location: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/IdentifierFactory.kt:15"
+        snippet: "Identifier.fromNamespaceAndPath(namespace, path) as CommonIdentifier"
+    prevalence: common
+  - category: compatibility
+    pattern: "Shared game code still references old ResourceLocation symbols directly."
+    description: "PackCacheCore has direct ResourceLocation type and static calls, causing 26.1 compatibility problems."
+    examples:
+      - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:72"
+        snippet: "fun getResource(type: PackType?, location: ResourceLocation) ="
+      - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt:89"
+        snippet: "val location = ResourceLocation.tryBuild(namespace, relativeString)"
+    prevalence: occasional
+  - category: compatibility
+    pattern: "RendererCompatPolicy uses stringified registry IDs, not concrete identifier API."
+    description: "The policy is already mostly insulated from ResourceLocation vs Identifier by using key.toString() and string prefix checks."
+    examples:
+      - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt:45"
+        snippet: "val keyStr = key.toString()"
+      - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+        location: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt:53"
+        snippet: "if (keyStr.substringBefore(':') in blockEntityConflictNamespaces) return false"
+    prevalence: occasional
+related_architecture:
+  components_relevant_to_domain:
+    - component: "CommonIdentifier"
+      responsibility: "Expose stable namespace/path identifier operations across ResourceLocation and Identifier class name changes."
+      location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java"
+      relationship_to_domain: "Primary API for 26.x identifier compatibility."
+    - component: "IdentifierFactory"
+      responsibility: "Create and parse CommonIdentifier through version-specific Minecraft API calls."
+      location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java and src/minecraft/*/main/kotlin/.../IdentifierFactory.kt"
+      relationship_to_domain: "Allows shared code to request identifiers without importing ResourceLocation/Identifier directly."
+    - component: "PackCacheCore"
+      responsibility: "Resolve cached resource paths and enumerate resources into PackResources.ResourceOutput."
+      location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+      relationship_to_domain: "Main current call site that should adopt CommonIdentifier or game.util.Identifier for 26.x compatibility."
+    - component: "RendererCompatPolicy"
+      responsibility: "Select eager/lazy/disabled renderer behavior and exclude configured entity/block entity IDs."
+      location: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+      relationship_to_domain: "Current requested policy file; already avoids direct concrete identifier imports."
+  interfaces_used_by_domain:
+    - interface: "CommonIdentifier"
+      location: "src/common/main/java/settingdust/lazyyyyy/util/CommonIdentifier.java:3"
+      usage_pattern: "Factory-created abstraction; callers can use namespace(), path(), toString(), of(), and parse()."
+    - interface: "IdentifierFactory"
+      location: "src/common/main/java/settingdust/lazyyyyy/util/IdentifierFactory.java:6"
+      usage_pattern: "ServiceLoaderUtil-backed version-specific constructor/parser provider."
+    - interface: "PackResources.ResourceOutput"
+      location: "PackResources API via javap-26-api.txt:41"
+      usage_pattern: "listResources must pass a concrete Minecraft identifier object accepted by output.accept; CommonIdentifier needs cast to the target identifier type at this Java/Kotlin boundary if the output type is concrete."
+  data_flow_involving_domain: "PackResources mixins pass concrete resource identifiers into PackCacheCore.getResource; PackCacheCore reads namespace/path to construct cache keys. listResources builds concrete identifiers from cached path strings and sends them to PackResources.ResourceOutput. RendererCompatPolicy gets registry keys from EntityType/BlockEntityType, stringifies them, and compares against config exclusions/conflict namespaces."
+  key_relationships_to_domain:
+    - from: "CommonIdentifier"
+      to: "IdentifierFactory"
+      relationship: calls
+    - from: "IdentifierFactory services"
+      to: "ResourceLocation or Identifier"
+      relationship: composes
+    - from: "PackCacheCore"
+      to: "ResourceLocation"
+      relationship: imports
+    - from: "RendererCompatPolicy"
+      to: "EntityType.getKey / BlockEntityType.getKey"
+      relationship: calls
+related_technology_stack:
+  languages_used_in_domain:
+    - Kotlin/JVM
+    - Java
+  frameworks_used_in_domain:
+    - name: Cloche
+      usage_in_domain: "Version-specific source sets and service resources."
+    - name: Mixin / MixinExtras
+      usage_in_domain: "PackResources and renderer dispatchers are intercepted by mixins."
+    - name: Java ServiceLoader pattern via ServiceLoaderUtil
+      usage_in_domain: "Version-specific IdentifierFactory discovery."
+  libraries_used_in_domain:
+    - name: Kotlin coroutines
+      purpose_in_domain: "Pack cache asynchronous indexing."
+    - name: Fzzy Config ValidatedIdentifier
+      purpose_in_domain: "Renderer exclusion config values are stored as iterable identifiers."
+  external_apis_used_in_domain:
+    - name: "Minecraft 1.20.1/1.21.1 ResourceLocation"
+      integration_point: "IdentifierFactory 20.1/21.1 and PackCacheCore direct imports."
+    - name: "Minecraft 26.1 Identifier"
+      integration_point: "IdentifierFactory 26.1 and PackResources.getResource API."
+related_conventions:
+  naming_patterns_in_domain: "Shared abstractions use Common* names in src/common; version bindings use v20_1/v21_1/v26_1 packages; game feature files use descriptive object/class names."
+  structure_of_domain: "Common API facade in src/common, version-specific Minecraft API glue in src/minecraft/<version>, shared feature logic in src/game/main, and version resource/mixin metadata in src/game/<version>."
+  error_handling_in_domain: "Pack cache catches IO/build failures and logs through PackCacheCore.logger or Lazyyyyy.LOGGER while falling back to null/empty results. RendererCompatPolicy wraps reflection and loader checks in runCatching."
+  testing_in_domain: "No dedicated tests found for CommonIdentifier; validation is compile/build-driven via Gradle tasks."
+  documentation_in_domain: "AGENTS.md records source-set guardrails and full build validation rule."
+related_dependencies:
+  internal:
+    - component: "PackCacheCore"
+      relationship_to_domain: "Needs identifier abstraction for cache key construction and list output."
+      direction: outbound
+    - component: "RendererCompatPolicy"
+      relationship_to_domain: "Can optionally use CommonIdentifier for namespace/path access but not required for direct 26.x compile compatibility based on inspected source."
+      direction: outbound
+    - component: "Lazyyyyy.id"
+      relationship_to_domain: "Existing public helper returns CommonIdentifier for mod namespace IDs."
+      direction: outbound
+  external:
+    - name: "net.minecraft.resources.ResourceLocation"
+      purpose_for_domain: "Identifier class in 20.1/21.1."
+    - name: "net.minecraft.resources.Identifier"
+      purpose_for_domain: "Identifier class in 26.1."
+domain_security_considerations:
+  sensitive_areas:
+    - area: "Pack cache persistence path construction"
+      location: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheStorage.kt:16"
+      concern: "Cache filenames are sanitized with toValidFileName; no new external input execution path found in identifier compatibility scope."
+  authentication_patterns_in_domain: "None found."
+  authorization_patterns_in_domain: "None found."
+  data_validation_in_domain: "Resource listing currently uses ResourceLocation.tryBuild; CommonIdentifier.parse throws on invalid IDs, so a minimal compatible replacement for tryBuild must preserve invalid-path filtering semantics."
+testing_patterns:
+  framework: "Gradle build/compile tasks; no unit-test framework evidence in inspected files."
+  coverage_areas:
+    - "Compilation across Cloche version targets"
+    - "Mixin signature compatibility through remapping/compile"
+  test_organization: "Validation expected via .\\gradlew.bat build per AGENTS.md."
+  mock_patterns: []
+recommended_minimal_edits:
+  - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/pack_resources_cache/PackCacheCore.kt"
+    symbols:
+      - "PackCacheCore.getResource"
+      - "PackCacheCore.listResources"
+    edit: "Replace import net.minecraft.resources.ResourceLocation with settingdust.lazyyyyy.game.util.Identifier and settingdust.lazyyyyy.util.CommonIdentifier. Change getResource parameter to Identifier and read namespace/path through (location as CommonIdentifier).namespace() and .path(). Replace ResourceLocation.tryBuild(namespace, relativeString) with runCatching { CommonIdentifier.of(namespace, relativeString) as Identifier }.getOrNull() so output.accept receives the concrete version identifier type."
+    rationale: "game.util.Identifier already typealiases to ResourceLocation in 20.1/21.1 and Identifier in 26.1; CommonIdentifier supplies stable namespace/path and construction."
+    risk: "Requires runtime/interface-transform support for casting vanilla ResourceLocation/Identifier to CommonIdentifier; factories already depend on that assumption. runCatching preserves current invalid-ID skip behavior more closely than CommonIdentifier.of without catch."
+  - file: "src/game/main/kotlin/settingdust/lazyyyyy/game/lazy_entity_renderers/RendererCompatPolicy.kt"
+    symbols:
+      - "RendererCompatPolicy.shouldUseLazyForEntityType"
+      - "RendererCompatPolicy.shouldUseLazyForBlockEntityType"
+    edit: "No required minimal edit for 26.x ResourceLocation/Identifier compile compatibility. Optional cleanup: cast registry key to CommonIdentifier and use namespace()/path() only if build confirms registry key objects implement CommonIdentifier."
+    rationale: "Current implementation depends on toString() and substringBefore(':') rather than concrete ResourceLocation/Identifier imports."
+    risk: "Changing it to CommonIdentifier adds a cast dependency where none is currently necessary; keep as-is unless a separate consistency cleanup is desired."
+  - file: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/VanillaPackResourcesMixin.java"
+    symbols:
+      - "lazyyyyy$getResource"
+    edit: "If Java compilation for 26.1 still sees net.minecraft.resources.ResourceLocation after Kotlin fix, change the concrete parameter/import to the version-neutral Kotlin type is not usable from Java; likely requires version-specific mixin or source-set split because Java cannot import expect/actual typealias."
+    rationale: "javap 26 shows PackResources.getResource(PackType, Identifier), while current mixin method descriptor hardcodes ResourceLocation."
+    risk: "This may be handled by remapping or existing compatibility in current build; do not change until compile error confirms it."
+  - file: "src/game/main/java/settingdust/lazyyyyy/mixin/game/pack_resources_cache/PathPackResourcesMixin.java"
+    symbols:
+      - "lazyyyyy$getResource"
+    edit: "Same as VanillaPackResourcesMixin: only split/update if Java compile/remap reports ResourceLocation missing or descriptor mismatch for 26.1."
+    rationale: "Current Java mixin descriptor hardcodes net/minecraft/resources/ResourceLocation."
+    risk: "Premature source split increases scope; Kotlin PackCacheCore is the confirmed current failing area from captured errors."
+open_questions:
+  - question: "Where is CommonIdentifier injected/implemented onto ResourceLocation and Identifier?"
+    context: "Factories cast ResourceLocation/Identifier to CommonIdentifier, but grep did not find an explicit mixin interface implementation or classtransform config entry in inspected source. It may be provided by the referenced template/build tooling."
+    type: research
+    affects:
+      - "Runtime cast safety"
+      - "PackCacheCore CommonIdentifier adoption"
+  - question: "Does 26.1 Java mixin compilation/remapping tolerate hardcoded ResourceLocation imports/descriptors in PackResources mixins?"
+    context: "javap 26 PackResources uses Identifier, but current Java mixins import ResourceLocation and use ResourceLocation descriptors. Captured errors emphasize Kotlin PackCacheCore; Java mixin errors were not confirmed in this request."
+    type: nice_to_know
+    affects:
+      - "PackResources mixin source-set split need"
+  - question: "Does PackResources.ResourceOutput.accept have a concrete Identifier/ResourceLocation parameter in each target or a remapped common signature through Cloche?"
+    context: "PackCacheCore.listResources must pass the correct concrete identifier object; CommonIdentifier as an interface may need casting to game.util.Identifier at the output boundary."
+    type: research
+    affects:
+      - "Exact listResources replacement expression"
+gaps:
+  - area: "Referenced template checkout"
+    description: "No separate template repository/path was provided; research used current Lazyyyyy files that already contain CommonIdentifier."
+    impact: nice_to_know
+    affects:
+      - "Template-origin verification"
+  - area: "Interface injection evidence"
+    description: "The source tree search did not reveal explicit CommonIdentifier implementation injection onto ResourceLocation/Identifier; existing factory casts are evidence of intended design but not proof of runtime support."
+    impact: research_blocker
+    affects:
+      - "Runtime safety of casting external keys/locations to CommonIdentifier"
+  - area: "Build validation"
+    description: "Request was research-only and source editing/build validation was not performed. Existing terminal context shows compile failures involving ResourceLocation in PackCacheCore."
+    impact: nice_to_know
+    affects:
+      - "Post-edit confidence"
