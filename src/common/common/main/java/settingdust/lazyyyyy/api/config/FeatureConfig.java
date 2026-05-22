@@ -17,46 +17,46 @@ public interface FeatureConfig {
      * Get all feature definitions.
      */
     List<FeatureDefinition> getDefinitions();
-    
+
     /**
      * Get current feature states.
      */
     Map<String, TriState> getStates();
-    
+
     /**
      * Get default enabled states.
      */
     Map<String, Boolean> getDefaults();
-    
+
     /**
      * Get disable conditions.
      */
     Map<String, FeatureEvaluator.DisableCondition> getConditions();
-    
+
     /**
      * Get configuration file path.
      */
     Path getFilePath();
-    
+
     /**
      * Get file header description lines.
      */
     String[] getFileHeader();
-    
+
     /**
      * Register a disable condition for a feature.
-     * 
+     *
      * @param featureName the feature name
-     * @param condition condition that disables the feature (returns true when should be disabled)
-     * @param reason reason identifier for logging
+     * @param condition   condition that disables the feature (returns true when should be disabled)
+     * @param reason      reason identifier for logging
      */
     default void registerDisableCondition(String featureName, BooleanSupplier condition, String reason) {
         getConditions().put(featureName, new FeatureEvaluator.DisableCondition(condition, reason));
     }
-    
+
     /**
      * Check if a feature is enabled.
-     * 
+     *
      * @param featureName the feature name
      * @return true if enabled, false otherwise
      */

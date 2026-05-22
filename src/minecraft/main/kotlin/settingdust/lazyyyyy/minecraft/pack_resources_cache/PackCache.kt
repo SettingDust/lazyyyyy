@@ -87,9 +87,17 @@ class PackCache(
     override fun getNamespaces(type: PackType?): Set<String> {
         if (type == null) return emptySet()
         val deferred = namespaces[type] ?: return emptySet()
-        if (deferred.isCompleted) return try { deferred.getCompleted() } catch (_: Exception) { emptySet() }
+        if (deferred.isCompleted) return try {
+            deferred.getCompleted()
+        } catch (_: Exception) {
+            emptySet()
+        }
         if (allCompleted.isCompleted) return emptySet()
-        return try { runBlocking { deferred.await() } } catch (_: Exception) { emptySet() }
+        return try {
+            runBlocking { deferred.await() }
+        } catch (_: Exception) {
+            emptySet()
+        }
     }
 
 }

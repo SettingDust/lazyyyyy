@@ -12,10 +12,10 @@ import me.fzzyhmstrs.fzzy_config.api.ConfigApi
 import me.fzzyhmstrs.fzzy_config.api.FileType
 import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.validation.minecraft.ValidatedIdentifier
+import net.minecraft.resources.ResourceLocation
 import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.minecraft.util.MinecraftAdapter
 
-class LazyyyyyConfig : Config(MinecraftAdapter.id(Lazyyyyy.ID, "lazy_entity_renderers")) {
+class LazyyyyyConfig : Config(Lazyyyyy.id("lazy_entity_renderers") as ResourceLocation) {
     companion object {
         val instance = ConfigApi.registerAndLoadConfig(::LazyyyyyConfig)
     }

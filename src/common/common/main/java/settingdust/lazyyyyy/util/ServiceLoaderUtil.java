@@ -3,16 +3,13 @@ package settingdust.lazyyyyy.util;
 import org.apache.logging.log4j.Logger;
 import settingdust.lazyyyyy.Lazyyyyy;
 
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.ServiceLoader;
+import java.util.*;
 
 public final class ServiceLoaderUtil {
     public static final Logger DEFAULT_LOGGER = Lazyyyyy.LOGGER;
 
-    private ServiceLoaderUtil() {}
+    private ServiceLoaderUtil() {
+    }
 
     public static <T> T findService(Class<T> clazz) {
         return findService(clazz, ServiceLoader.load(clazz), DEFAULT_LOGGER);
@@ -27,7 +24,11 @@ public final class ServiceLoaderUtil {
         return findServices(clazz, ServiceLoader.load(clazz), DEFAULT_LOGGER, required);
     }
 
-    public static <T> List<T> findServices(Class<T> clazz, ServiceLoader<T> serviceLoader, Logger logger, boolean required) {
+    public static <T> List<T> findServices(
+            Class<T> clazz,
+            ServiceLoader<T> serviceLoader,
+            Logger logger,
+            boolean required) {
         String prefix = String.format("[%s] ", logger.getName());
         Iterator<ServiceLoader.Provider<T>> iterator = serviceLoader.stream().iterator();
         List<Throwable> errors = new ArrayList<>();
@@ -63,7 +64,9 @@ public final class ServiceLoaderUtil {
         throw exception;
     }
 
-    private static <T> ServiceLoader.Provider<T> findNext(Iterator<ServiceLoader.Provider<T>> iterator, List<Throwable> errors) {
+    private static <T> ServiceLoader.Provider<T> findNext(
+            Iterator<ServiceLoader.Provider<T>> iterator,
+            List<Throwable> errors) {
         ServiceLoader.Provider<T> current = null;
         do {
             try {

@@ -7,7 +7,7 @@ import settingdust.lazyyyyy.util.ServiceLoaderUtil;
 
 public interface NeoForgeAdapter {
     Supplier<NeoForgeAdapter> INSTANCE = Suppliers.memoize(
-        () -> ServiceLoaderUtil.findService(NeoForgeAdapter.class)
+            () -> ServiceLoaderUtil.findService(NeoForgeAdapter.class)
     );
 
     static NeoForgeAdapter getInstance() {

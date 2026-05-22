@@ -5,7 +5,7 @@ import com.google.common.base.Suppliers;
 
 public interface IdentifierFactory {
     Supplier<IdentifierFactory> INSTANCE = Suppliers.memoize(
-        () -> ServiceLoaderUtil.findService(IdentifierFactory.class)
+            () -> ServiceLoaderUtil.findService(IdentifierFactory.class)
     );
 
     static IdentifierFactory getInstance() {

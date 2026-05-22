@@ -5,7 +5,7 @@ import com.google.common.base.Suppliers;
 
 public interface MinecraftVersionNameProvider {
     Supplier<MinecraftVersionNameProvider> INSTANCE = Suppliers.memoize(
-        () -> ServiceLoaderUtil.findService(MinecraftVersionNameProvider.class)
+            () -> ServiceLoaderUtil.findService(MinecraftVersionNameProvider.class)
     );
 
     static MinecraftVersionNameProvider getInstance() {

@@ -14,8 +14,9 @@ import java.util.function.BooleanSupplier;
  * Handles tristate logic and disable conditions.
  */
 public final class FeatureEvaluator {
-    private FeatureEvaluator() {}
-    
+    private FeatureEvaluator() {
+    }
+
     /**
      * Evaluate if a feature is enabled based on state, defaults, and conditions.
      */
@@ -26,19 +27,19 @@ public final class FeatureEvaluator {
             Map<String, DisableCondition> conditions
     ) {
         TriState state = states.get(featureName);
-        
+
         // Explicit true/false override everything
         if (state == TriState.TRUE) return true;
         if (state == TriState.FALSE) return false;
-        
+
         // Use default and check conditions
         boolean defaultEnabled = defaults.getOrDefault(featureName, false);
         if (!defaultEnabled) return false;
-        
+
         DisableCondition condition = conditions.get(featureName);
         return condition == null || !condition.condition().getAsBoolean();
     }
-    
+
     /**
      * Build default enabled map from definitions.
      */
@@ -49,7 +50,7 @@ public final class FeatureEvaluator {
         }
         return defaults;
     }
-    
+
     /**
      * Log disabled features with reasons.
      */
@@ -69,20 +70,21 @@ public final class FeatureEvaluator {
             }
         });
     }
-    
+
     private static String getDisableReason(String name, TriState state, Map<String, DisableCondition> conditions) {
         if (state == TriState.FALSE) return "config";
-        
+
         DisableCondition condition = conditions.get(name);
         if (condition != null && condition.condition().getAsBoolean()) {
             return condition.reason();
         }
-        
+
         return null;
     }
-    
+
     /**
      * Disable condition with reason.
      */
-    public record DisableCondition(BooleanSupplier condition, String reason) {}
+    public record DisableCondition(BooleanSupplier condition, String reason) {
+    }
 }

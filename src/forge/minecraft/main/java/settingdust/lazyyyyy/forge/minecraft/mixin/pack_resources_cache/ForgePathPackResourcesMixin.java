@@ -42,34 +42,34 @@ public class ForgePathPackResourcesMixin implements PackCacheHolder, PackCacheHa
     }
 
     @WrapOperation(
-        method = "getNamespaces",
-        at = @At(
-            value = "INVOKE",
-            remap = false,
-            target = "Lnet/minecraftforge/resource/PathPackResources;getNamespacesFromDisk(Lnet/minecraft/server/packs/PackType;)Ljava/util/Set;"
-        )
+            method = "getNamespaces",
+            at = @At(
+                    value = "INVOKE",
+                    remap = false,
+                    target = "Lnet/minecraftforge/resource/PathPackResources;getNamespacesFromDisk(Lnet/minecraft/server/packs/PackType;)Ljava/util/Set;"
+            )
     )
     private Set<String> lazyyyyy$getNamespaces(
-        final PathPackResources instance, final PackType packType, final Operation<Set<String>> original
+            final PathPackResources instance, final PackType packType, final Operation<Set<String>> original
     ) {
         return lazyyyyy$cache.getNamespaces(packType);
     }
 
     @WrapMethod(method = "getRootResource")
     private IoSupplier<InputStream> lazyyyyy$getRootResource(
-        final String[] strings,
-        final Operation<IoSupplier<InputStream>> original
+            final String[] strings,
+            final Operation<IoSupplier<InputStream>> original
     ) {
         return lazyyyyy$cache.getResource(lazyyyyy$cache.join(strings));
     }
 
     @WrapMethod(method = "listResources")
     private void lazyyyyy$listResources(
-        final PackType packType,
-        final String string,
-        final String string2,
-        final PackResources.ResourceOutput resourceOutput,
-        final Operation<Void> original
+            final PackType packType,
+            final String string,
+            final String string2,
+            final PackResources.ResourceOutput resourceOutput,
+            final Operation<Void> original
     ) {
         lazyyyyy$cache.listResources(packType, string, string2, resourceOutput);
     }

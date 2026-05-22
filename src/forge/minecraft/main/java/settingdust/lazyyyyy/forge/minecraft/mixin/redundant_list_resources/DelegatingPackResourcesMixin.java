@@ -25,21 +25,21 @@ public class DelegatingPackResourcesMixin {
     private Map<String, List<PackResources>> namespacesData;
 
     @Redirect(
-        method = "listResources",
-        at = @At(
-                value = "FIELD",
-                remap = false,
-                target = "Lnet/minecraftforge/resource/DelegatingPackResources;delegates:Ljava/util/List;",
-                opcode = Opcodes.GETFIELD)
+            method = "listResources",
+            at = @At(
+                    value = "FIELD",
+                    remap = false,
+                    target = "Lnet/minecraftforge/resource/DelegatingPackResources;delegates:Ljava/util/List;",
+                    opcode = Opcodes.GETFIELD)
     )
     private List<PackResources> lazyyyyyy$avoidRedundantListResources(
-        DelegatingPackResources instance,
-        PackType type,
-        String resourceNamespace
+            DelegatingPackResources instance,
+            PackType type,
+            String resourceNamespace
     ) {
         var namespaces = type == PackType.CLIENT_RESOURCES
-                         ? namespacesAssets
-                         : namespacesData;
+                ? namespacesAssets
+                : namespacesData;
         var list = namespaces.get(resourceNamespace);
         return list == null ? Collections.emptyList() : list;
     }

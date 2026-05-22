@@ -35,7 +35,9 @@ public class LocalRefClassGeneratorCache implements GeneratorCache {
             JsonElement element = JsonParser.parseReader(reader);
             if (element == null || element.isJsonNull()) return;
 
-            Set<String> data = GSON.fromJson(element, new TypeToken<Set<String>>() {}.getType());
+            Set<String> data = GSON.fromJson(
+                    element, new TypeToken<Set<String>>() {
+                    }.getType());
             if (data == null) return;
             CAPTURED_INFOS.addAll(data);
         }

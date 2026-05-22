@@ -72,7 +72,8 @@ public final class UcpClassLoaderInjector {
         removeUrlFromUcp(ucp, predicate);
     }
 
-    public static void replaceInClassLoader(Predicate<URL> predicate, URL newUrl, ClassLoader classLoader) throws Throwable {
+    public static void replaceInClassLoader(Predicate<URL> predicate, URL newUrl, ClassLoader classLoader) throws
+            Throwable {
         removeFromClassLoader(classLoader, predicate);
         appendToClassLoader(newUrl, classLoader);
     }

@@ -32,8 +32,9 @@ public class PathHashCache {
     private Map<String, PathHashEntry> load() {
         if (!Files.exists(cacheFile)) return new HashMap<>();
         try (var reader = new InputStreamReader(new GZIPInputStream(Files.newInputStream(cacheFile)))) {
-            return GSON.fromJson(reader, new TypeToken<Map<String, PathHashEntry>>() {
-            }.getType());
+            return GSON.fromJson(
+                    reader, new TypeToken<Map<String, PathHashEntry>>() {
+                    }.getType());
         } catch (IOException e) {
             LOGGER.warn("Failed to load path hash cache", e);
             return new HashMap<>();

@@ -9,17 +9,17 @@ public enum TriState {
      * Explicitly enabled - overrides all conditions and defaults.
      */
     TRUE,
-    
+
     /**
      * Explicitly disabled - overrides all conditions and defaults.
      */
     FALSE,
-    
+
     /**
      * Use default value and apply conditions.
      */
     DEFAULT;
-    
+
     /**
      * Convert to boolean with fallback logic.
      *
@@ -33,7 +33,7 @@ public enum TriState {
             case DEFAULT -> defaultValue;
         };
     }
-    
+
     /**
      * Check if this state is explicitly set (TRUE or FALSE).
      *

@@ -16,7 +16,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.gen.Accessor;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCache;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHashProvider;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHolder;
@@ -52,10 +51,10 @@ public abstract class FilePackResourcesMixin implements PackCacheHolder, PackCac
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void lazyyyyy$init(
-        final PackLocationInfo location,
-        final FilePackResources.SharedZipFileAccess zipFileAccess,
-        final String prefix,
-        final CallbackInfo ci
+            final PackLocationInfo location,
+            final FilePackResources.SharedZipFileAccess zipFileAccess,
+            final String prefix,
+            final CallbackInfo ci
     ) throws IOException {
         lazyyyyy$file = this.zipFileAccess.file;
         lazyyyyy$fs = FileSystems.newFileSystem(lazyyyyy$file.toPath());
@@ -77,8 +76,8 @@ public abstract class FilePackResourcesMixin implements PackCacheHolder, PackCac
 
     @WrapMethod(method = "getNamespaces")
     private Set<String> lazyyyyy$getNamespaces(
-        final PackType packType,
-        final Operation<Set<String>> original
+            final PackType packType,
+            final Operation<Set<String>> original
     ) {
         return lazyyyyy$cache.getNamespaces(packType);
     }
@@ -86,19 +85,19 @@ public abstract class FilePackResourcesMixin implements PackCacheHolder, PackCac
     @WrapMethod(method = "getResource(Ljava/lang/String;)Lnet/minecraft/server/packs/resources/IoSupplier;")
     @Nullable
     private IoSupplier<InputStream> lazyyyyy$getResource(
-        final String string,
-        final Operation<IoSupplier<InputStream>> original
+            final String string,
+            final Operation<IoSupplier<InputStream>> original
     ) {
         return lazyyyyy$cache.getResource(string);
     }
 
     @WrapMethod(method = "listResources")
     private void lazyyyyy$listResources(
-        final PackType packType,
-        final String namespace,
-        final String prefix,
-        final PackResources.ResourceOutput resourceOutput,
-        final Operation<Void> original
+            final PackType packType,
+            final String namespace,
+            final String prefix,
+            final PackResources.ResourceOutput resourceOutput,
+            final Operation<Void> original
     ) {
         lazyyyyy$cache.listResources(packType, namespace, prefix, resourceOutput);
     }

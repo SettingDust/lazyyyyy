@@ -2,22 +2,11 @@ package settingdust.lazyyyyy.minecraft.pack_resources_cache
 
 import com.google.common.base.Joiner
 import it.unimi.dsi.fastutil.objects.Object2ReferenceOpenHashMap
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineName
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.IoSupplier
 import org.apache.logging.log4j.LogManager
-import settingdust.lazyyyyy.minecraft.util.Identifier
 import settingdust.lazyyyyy.minecraft.util.acceptResource
 import settingdust.lazyyyyy.util.CommonIdentifier
 import java.io.Closeable
@@ -27,7 +16,6 @@ import java.nio.file.FileSystems
 import java.nio.file.Path
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.collections.iterator
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 
@@ -71,8 +59,8 @@ abstract class PackCacheCore(val pack: PackResources, roots: List<Path>) : Close
 
     abstract fun getNamespaces(type: PackType?): Set<String>
 
-    fun getResource(type: PackType?, location: Identifier) =
-        getResource("${type?.directory?.let { "$it/" } ?: ""}${location.getNamespace()}/${location.getPath()}")
+    fun getResource(type: PackType?, location: CommonIdentifier) =
+        getResource("${type?.directory?.let { "$it/" } ?: ""}${location.namespace()}/${location.path()}")
 
     fun getResource(pathString: String): IoSupplier<InputStream>? {
         val path = getOrWaitResource(pathString) ?: return null
@@ -94,7 +82,7 @@ abstract class PackCacheCore(val pack: PackResources, roots: List<Path>) : Close
                     logger.warn("Invalid path $namespace:$path in pack, ignoring")
                     continue
                 }
-                output.acceptResource(location as Identifier, IoSupplier.create(path))
+                output.acceptResource(location, IoSupplier.create(path))
             }
         }
     }

@@ -28,7 +28,7 @@ public enum MinecraftVersion {
     public void requireCurrent() {
         if (!isCurrent()) {
             throw new IllegalStateException(
-                "Expected Minecraft version " + this + ", got " + getCurrent() + " (" + getCurrentVersionName() + ")"
+                    "Expected Minecraft version " + this + ", got " + getCurrent() + " (" + getCurrentVersionName() + ")"
             );
         }
     }
@@ -43,9 +43,9 @@ public enum MinecraftVersion {
 
     public static MinecraftVersion of(String versionName) {
         return Arrays.stream(values())
-            .filter(v -> v.matches(versionName))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Unsupported Minecraft version: " + versionName));
+                .filter(v -> v.matches(versionName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unsupported Minecraft version: " + versionName));
     }
 
     private static final class CurrentHolder {

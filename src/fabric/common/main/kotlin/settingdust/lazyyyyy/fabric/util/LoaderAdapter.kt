@@ -1,9 +1,9 @@
 package settingdust.lazyyyyy.fabric.util
 
-import java.nio.file.Path
 import net.fabricmc.api.EnvType
 import net.fabricmc.loader.api.FabricLoader
 import settingdust.lazyyyyy.util.LoaderAdapter
+import java.nio.file.Path
 
 class LoaderAdapter : LoaderAdapter {
     override fun isClient() = FabricLoader.getInstance().environmentType === EnvType.CLIENT

@@ -15,8 +15,8 @@
   ],
   "client": [
     "lazy_entity_renderers.BlockEntityRenderDispatcherMixin",
-    "lazy_entity_renderers.EntityRenderDispatcherMixin",
     "lazy_entity_renderers.BlockEntityRenderersMixin",
+    "lazy_entity_renderers.EntityRenderDispatcherMixin",
     "lazy_entity_renderers.EntityRenderersMixin"
   ]
 }

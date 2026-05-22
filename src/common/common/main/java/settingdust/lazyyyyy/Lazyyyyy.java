@@ -8,7 +8,8 @@ public final class Lazyyyyy {
     public static final String ID = "lazyyyyy";
     public static final Logger LOGGER = LogManager.getLogger();
 
-    private Lazyyyyy() {}
+    private Lazyyyyy() {
+    }
 
     public static CommonIdentifier id(String path) {
         return CommonIdentifier.of(ID, path);

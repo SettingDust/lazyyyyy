@@ -81,9 +81,9 @@ object LazyyyyyMixinConfig : FeatureConfig {
             FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS,
             {
                 LoaderAdapter.getInstance().isModLoaded("entity_model_features") ||
-                    LoaderAdapter.getInstance().isModLoaded("emf") ||
-                    LoaderAdapter.getInstance().isModLoaded("curios") ||
-                    LoaderAdapter.getInstance().isModLoaded("botania")
+                        LoaderAdapter.getInstance().isModLoaded("emf") ||
+                        LoaderAdapter.getInstance().isModLoaded("curios") ||
+                        LoaderAdapter.getInstance().isModLoaded("botania")
             },
             "high-risk renderer mods are loaded"
         )

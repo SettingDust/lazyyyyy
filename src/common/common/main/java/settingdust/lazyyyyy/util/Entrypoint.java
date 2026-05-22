@@ -6,7 +6,9 @@ import com.google.common.base.Suppliers;
 import java.util.List;
 
 public interface Entrypoint {
-    Supplier<List<Entrypoint>> SERVICES = Suppliers.memoize(() -> ServiceLoaderUtil.findServices(Entrypoint.class, false));
+    Supplier<List<Entrypoint>> SERVICES = Suppliers.memoize(() -> ServiceLoaderUtil.findServices(
+            Entrypoint.class,
+            false));
 
     static List<Entrypoint> services() {
         return SERVICES.get();
@@ -24,9 +26,12 @@ public interface Entrypoint {
         services().forEach(Entrypoint::onClientInit);
     }
 
-    default void onConstruct() {}
+    default void onConstruct() {
+    }
 
-    default void onInit() {}
+    default void onInit() {
+    }
 
-    default void onClientInit() {}
+    default void onClientInit() {
+    }
 }
