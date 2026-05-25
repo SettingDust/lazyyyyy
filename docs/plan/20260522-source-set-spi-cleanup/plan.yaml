@@ -1,0 +1,385 @@
+plan_id: 20260522-source-set-spi-cleanup
+objective: "Implement source-set/path cleanup in Lazyyyyy: move version-specific class files into matching source-set package directories, delete empty files, and replace Kotlin expect/actual usage with SPI implementations."
+created_at: "2026-05-22"
+created_by: gem-planner
+status: pending
+research_confidence: medium
+plan_metrics:
+  wave_1_task_count: 3
+  total_dependencies: 3
+  risk_score: medium
+tldr: |
+  Clean version-scoped package paths and service declarations, replace PackResourceOutput expect/actual with the existing ServiceLoader SPI pattern, remove placeholder empty files, then run the full Gradle build.
+open_questions: []
+gaps: []
+pre_mortem:
+  overall_risk_level: medium
+  critical_failure_modes:
+    - scenario: "Service provider file names or implementation class names drift from package moves, causing ServiceLoader failures at runtime or build-time resource packaging mismatches."
+      likelihood: medium
+      impact: high
+      mitigation: "Move code and update META-INF/services entries in the same task; verify no stale v20_1/v21_1/v26_1 provider references remain."
+    - scenario: "Replacing expect/actual extension with SPI changes overload resolution in PackCacheCore."
+      likelihood: medium
+      impact: medium
+      mitigation: "Keep the call-site API shape as a simple extension wrapper backed by a single ServiceLoader adapter; compile all loader/version targets via full build."
+    - scenario: "Deleting .gitkeep placeholder files removes intentionally tracked empty directories needed by Gradle source-set discovery."
+      likelihood: low
+      impact: medium
+      mitigation: "Only delete empty placeholder files after confirming source/resource roots still contain real content or are not required for source discovery."
+  assumptions:
+    - "The active repository layout is the src/minecraft, src/forge, and src/neoforge layout described in AGENTS.md."
+    - "The existing ServiceLoaderUtil pattern used by IdentifierFactory, MinecraftAdapter, LoaderAdapter, and Entrypoint is the preferred SPI mechanism."
+implementation_specification:
+  code_structure: "Keep public/common SPI contracts in src/minecraft/main or src/common, put version-specific provider implementations under the matching version source set package path (for example settingdust/lazyyyyy/minecraft/v20_1 or settingdust/lazyyyyy/neoforge/minecraft/v21_1), and keep service declarations under the same source set resources."
+  affected_areas:
+    - "src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util"
+    - "src/minecraft/{20.1,21.1,26.1}/main/kotlin and resources/META-INF/services"
+    - "src/neoforge/{bootstrap,minecraft}/{21.1,26.1}/main/java|kotlin and resources/META-INF/services"
+    - "placeholder .gitkeep files under version source sets"
+  component_details:
+    - component: "Version package cleanup"
+      responsibility: "Align package directories and service declarations with source-set ownership for version-specific providers."
+      interfaces:
+        - "META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+        - "META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter"
+        - "META-INF/services/settingdust.lazyyyyy.util.Entrypoint"
+        - "META-INF/services/settingdust.lazyyyyy.neoforge.util.NeoForgeAdapter"
+      dependencies: []
+      integration_points:
+        - "ServiceLoaderUtil.findService"
+        - "Gradle Cloche source sets"
+    - component: "PackResourceOutput SPI"
+      responsibility: "Replace Kotlin expect/actual for PackResources.ResourceOutput.acceptResource with a ServiceLoader-backed adapter that hides Minecraft API differences."
+      interfaces:
+        - "Common adapter contract accepting PackResources.ResourceOutput, CommonIdentifier, and IoSupplier<InputStream>"
+        - "Version-specific provider implementations for 20.1, 21.1, and 26.1"
+      dependencies:
+        - component: "Version package cleanup"
+          relationship: "Uses the same per-version source-set/provider registration pattern."
+      integration_points:
+        - "PackCacheCore.listResources"
+        - "src/minecraft/*/main/resources/META-INF/services"
+    - component: "Build verification"
+      responsibility: "Validate all source-set/resource moves and SPI registrations compile and package across Fabric, Forge, and NeoForge targets."
+      interfaces:
+        - ".\\gradlew.bat build"
+      dependencies:
+        - component: "Version package cleanup"
+          relationship: "Must run after cleanup."
+        - component: "PackResourceOutput SPI"
+          relationship: "Must run after SPI migration."
+      integration_points:
+        - "VS Code build task Verify Lazyyyyy build"
+contracts:
+  - from_task: T1-version-package-cleanup
+    to_task: T2-pack-resource-output-spi
+    interface: "Version provider package convention"
+    format: "Provider class FQNs in META-INF/services must match moved package declarations and source-set directory paths."
+  - from_task: T2-pack-resource-output-spi
+    to_task: T4-build-verify
+    interface: "PackResourceOutput adapter contract"
+    format: "Common call site invokes a ServiceLoader-backed adapter; per-version implementations perform ResourceLocation/Identifier casts."
+  - from_task: T3-delete-empty-placeholders
+    to_task: T4-build-verify
+    interface: "Clean source tree"
+    format: "No deleted placeholder path is referenced by build logic or service declarations."
+tasks:
+  - id: T1-version-package-cleanup
+    title: "Move version-specific providers into source-set package directories"
+    description: "Move v20_1/v21_1/v26_1 Minecraft provider packages and NeoForge version packages so directory/package names include the owning minecraft/neoforge source-set namespace, then update META-INF/services provider FQNs."
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "Move version-specific class files into matching source-set package directories."
+      - "Synchronize service declarations with package moves."
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with:
+      - T2-pack-resource-output-spi
+    context_files:
+      - path: "AGENTS.md"
+        description: "Source-set guardrails and build command."
+      - path: "src/minecraft/20.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory"
+        description: "Example version provider registration to update."
+      - path: "src/neoforge/bootstrap/21.1/main/resources/META-INF/services/settingdust.lazyyyyy.neoforge.util.NeoForgeAdapter"
+        description: "Example NeoForge version provider registration to update."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial medium-complexity source-set cleanup plan."
+        timestamp: "2026-05-22"
+    estimated_effort: medium
+    estimated_files: 3
+    estimated_lines: 120
+    focus_area: "source-set package cleanup"
+    verification:
+      - "Search src/** for stale provider FQNs containing settingdust.lazyyyyy.v20_1, settingdust.lazyyyyy.v21_1, settingdust.lazyyyyy.v26_1, settingdust.lazyyyyy.neoforge.v21_1, or settingdust.lazyyyyy.neoforge.v26_1 unless intentionally retained by mixin config package names."
+      - "Confirm moved class package declarations match their new paths."
+    acceptance_criteria:
+      - "Minecraft IdentifierFactory and MinecraftAdapter version providers live under package paths owned by src/minecraft version source sets."
+      - "NeoForge version entrypoint and adapter providers live under package paths owned by src/neoforge source sets."
+      - "All affected META-INF/services entries reference the moved FQNs."
+    success_criteria:
+      - "grep_stale_service_provider_refs.count === 0"
+      - "package_path_mismatch.count === 0"
+    failure_modes:
+      - scenario: "A service file still names an old provider package."
+        likelihood: medium
+        impact: high
+        mitigation: "Run exact searches for old package prefixes and update all service entries."
+      - scenario: "Moving package names collides with existing common package names."
+        likelihood: low
+        impact: medium
+        mitigation: "Use version-qualified package suffixes below minecraft/neoforge namespaces."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "Java"
+      - "ServiceLoader"
+      - "Gradle Cloche"
+    test_coverage: "Build-time compile/resource packaging coverage via full Gradle build in final task."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "AGENTS.md already identifies src/minecraft and src/neoforge as active source-set roots."
+        - "Existing provider files use ServiceLoader conventions."
+      required_test_first: "Run targeted stale-reference searches before edits to capture baseline."
+      target_files:
+        - "src/minecraft/*/main/kotlin/settingdust/lazyyyyy/v*_1/util/*"
+        - "src/neoforge/*/main/{java,kotlin}/settingdust/lazyyyyy/neoforge/v*_1/**"
+        - "src/**/main/resources/META-INF/services/*"
+      minimal_change: "Move provider packages and update FQNs only; do not change behavior."
+      acceptance_checks:
+        - "No old provider FQNs remain in service files."
+        - "Package declarations match paths."
+    research_sources:
+      - "AGENTS.md"
+      - "/memories/repo/research_agents_md_current_facts.yaml"
+      - "/memories/repo/research_game_to_minecraft.yaml"
+      - "/memories/repo/research_loader_game_to_minecraft.yaml"
+    requires_review: false
+    review_security_sensitive: false
+  - id: T2-pack-resource-output-spi
+    title: "Replace PackResourceOutput expect/actual with SPI adapter"
+    description: "Introduce a common PackResourceOutput adapter contract loaded with ServiceLoaderUtil, keep a small common extension wrapper for PackCacheCore, and convert the 20.1/21.1/26.1 actual implementations into version-specific SPI providers registered in META-INF/services."
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "Replace Kotlin expect/actual usage with SPI implementations."
+      - "Preserve PackCacheCore behavior across ResourceLocation and Identifier API differences."
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with:
+      - T1-version-package-cleanup
+    context_files:
+      - path: "src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt"
+        description: "Current expect function and future common SPI wrapper location."
+      - path: "src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt"
+        description: "20.1 actual implementation using ResourceLocation constructor."
+      - path: "src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt"
+        description: "26.1 actual implementation using Identifier."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial medium-complexity source-set cleanup plan."
+        timestamp: "2026-05-22"
+    estimated_effort: medium
+    estimated_files: 3
+    estimated_lines: 140
+    focus_area: "expect/actual to SPI migration"
+    verification:
+      - "Search src/** for remaining Kotlin expect or actual declarations after migration."
+      - "Confirm each minecraft version source set has a META-INF/services entry for the new PackResourceOutput adapter interface."
+    acceptance_criteria:
+      - "No PackResourceOutput expect/actual declarations remain."
+      - "PackCacheCore still imports and calls acceptResource without behavior changes."
+      - "20.1/21.1 providers call ResourceOutput.accept with ResourceLocation; 26.1 provider calls ResourceOutput.accept with Identifier."
+    success_criteria:
+      - "grep_expect_actual.count === 0"
+      - "pack_resource_output_service_entries.count === 3"
+    failure_modes:
+      - scenario: "Kotlin extension wrapper recursively calls itself instead of delegating to the SPI provider."
+        likelihood: medium
+        impact: high
+        mitigation: "Name adapter method distinctly from the extension or call through a typed singleton provider."
+      - scenario: "ServiceLoader cannot find the provider in a version source set."
+        likelihood: medium
+        impact: high
+        mitigation: "Register provider FQN in each version source-set resources directory and validate file contents."
+    tech_stack:
+      - "Kotlin/JVM"
+      - "ServiceLoader"
+      - "Minecraft PackResources API"
+    test_coverage: "Compile and packaging coverage via full Gradle build; targeted grep checks for expect/actual removal."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Current only expect/actual usage is PackResourceOutput based on workspace grep."
+        - "ServiceLoaderUtil is already available from common code."
+      required_test_first: "Search for expect/actual before editing and keep migration scoped to PackResourceOutput unless new matches are found."
+      target_files:
+        - "src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt"
+        - "src/minecraft/*/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt"
+        - "src/minecraft/*/main/resources/META-INF/services/*"
+      minimal_change: "Preserve the public extension function signature and delegate to SPI."
+      acceptance_checks:
+        - "No expect/actual keywords remain in src/**."
+        - "All three version provider service files exist."
+    research_sources:
+      - "AGENTS.md"
+      - "/memories/repo/research_agents_md_current_facts.yaml"
+    requires_review: false
+    review_security_sensitive: false
+  - id: T3-delete-empty-placeholders
+    title: "Delete obsolete empty placeholder files"
+    description: "Remove empty placeholder files that only kept obsolete version/source directories alive, after checking they are not referenced by build logic or service registration."
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - "Delete empty files."
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: "src/common/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/.gitkeep"
+        description: "Empty placeholder found under old version package path."
+      - path: "src/common/26.1/main/resources/META-INF/services/.gitkeep"
+        description: "Empty placeholder found in services directory."
+      - path: "src/forge/bootstrap/main/java/.gitkeep"
+        description: "Empty placeholder found in forge bootstrap Java root."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial medium-complexity source-set cleanup plan."
+        timestamp: "2026-05-22"
+    estimated_effort: small
+    estimated_files: 3
+    estimated_lines: 0
+    focus_area: "empty file cleanup"
+    verification:
+      - "Confirm placeholder files are zero-byte or contain no meaningful content before deletion."
+      - "Search build.gradle.kts and src/** resources for direct references to deleted placeholder paths."
+    acceptance_criteria:
+      - "Obsolete empty placeholder files are removed."
+      - "No build/resource declaration references deleted placeholder paths."
+    success_criteria:
+      - "empty_obsolete_placeholder_files.count === 0"
+      - "deleted_placeholder_references.count === 0"
+    failure_modes:
+      - scenario: "A placeholder is needed to keep an otherwise empty source root recognized."
+        likelihood: low
+        impact: medium
+        mitigation: "Only delete placeholders in roots that are already declared by build logic or have other real files, and rely on build verification."
+    tech_stack:
+      - "Gradle Cloche source sets"
+    test_coverage: "Final Gradle build validates source-set discovery after deletion."
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Workspace file search found only three .gitkeep files under src."
+      required_test_first: "Read/check each placeholder content before deletion."
+      target_files:
+        - "src/common/26.1/main/kotlin/settingdust/lazyyyyy/v26_1/util/.gitkeep"
+        - "src/common/26.1/main/resources/META-INF/services/.gitkeep"
+        - "src/forge/bootstrap/main/java/.gitkeep"
+      minimal_change: "Delete only confirmed-empty placeholder files."
+      acceptance_checks:
+        - "No .gitkeep files remain under src unless a specific non-obsolete need is discovered."
+    research_sources:
+      - "AGENTS.md"
+      - "/memories/repo/research_agents_md_current_facts.yaml"
+    requires_review: false
+    review_security_sensitive: false
+  - id: T4-build-verify
+    title: "Verify source-set SPI cleanup build"
+    description: "Run repository validation after cleanup, inspect failures for source-set/package/service issues, and hand off failures to debugger if build errors are not directly attributable to the cleanup."
+    wave: 2
+    agent: gem-debugger
+    prototype: false
+    covers:
+      - "Build validation for source-set/path cleanup and SPI migration."
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - T1-version-package-cleanup
+      - T2-pack-resource-output-spi
+      - T3-delete-empty-placeholders
+    conflicts_with: []
+    context_files:
+      - path: "AGENTS.md"
+        description: "Preferred build command and validation rules."
+      - path: "build.gradle.kts"
+        description: "Cloche target graph and packaging setup."
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: "Initial medium-complexity source-set cleanup plan."
+        timestamp: "2026-05-22"
+    estimated_effort: medium
+    estimated_files: 0
+    estimated_lines: 0
+    focus_area: "verification"
+    verification:
+      - ".\\gradlew.bat build"
+      - "If build fails, capture first actionable compiler/resource error and classify as cleanup-related or pre-existing."
+    acceptance_criteria:
+      - "Full Gradle build passes, or any failure is documented with root cause and next implementer handoff."
+      - "No remaining expect/actual declarations or stale moved-provider FQNs are found."
+    success_criteria:
+      - "gradle_build.exit_code === 0"
+      - "grep_expect_actual.count === 0"
+      - "grep_stale_service_provider_refs.count === 0"
+    failure_modes:
+      - scenario: "Build fails due to stale generated output or unrelated pre-existing failure from the previous terminal run."
+        likelihood: medium
+        impact: medium
+        mitigation: "Use first source error and compare against changed files; avoid deleting generated output unless explicitly needed and safe."
+      - scenario: "A single loader/version target fails because service resources are not packaged into that target."
+        likelihood: medium
+        impact: high
+        mitigation: "Trace failing target to source-set resources and adjust provider registration in the owning source set only."
+    tech_stack:
+      - "Gradle"
+      - "Cloche"
+      - "Kotlin/JVM"
+      - "Java"
+    test_coverage: "Full repository build."
+    debugger_diagnosis: {}
+    implementation_handoff:
+      do_not_reinvestigate:
+        - "Use .\\gradlew.bat build as the repository validation command per AGENTS.md."
+      required_test_first: "Run stale-reference and expect/actual searches before the build."
+      target_files: []
+      minimal_change: "Do not modify source unless validation reveals a directly related cleanup issue."
+      acceptance_checks:
+        - "Build passes or actionable failure is recorded for replan."
+    research_sources:
+      - "AGENTS.md"
+      - "/memories/repo/research_agents_md_current_facts.yaml"
+    requires_review: false
+    review_security_sensitive: false
+extra:
+  prd_update_recommended: false
+  prd_update_reason: null
+patterns_found:
+  - name: "ServiceLoaderUtil SPI singleton"
+    description: "Common interfaces such as IdentifierFactory, MinecraftAdapter, LoaderAdapter, and Entrypoint expose memoized instances backed by META-INF/services providers."
+    confidence: 0.9
+  - name: "Version-specific provider source sets"
+    description: "Minecraft 20.1/21.1/26.1 source sets already register version-specific IdentifierFactory and MinecraftAdapter providers via META-INF/services."
+    confidence: 0.85

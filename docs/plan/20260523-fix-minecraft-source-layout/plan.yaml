@@ -1,0 +1,277 @@
+plan_id: 20260523-fix-minecraft-source-layout
+objective: Minimal bug fix for Lazyyyyy source layout and PackResourceOutputAdapter Kotlin JVM signature conflict
+created_at: '2026-05-23'
+created_by: gem-planner
+status: pending
+research_confidence: high
+plan_metrics:
+  wave_1_task_count: 2
+  total_dependencies: 2
+  risk_score: medium
+tldr: |
+  Two parallel implementation tasks fix stale source layout/service declarations and the PackResourceOutputAdapter accidental override, followed by one focused validation task.
+open_questions: []
+gaps: []
+pre_mortem:
+  overall_risk_level: medium
+  critical_failure_modes:
+    - scenario: Service file names or contents still reference old non-versioned implementation packages.
+      likelihood: medium
+      impact: high
+      mitigation: Grep src/minecraft resources for settingdust.lazyyyyy.minecraft.util.MinecraftAdapter and IdentifierFactory after edits.
+    - scenario: Adapter signature fix updates implementations but misses call-site import syntax in PackCacheCore.
+      likelihood: low
+      impact: high
+      mitigation: Compile representative Fabric version targets before full build.
+  assumptions:
+    - Empty files already identified in the working tree are safe to delete because they contain no source behavior.
+    - The debugger diagnosis for Kotlin 2.3 accidental override is authoritative for this plan.
+implementation_specification:
+  code_structure: Keep version-specific implementations under src/minecraft/<version>/main/kotlin/settingdust/lazyyyyy/minecraft/v<version>/util and shared adapter API under src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util.
+  affected_areas:
+    - src/minecraft version-specific Kotlin utility classes
+    - src/minecraft META-INF/services declarations
+    - Pack resource cache adapter API and implementations
+  component_details:
+    - component: Versioned Minecraft utility services
+      responsibility: Provide MinecraftAdapter and IdentifierFactory implementations for each Minecraft version.
+      interfaces:
+        - settingdust.lazyyyyy.util.MinecraftAdapter
+        - settingdust.lazyyyyy.util.IdentifierFactory
+      dependencies: []
+      integration_points:
+        - META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter
+        - META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory
+    - component: PackResourceOutputAdapter
+      responsibility: Bridge CommonIdentifier to PackResources.ResourceOutput.accept across Minecraft API versions without Kotlin extension-member JVM signature collision.
+      interfaces:
+        - settingdust.lazyyyyy.minecraft.util.PackResourceOutputAdapter
+      dependencies:
+        - component: Versioned adapter implementations
+          relationship: ServiceLoader provides one implementation per version source set.
+      integration_points:
+        - PackCacheCore
+        - META-INF/services/settingdust.lazyyyyy.minecraft.util.PackResourceOutputAdapter
+contracts:
+  - from_task: T1-source-layout-services
+    to_task: T3-compile-verify
+    interface: Updated source paths and service providers
+    format: Kotlin package declarations match directory/version package; service file contents are fully-qualified implementation class names.
+  - from_task: T2-pack-resource-output-adapter
+    to_task: T3-compile-verify
+    interface: Adapter API and implementations
+    format: Normal Kotlin method with explicit ResourceOutput parameter; optional extension wrapper only in companion/call site if needed.
+tasks:
+  - id: T1-source-layout-services
+    title: Repair versioned Minecraft utility source layout and services
+    description: Delete empty placeholder/source files, move or repackage misplaced 21.1 and 26.1 MinecraftAdapter and IdentifierFactory classes into matching v21_1/v26_1 package directories, and update service files to reference versioned classes.
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - source layout
+      - ServiceLoader declarations
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: AGENTS.md
+        description: Source-set guardrails and validation command.
+      - path: src/minecraft/21.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.MinecraftAdapter
+        description: Existing stale service provider example.
+      - path: src/minecraft/26.1/main/resources/META-INF/services/settingdust.lazyyyyy.util.IdentifierFactory
+        description: Existing stale service provider example.
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: Initial bug-fix decomposition from user objective and debugger diagnosis.
+        timestamp: '2026-05-23'
+    estimated_effort: small
+    estimated_files: 3
+    estimated_lines: 80
+    focus_area: source_layout
+    verification:
+      - Grep src/minecraft for service contents referencing settingdust.lazyyyyy.minecraft.util.MinecraftAdapter or settingdust.lazyyyyy.minecraft.util.IdentifierFactory.
+      - Confirm no zero-byte files remain under touched src/minecraft utility directories.
+    acceptance_criteria:
+      - 21.1 service files reference settingdust.lazyyyyy.minecraft.v21_1.util.MinecraftAdapter and IdentifierFactory.
+      - 26.1 service files reference settingdust.lazyyyyy.minecraft.v26_1.util.MinecraftAdapter and IdentifierFactory.
+      - No misplaced MinecraftAdapter.kt or IdentifierFactory.kt remains directly under versioned minecraft/util when a v*_1/util package is required.
+    success_criteria:
+      - stale_service_refs == 0
+      - empty_touched_files == 0
+    failure_modes:
+      - scenario: Moving files changes package but service file is not updated.
+        likelihood: medium
+        impact: high
+        mitigation: Verify service file contents with exact grep after edits.
+    tech_stack:
+      - Kotlin/JVM
+      - Java ServiceLoader
+      - Cloche source sets
+    test_coverage: Compile/build validation only; no unit tests added for minimal fix.
+    implementation_handoff:
+      do_not_reinvestigate:
+        - AGENTS.md already identifies src/minecraft/<version> as version-specific source sets.
+        - Repo memory confirms CommonIdentifier services map ResourceLocation for 20.1/21.1 and Identifier for 26.1.
+      required_test_first: Inspect current file locations and service contents before moving/repackaging.
+      target_files:
+        - src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/minecraft/util/MinecraftAdapter.kt
+        - src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/minecraft/util/IdentifierFactory.kt
+        - src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/minecraft/util/MinecraftAdapter.kt
+      minimal_change: Preserve class bodies; only relocate/repackage and update corresponding service provider text.
+      acceptance_checks:
+        - No stale non-versioned provider references for 21.1/26.1 MinecraftAdapter or IdentifierFactory.
+    research_sources:
+      - /memories/repo/research_game_to_minecraft.yaml
+      - /memories/repo/research_common_identifier.yaml
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: T2-pack-resource-output-adapter
+    title: Fix PackResourceOutputAdapter accidental override
+    description: Replace the abstract extension-member adapter method with a normal method accepting PackResources.ResourceOutput explicitly, update the 20.1/21.1/26.1 implementations, and preserve PackCacheCore call ergonomics with a companion extension wrapper if needed.
+    wave: 1
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - Kotlin accidental override
+      - Pack resource output compatibility
+    priority: high
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies: []
+    conflicts_with: []
+    context_files:
+      - path: src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt
+        description: Shared adapter interface with extension-member method causing duplicate JVM signatures.
+      - path: src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/minecraft/v20_1/util/ResourceLocationPackResourceOutputAdapter.kt
+        description: 20.1 implementation.
+      - path: src/minecraft/26.1/main/kotlin/settingdust/lazyyyyy/minecraft/v26_1/util/IdentifierPackResourceOutputAdapter.kt
+        description: 26.1 implementation.
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: Initial bug-fix decomposition from user objective and debugger diagnosis.
+        timestamp: '2026-05-23'
+    estimated_effort: small
+    estimated_files: 3
+    estimated_lines: 60
+    focus_area: adapter_signature
+    verification:
+      - Run .\\gradlew.bat compileFabric201Kotlin compileFabric211Kotlin compileFabric261Kotlin with JAVA_HOME set to D:\Applications\\Scoop\\apps\\intellij-jbr25-sdk-jcef\\current.
+    acceptance_criteria:
+      - No Kotlin Accidental override errors for getLocation/getPackId-style ResourceOutput adapter signatures.
+      - PackCacheCore still calls adapter through the shared PackResourceOutputAdapter API.
+      - Version-specific implementations cast CommonIdentifier to ResourceLocation for 20.1/21.1 and Identifier for 26.1.
+    success_criteria:
+      - targeted_compile_exit_code == 0
+      - accidental_override_errors == 0
+    failure_modes:
+      - scenario: Fix removes extension-member but call site import still expects extension on companion.
+        likelihood: medium
+        impact: high
+        mitigation: Keep a companion extension wrapper delegating to the explicit-parameter method or update PackCacheCore minimally.
+    tech_stack:
+      - Kotlin 2.3.20
+      - Minecraft PackResources API
+    test_coverage: Compile validation only; no behavioral tests added for minimal signature fix.
+    debugger_diagnosis:
+      confidence: 0.92
+      root_cause: PackResourceOutputAdapter declares an abstract Kotlin extension-member method; Kotlin 2.3 generates duplicate JVM signatures in implementing classes.
+      fix_recommendations: Use normal method with explicit output parameter and optional extension wrapper.
+    implementation_handoff:
+      do_not_reinvestigate:
+        - Debugger diagnosis already identifies the root cause and minimal fix direction.
+      required_test_first: Reproduce or inspect existing compile error for accidental override before editing if output is available.
+      target_files:
+        - src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/util/PackResourceOutput.kt
+        - src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/minecraft/v20_1/util/ResourceLocationPackResourceOutputAdapter.kt
+        - src/minecraft/21.1/main/kotlin/settingdust/lazyyyyy/minecraft/v21_1/util/ResourceLocationPackResourceOutputAdapter.kt
+      minimal_change: Change only the adapter method shape and direct overrides; avoid unrelated PackCacheCore refactors.
+      acceptance_checks:
+        - compileFabric201Kotlin compileFabric211Kotlin compileFabric261Kotlin succeeds.
+    research_sources: []
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+  - id: T3-compile-verify
+    title: Validate targeted compiles and full build
+    description: Run targeted Fabric compiles for the affected Minecraft versions, then the repository build, and report remaining errors without broadening scope.
+    wave: 2
+    agent: gem-implementer
+    prototype: false
+    covers:
+      - verification
+    priority: medium
+    status: pending
+    flags:
+      flaky: false
+      retries_used: 0
+    dependencies:
+      - T1-source-layout-services
+      - T2-pack-resource-output-adapter
+    conflicts_with: []
+    context_files:
+      - path: AGENTS.md
+        description: Preferred Windows validation command and source-set guardrails.
+    planning_pass: 1
+    planning_history:
+      - pass: 1
+        reason: Initial bug-fix decomposition from user objective and debugger diagnosis.
+        timestamp: '2026-05-23'
+    estimated_effort: small
+    estimated_files: 0
+    estimated_lines: 0
+    focus_area: validation
+    verification:
+      - Set JAVA_HOME to D:\Applications\\Scoop\\apps\\intellij-jbr25-sdk-jcef\\current.
+      - Run .\\gradlew.bat compileFabric201Kotlin compileFabric211Kotlin compileFabric261Kotlin.
+      - Run .\\gradlew.bat build.
+    acceptance_criteria:
+      - Targeted compile command exits 0.
+      - Full build exits 0, or any remaining failure is clearly unrelated and reported with file/task context.
+      - git diff contains only requested source layout, service, empty-file deletion, and adapter signature changes.
+    success_criteria:
+      - targeted_compile_exit_code == 0
+      - full_build_exit_code == 0
+      - out_of_scope_changes == 0
+    failure_modes:
+      - scenario: Full build reveals unrelated loader-specific failures after targeted compile succeeds.
+        likelihood: medium
+        impact: medium
+        mitigation: Report exact failure and avoid unrelated implementation changes without replan.
+    tech_stack:
+      - Gradle wrapper
+      - JBR 25
+      - Cloche
+    test_coverage: Build-level verification.
+    implementation_handoff:
+      do_not_reinvestigate:
+        - Use the workspace preferred JAVA_HOME from user memory.
+        - Do not run destructive delete tasks from VS Code task list.
+      required_test_first: Not applicable; this is validation only after implementation tasks.
+      target_files: []
+      minimal_change: Do not edit files unless validation exposes an in-scope compile failure.
+      acceptance_checks:
+        - .\\gradlew.bat build exits 0.
+    research_sources: []
+    requires_review: false
+    review_depth: null
+    review_security_sensitive: false
+extra:
+  prd_update_recommended: false
+  prd_update_reason: null
+patterns_found:
+  - name: Versioned ServiceLoader implementation packages
+    description: Existing 20.1 files use settingdust.lazyyyyy.minecraft.v20_1.util and service files point to that versioned package; 21.1/26.1 should match the same pattern.
+    confidence: 0.9
+  - name: Shared API plus version-specific adapters
+    description: PackResourceOutputAdapter is shared in src/minecraft/main and implementations live in versioned source sets.
+    confidence: 0.9

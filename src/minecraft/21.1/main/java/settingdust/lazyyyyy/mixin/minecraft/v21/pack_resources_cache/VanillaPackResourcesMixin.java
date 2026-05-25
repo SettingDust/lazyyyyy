@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCache;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHashProvider;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHolder;
+import settingdust.lazyyyyy.util.CommonIdentifier;
 
 import java.io.InputStream;
 import java.nio.ByteBuffer;
@@ -79,7 +80,7 @@ public class VanillaPackResourcesMixin implements PackCacheHolder, PackCacheHash
             final PackType packType,
             final ResourceLocation resourceLocation,
             final Operation<IoSupplier<InputStream>> original) {
-        return lazyyyyy$cache.getResource(packType, resourceLocation);
+        return lazyyyyy$cache.getResource(packType, (CommonIdentifier) (Object) resourceLocation);
     }
 
     @WrapMethod(method = "listResources")

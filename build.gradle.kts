@@ -1,13 +1,7 @@
 @file:Suppress("UnstableApiUsage")
 
-import com.github.jengelman.gradle.plugins.shadow.ShadowJavaPlugin.Companion.shadowRuntimeElements
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import com.github.jengelman.gradle.plugins.shadow.transformers.PreserveFirstFoundResourceTransformer
-import com.github.jengelman.gradle.plugins.shadow.transformers.ResourceTransformer
-import com.github.jengelman.gradle.plugins.shadow.transformers.TransformerContext
-import com.google.gson.GsonBuilder
-import com.google.gson.JsonArray
-import com.google.gson.JsonObject
 import earth.terrarium.cloche.INCLUDE_TRANSFORMED_OUTPUT_ATTRIBUTE
 import earth.terrarium.cloche.REMAPPED_ATTRIBUTE
 import earth.terrarium.cloche.api.attributes.IncludeTransformationStateAttribute
@@ -18,27 +12,14 @@ import earth.terrarium.cloche.api.metadata.CommonMetadata
 import earth.terrarium.cloche.api.metadata.FabricMetadata
 import earth.terrarium.cloche.api.target.FabricTarget
 import earth.terrarium.cloche.api.target.ForgeLikeTarget
-import earth.terrarium.cloche.api.target.ForgeTarget
-import earth.terrarium.cloche.api.target.MinecraftTarget
 import earth.terrarium.cloche.api.target.NeoforgeTarget
 import earth.terrarium.cloche.tasks.GenerateFabricModJson
 import earth.terrarium.cloche.util.fromJars
 import earth.terrarium.cloche.util.target
-import groovy.lang.Closure
 import net.msrandom.minecraftcodev.core.utils.lowerCamelCaseGradleName
-import net.msrandom.minecraftcodev.fabric.task.JarInJar
-import net.msrandom.minecraftcodev.forge.task.JarJar
-import net.msrandom.minecraftcodev.includes.IncludesJar
-import net.msrandom.minecraftcodev.runs.MinecraftRunConfiguration
-import org.apache.tools.zip.ZipEntry
-import org.apache.tools.zip.ZipOutputStream
-import org.gradle.api.artifacts.ExternalModuleDependency
-import org.gradle.api.artifacts.dsl.DependencyCollector
-import org.gradle.api.component.AdhocComponentWithVariants
 import org.gradle.jvm.tasks.Jar
 import org.gradle.kotlin.dsl.support.serviceOf
 import settingdust.cloche_template.buildsrc.*
-import java.nio.charset.StandardCharsets
 
 plugins {
     id("clocheTemplate.base")
@@ -59,14 +40,8 @@ val MultiversionDependencies.preloadingTricks by maven(
 
 val MultiversionDependencies.betterLog4jConfig by modrinth(
     artifact = "better-log4j-config",
-    version = "1.2.0",
-) {
-    resolve(
-        version = loaderArtifactOverrides(
-            MinecraftModLoader.fabric to "1.2.0-fabric",
-        )
-    )
-}
+    version = "1.2.0-fabric",
+)
 
 val MultiversionDependencies.fzzyConfig by maven(
     group = "me.fzzyhmstrs",
@@ -126,6 +101,7 @@ repositories {
             includeGroupAndSubgroups("net.lenni0451")
         }
     }
+    maven("https://thedarkcolour.github.io/KotlinForForge/")
 
     maven("https://raw.githubusercontent.com/settingdust/maven/main/repository/") {
         name = "SettingDust's Maven"
@@ -141,7 +117,6 @@ cloche {
 
         dependencies {
             compileOnly("org.spongepowered:mixin:0.8.7")
-            implementation(multiversionDependencies.reflect.resolve(project))
         }
     }
 
@@ -167,8 +142,6 @@ cloche {
 
         dependencies {
             implementation(target(commonMain))
-            implementation(multiversionDependencies.reflect.resolve(project))
-            implementation(multiversionDependencies.hash4j.resolve(project))
         }
     }
 
@@ -176,65 +149,28 @@ cloche {
         dependsOn(minecraft)
 
         mixins.from(file("src/minecraft/20.1/main/resources/$id.minecraft.20.1.mixins.json"))
-
-        dependencies {
-            implementation(
-                multiversionDependencies.fzzyConfig.resolve(MinecraftModLoader.fabric, MinecraftVersion.`20_1`, project).apply {
-                    exclude(group = "net.fabricmc.fabric-api")
-                }
-            )
-        }
     }
 
     val minecraft211 = common("minecraft:21.1") {
         dependsOn(minecraft)
 
         mixins.from(file("src/minecraft/21.1/main/resources/$id.minecraft.1.21.1.mixins.json"))
-
-        dependencies {
-            implementation(
-                multiversionDependencies.fzzyConfig.resolve(MinecraftModLoader.fabric, MinecraftVersion.`21_1`, project).apply {
-                    exclude(group = "net.fabricmc.fabric-api")
-                }
-            )
-            compileOnly(
-                multiversionDependencies.dynamicTrees.resolve(MinecraftModLoader.fabric, MinecraftVersion.`21_1`, project).apply {
-                    isTransitive = false
-                }
-            )
-        }
     }
 
     val minecraft261 = common("minecraft:26.1") {
         dependsOn(minecraft)
 
         mixins.from(file("src/minecraft/26.1/main/resources/$id.minecraft.26.1.mixins.json"))
-
-        dependencies {
-            implementation(
-                multiversionDependencies.fzzyConfig.resolve(MinecraftModLoader.fabric, MinecraftVersion.`26_1`, project).apply {
-                    exclude(group = "net.fabricmc.fabric-api")
-                }
-            )
-        }
     }
 
     val fasterMixin = common("faster-mixin") {
         dependsOn(commonMain)
 
         mixins.from(file("src/faster-mixin/main/resources/$id.faster_mixin.mixins.json"))
-
-        dependencies {
-            implementation(multiversionDependencies.reflect.resolve(project))
-        }
     }
 
     val fasterModuleResolver = common("faster-module-resolver") {
         dependsOn(commonMain)
-
-        dependencies {
-            compileOnly(multiversionDependencies.preloadingTricks.resolve(project))
-        }
     }
     // endregion
 
@@ -243,11 +179,6 @@ cloche {
     val fabricCommon = common("fabric:common") {
         dependsOn(commonMain, minecraft, fasterMixin, fasterModuleResolver)
         // mixins.from(file("src/fabric/common/main/resources/$id.fabric.mixins.json"))
-
-        dependencies {
-            compileOnly(multiversionDependencies.betterLog4jConfig.resolve(MinecraftModLoader.fabric, MinecraftVersion.`20_1`, project))
-            compileOnly(multiversionDependencies.preloadingTricks.resolve(project))
-        }
     }
 
     val fabric201 = fabric("fabric:20.1") {
@@ -336,7 +267,11 @@ cloche {
         dependencies {
             implementation("org.spongepowered:mixin:0.8.7")
             compileOnly(
-                multiversionDependencies.mixinextras.resolve(MinecraftModLoader.common, MinecraftVersion.`20_1`, project)
+                multiversionDependencies.mixinextras.resolve(
+                    MinecraftModLoader.common,
+                    MinecraftVersion.`20_1`,
+                    project
+                )
             )
             implementation(
                 multiversionDependencies.mixinextras.resolve(this@forge, project)
@@ -345,7 +280,11 @@ cloche {
                 multiversionDependencies.klf.resolve(this@forge, project)
             )
             compileOnly(
-                multiversionDependencies.dynamicTrees.resolve(MinecraftModLoader.forge, MinecraftVersion.`20_1`, project).apply {
+                multiversionDependencies.dynamicTrees.resolve(
+                    MinecraftModLoader.forge,
+                    MinecraftVersion.`20_1`,
+                    project
+                ).apply {
                     isTransitive = false
                 }
             )
@@ -658,8 +597,6 @@ cloche {
     // endregion
 
     targets.all {
-        if (!isVersionTarget()) return@all
-
         dependencies {
             operator fun DependencyCollector.invoke(
                 spec: MultiversionDependencySpec,
@@ -668,21 +605,25 @@ cloche {
                 add(spec.resolve(this@all, project).apply(configure))
             }
 
-            when (this@all) {
-                is FabricTarget ->
-                    modRuntimeOnly(skipIncludeTransformation(project(":"))) { isTransitive = false }
+            if (!isVersionTarget()) {
+                implementation(multiversionDependencies.hash4j)
+                modImplementation(multiversionDependencies.fzzyConfig)
+            }
+            if (!isVersionTarget() && !name.contains("minecraft:")) implementation(multiversionDependencies.preloadingTricks)
+            if (this@all is FabricTarget && !isVersionTarget()) implementation(multiversionDependencies.betterLog4jConfig)
+            if (this@all is FabricTarget && isVersionTarget()) modRuntimeOnly(skipIncludeTransformation(project(":"))) {
+                isTransitive = false
+            }
+            if (this@all is ForgeLikeTarget && isVersionTarget()) {
+                modRuntimeOnly(project(":")) { isTransitive = false }
 
-                is ForgeLikeTarget -> {
-                    modRuntimeOnly(project(":")) { isTransitive = false }
+                when {
+                    this@all is NeoforgeTarget && minecraftVersionEnum() == MinecraftVersion.`26_1` ->
+                        runtimeOnly(multiversionDependencies.preloadingTricks) { isTransitive = false }
 
-                    when {
-                        this@all is NeoforgeTarget && minecraftVersionEnum() == MinecraftVersion.`26_1` ->
-                            runtimeOnly(multiversionDependencies.preloadingTricks) { isTransitive = false }
-
-                        else -> legacyClasspath(multiversionDependencies.preloadingTricks) { isTransitive = false }
-                    }
-                    legacyClasspath(multiversionDependencies.klf)
+                    else -> legacyClasspath(multiversionDependencies.preloadingTricks) { isTransitive = false }
                 }
+                legacyClasspath(multiversionDependencies.klf)
             }
         }
     }

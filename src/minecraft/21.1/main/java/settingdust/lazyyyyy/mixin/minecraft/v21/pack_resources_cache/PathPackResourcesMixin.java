@@ -19,6 +19,7 @@ import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCache;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHashProvider;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHolder;
 import settingdust.lazyyyyy.minecraft.util.pack_resources_cache.HashManager;
+import settingdust.lazyyyyy.util.CommonIdentifier;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -61,7 +62,7 @@ public class PathPackResourcesMixin implements PackCacheHolder, PackCacheHashPro
             final PackType packType,
             final ResourceLocation resourceLocation,
             final Operation<IoSupplier<InputStream>> original) {
-        return lazyyyyy$cache.getResource(packType, resourceLocation);
+        return lazyyyyy$cache.getResource(packType, (CommonIdentifier) (Object) resourceLocation);
     }
 
     @WrapMethod(method = "listResources")

@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.block.entity.BlockEntityType
-import settingdust.lazyyyyy.minecraft.LazyyyyyConfig
+import settingdust.lazyyyyy.minecraft.LazyEntityRenderersConfig
 import settingdust.lazyyyyy.util.LoaderAdapter
 
 enum class RendererLoadMode {
@@ -55,7 +55,7 @@ object RendererCompatPolicy {
         if (!shouldUseLazyForEntity()) return false
         val key = BuiltInRegistries.ENTITY_TYPE.getKey(type) ?: return false
         val keyStr = key.toString()
-        return excludedIds("excludedEntityTypes").none { it.toString() == keyStr }
+        return LazyEntityRenderersConfig.excludedEntityTypes.none { it.toString() == keyStr }
     }
 
     fun shouldUseLazyForBlockEntity() = blockEntityMode() == RendererLoadMode.LAZY_ON_DEMAND
@@ -66,19 +66,12 @@ object RendererCompatPolicy {
         val keyStr = key.toString()
         if (keyStr.contains("skull") || keyStr.contains("sign") || keyStr.contains("chest")) return false
         if (keyStr.substringBefore(':') in blockEntityConflictNamespaces) return false
-        return excludedIds("excludedBlockEntityTypes").none { it.toString() == keyStr }
+        return LazyEntityRenderersConfig.excludedBlockEntityTypes.none { it.toString() == keyStr }
     }
 
     fun shouldUseLazyForPlayer() = playerMode() == RendererLoadMode.LAZY_ON_DEMAND
 
     private fun hasAny(modIds: Set<String>): Boolean = modIds.any(::isModLoaded)
-
-    private fun excludedIds(fieldName: String): Iterable<*> = runCatching {
-        LazyyyyyConfig.instance.javaClass.getDeclaredField(fieldName).let { field ->
-            field.isAccessible = true
-            field.get(LazyyyyyConfig.instance) as? Iterable<*>
-        }
-    }.getOrNull() ?: emptyList<Any>()
 
     private fun isModLoaded(modId: String): Boolean = runCatching {
         LoaderAdapter.getInstance().isModLoaded(modId)

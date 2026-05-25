@@ -7,7 +7,7 @@ import net.minecraft.server.packs.PackResources
 import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.IoSupplier
 import org.apache.logging.log4j.LogManager
-import settingdust.lazyyyyy.minecraft.util.acceptResource
+import settingdust.lazyyyyy.minecraft.util.PackResourceOutputAdapter
 import settingdust.lazyyyyy.util.CommonIdentifier
 import java.io.Closeable
 import java.io.IOException
@@ -82,7 +82,7 @@ abstract class PackCacheCore(val pack: PackResources, roots: List<Path>) : Close
                     logger.warn("Invalid path $namespace:$path in pack, ignoring")
                     continue
                 }
-                output.acceptResource(location, IoSupplier.create(path))
+                PackResourceOutputAdapter.accept(output, location, IoSupplier.create(path))
             }
         }
     }

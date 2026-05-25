@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
 import org.apache.logging.log4j.LogManager
-import settingdust.lazyyyyy.minecraft.LazyyyyyConfig
+import settingdust.lazyyyyy.minecraft.LazyEntityRenderersConfig
 
 enum class LazyRendererPlatform {
     FABRIC,
@@ -36,7 +36,7 @@ object LazyEntityRenderers {
 
             // Ensure fzzy-config registers and loads the config before first renderer reload
             @Suppress("UNUSED_EXPRESSION")
-            LazyyyyyConfig.instance
+            LazyEntityRenderersConfig.excludedEntityTypes
 
             logger.info(
                 "Bootstrapping lazy entity renderers on {} (entity={}, block_entity={}, player={}, strict_compat={})",
