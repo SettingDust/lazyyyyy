@@ -1,7 +1,6 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
 import org.apache.logging.log4j.LogManager
-import settingdust.lazyyyyy.minecraft.LazyEntityRenderersConfig
 
 enum class LazyRendererPlatform {
     FABRIC,

@@ -1,9 +1,7 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.block.entity.BlockEntityType
-import settingdust.lazyyyyy.minecraft.LazyEntityRenderersConfig
 import settingdust.lazyyyyy.util.LoaderAdapter
 
 enum class RendererLoadMode {
@@ -53,7 +51,7 @@ object RendererCompatPolicy {
 
     fun shouldUseLazyForEntityType(type: EntityType<*>): Boolean {
         if (!shouldUseLazyForEntity()) return false
-        val key = BuiltInRegistries.ENTITY_TYPE.getKey(type) ?: return false
+        val key = /*BuiltInRegistries.ENTITY_TYPE.getKey(type) ?:*/ return false
         val keyStr = key.toString()
         return LazyEntityRenderersConfig.excludedEntityTypes.none { it.toString() == keyStr }
     }
@@ -62,7 +60,7 @@ object RendererCompatPolicy {
 
     fun shouldUseLazyForBlockEntityType(type: BlockEntityType<*>): Boolean {
         if (!shouldUseLazyForBlockEntity()) return false
-        val key = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type) ?: return false
+        val key = /*BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type) ?: */return false
         val keyStr = key.toString()
         if (keyStr.contains("skull") || keyStr.contains("sign") || keyStr.contains("chest")) return false
         if (keyStr.substringBefore(':') in blockEntityConflictNamespaces) return false

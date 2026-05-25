@@ -610,6 +610,7 @@ cloche {
                 modImplementation(multiversionDependencies.fzzyConfig)
             }
             if (!isVersionTarget() && !name.contains("minecraft:")) implementation(multiversionDependencies.preloadingTricks)
+            if (!isVersionTarget() && name.contains("minecraft:")) compileOnly(multiversionDependencies.preloadingTricks)
             if (this@all is FabricTarget && !isVersionTarget()) implementation(multiversionDependencies.betterLog4jConfig)
             if (this@all is FabricTarget && isVersionTarget()) modRuntimeOnly(skipIncludeTransformation(project(":"))) {
                 isTransitive = false

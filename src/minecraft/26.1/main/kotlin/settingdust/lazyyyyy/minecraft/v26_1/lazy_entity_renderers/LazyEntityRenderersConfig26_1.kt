@@ -1,14 +1,14 @@
-package settingdust.lazyyyyy.minecraft
+package settingdust.lazyyyyy.minecraft.v26_1.lazy_entity_renderers
 
 import me.fzzyhmstrs.fzzy_config.annotations.Comment
 import me.fzzyhmstrs.fzzy_config.annotations.NonSync
-import me.fzzyhmstrs.fzzy_config.api.ConfigApi
 import me.fzzyhmstrs.fzzy_config.api.FileType
 import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.validation.minecraft.ValidatedIdentifier
-import settingdust.lazyyyyy.Lazyyyyy
+import net.minecraft.resources.Identifier
+import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyEntityRenderersConfig
 
-class LazyEntityRenderersConfig20_1 : Config(Lazyyyyy.id("lazy_entity_renderers")), LazyEntityRenderersConfig {
+class LazyEntityRenderersConfig26_1 : Config(LazyEntityRenderersConfig.ID as Identifier), LazyEntityRenderersConfig {
 
     @NonSync
     @Comment("Entity type IDs to skip lazy loading (force eager creation). Format: namespace:path, e.g. minecraft:zombie")
@@ -19,8 +19,4 @@ class LazyEntityRenderersConfig20_1 : Config(Lazyyyyy.id("lazy_entity_renderers"
     override var excludedBlockEntityTypes: Iterable<*> = ValidatedIdentifier().toList()
 
     override fun fileType() = FileType.JSON5
-
-    companion object {
-        val instance = ConfigApi.registerAndLoadConfig(::LazyEntityRenderersConfig20_1)
-    }
 }

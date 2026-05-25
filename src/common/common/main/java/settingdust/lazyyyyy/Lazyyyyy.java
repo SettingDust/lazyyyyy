@@ -2,6 +2,7 @@ package settingdust.lazyyyyy;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jetbrains.annotations.NotNull;
 import settingdust.lazyyyyy.util.CommonIdentifier;
 
 public final class Lazyyyyy {
@@ -11,6 +12,7 @@ public final class Lazyyyyy {
     private Lazyyyyy() {
     }
 
+    @NotNull
     public static CommonIdentifier id(String path) {
         return CommonIdentifier.of(ID, path);
     }
