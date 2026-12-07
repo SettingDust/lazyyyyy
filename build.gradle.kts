@@ -1,119 +1,177 @@
 @file:Suppress("UnstableApiUsage")
 
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import com.github.jengelman.gradle.plugins.shadow.transformers.PreserveFirstFoundResourceTransformer
-import earth.terrarium.cloche.INCLUDE_TRANSFORMED_OUTPUT_ATTRIBUTE
-import earth.terrarium.cloche.REMAPPED_ATTRIBUTE
-import earth.terrarium.cloche.api.attributes.IncludeTransformationStateAttribute
+import cloche.standard.*
 import earth.terrarium.cloche.api.attributes.MinecraftModLoader
-import earth.terrarium.cloche.api.attributes.RemapNamespaceAttribute
-import earth.terrarium.cloche.api.attributes.TargetAttributes
+import earth.terrarium.cloche.api.attributes.IncludeTransformationStateAttribute
 import earth.terrarium.cloche.api.metadata.CommonMetadata
-import earth.terrarium.cloche.api.metadata.FabricMetadata
-import earth.terrarium.cloche.api.target.FabricTarget
-import earth.terrarium.cloche.api.target.ForgeLikeTarget
-import earth.terrarium.cloche.api.target.NeoforgeTarget
-import earth.terrarium.cloche.tasks.GenerateFabricModJson
-import earth.terrarium.cloche.util.fromJars
-import earth.terrarium.cloche.util.target
+import earth.terrarium.cloche.api.target.*
+import earth.terrarium.cloche.api.target.compilation.Compilation
 import net.msrandom.minecraftcodev.core.utils.lowerCamelCaseGradleName
-import org.gradle.jvm.tasks.Jar
-import org.gradle.kotlin.dsl.support.serviceOf
-import settingdust.cloche_template.buildsrc.*
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
-    id("clocheTemplate.base")
-    id("clocheTemplate.language.kotlin")
+    id("cloche.standard")
+    kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
-// region Project Properties
+// Build logic follows Gradle's embedded Kotlin; shipped code targets the loader runtimes.
+kotlin.coreLibrariesVersion = "2.5.0"
+kotlin.compilerOptions {
+    languageVersion.set(KotlinVersion.KOTLIN_2_5)
+    apiVersion.set(KotlinVersion.KOTLIN_2_5)
+}
 
-val id: String by rootProject.properties
-
+val modId = providers.gradleProperty("id").get()
+val rootOwner = project
 group = "settingdust.lazyyyyy"
-
-val MultiversionDependencies.preloadingTricks by maven(
-    group = "settingdust.preloading_tricks",
-    artifact = "PreloadingTricks",
-    version = "3.6.0",
-)
-
-val MultiversionDependencies.betterLog4jConfig by modrinth(
-    artifact = "better-log4j-config",
-    version = "1.2.0-fabric",
-)
-
-val MultiversionDependencies.fzzyConfig by maven(
-    group = "me.fzzyhmstrs",
-    artifact = "fzzy_config",
-    version = "0.7.6",
-) {
-    resolve(version = { loader, mcVersion ->
-        when (loader to mcVersion) {
-            MinecraftModLoader.fabric to MinecraftVersion.`20_1` -> "$version+1.20.1"
-            MinecraftModLoader.forge to MinecraftVersion.`20_1` -> "$version+1.20.1+forge"
-            MinecraftModLoader.fabric to MinecraftVersion.`21_1` -> "$version+1.21"
-            MinecraftModLoader.fabric to MinecraftVersion.`26_1` -> "$version+26.1"
-            MinecraftModLoader.neoforge to MinecraftVersion.`21_1` -> "$version+1.21+neoforge"
-            MinecraftModLoader.neoforge to MinecraftVersion.`26_1` -> "$version+26.1+neoforge"
-            else -> error("No Fzzy Config variant for $loader / $mcVersion")
-        }
-    })
-}
-
-val MultiversionDependencies.hash4j by maven(
-    group = "com.dynatrace.hash4j",
-    artifact = "hash4j",
-    version = "0.29.0",
-)
-
-val MultiversionDependencies.reflect by maven(
-    group = "net.lenni0451",
-    artifact = "Reflect",
-    version = "1.6.1-SNAPSHOT",
-)
-
-val MultiversionDependencies.dynamicTrees by modrinth(
-    artifact = "dynamictrees",
-    version = "1.7.0-BETA1",
-) {
-    resolve(version = { loader, mcVersion ->
-        when (loader to mcVersion) {
-            MinecraftModLoader.forge to MinecraftVersion.`20_1` -> "1.20.1-1.4.10"
-            MinecraftModLoader.neoforge to MinecraftVersion.`21_1` -> "1.7.0"
-            MinecraftModLoader.fabric to MinecraftVersion.`21_1` -> "1.7.0-BETA1"
-            else -> version
-        }
-    })
-}
-
-// endregion
+base { archivesName.set(providers.gradleProperty("archive_name")) }
 
 repositories {
-    maven("https://maven.fzzyhmstrs.me/") {
-        content {
-            includeGroup("me.fzzyhmstrs")
+    maven("https://maven.fzzyhmstrs.me/") { content { includeGroup("me.fzzyhmstrs") } }
+    maven("https://maven.lenni0451.net/snapshots/") { content { includeGroupAndSubgroups("net.lenni0451") } }
+}
+
+data class Row(
+    val loader: MinecraftModLoader, val mc: String, val platformVersion: String,
+    val preloadingPlatform: String, val fzzySuffix: String,
+    val fabricApi: String? = null, val klfSuffix: String? = null,
+)
+val rows = listOf(
+    Row(MinecraftModLoader.fabric, "1.20.1", "0.20.1", "fabric", "+1.20.1", "0.92.13+1.20.1"),
+    Row(MinecraftModLoader.fabric, "1.21.1", "0.20.1", "fabric", "+1.21", "0.116.19+1.21.1"),
+    Row(MinecraftModLoader.fabric, "26.1.2", "0.20.1", "fabric", "+26.1", "0.155.4+26.1.2"),
+    Row(MinecraftModLoader.forge, "1.20.1", "1.20.1-47.4.29", "forge-modlauncher", "+1.20.1+forge", klfSuffix = "2.0+forge"),
+    Row(MinecraftModLoader.neoforge, "1.21.1", "21.1.268", "neoforge-modlauncher", "+1.21+neoforge", klfSuffix = "3.0+neoforge"),
+    Row(MinecraftModLoader.neoforge, "26.1.2", "26.1.2.130", "neoforge-fancy-mod-loader", "+26.1+neoforge", klfSuffix = "3.1+neoforge"),
+).associateBy { it.loader to it.mc }
+
+val platforms = mapOf(
+    MinecraftModLoader.fabric to ("net.fabricmc" to "fabric-loader"),
+    MinecraftModLoader.forge to ("net.minecraftforge" to "forge"),
+    MinecraftModLoader.neoforge to ("net.neoforged" to "neoforge"),
+)
+val loaderPlatform = multiversionDependencies.create("platform") {
+    resolve(group = { loader, _ -> platforms[loader]?.first }, artifact = { loader, _ -> platforms[loader]?.second },
+        version = { loader, mc -> rows[loader to mc]?.platformVersion })
+}
+val fabricApiSpec = multiversionDependencies.create("fabricApi") {
+    group = "net.fabricmc.fabric-api"; artifact = "fabric-api"
+    resolve(version = { loader, mc -> rows[loader to mc]?.fabricApi })
+}
+val klf = multiversionDependencies.create("klf") {
+    group = "dev.nyon"; artifact = "KotlinLangForge"
+    resolve(version = { loader, mc -> rows[loader to mc]?.klfSuffix?.let { "2.20.1-k2.5.0-$it" } })
+}
+val fzzyConfig = multiversionDependencies.create("fzzyConfig") {
+    group = "me.fzzyhmstrs"; artifact = "fzzy_config"
+    resolve(version = { loader, mc -> rows[loader to mc]?.fzzySuffix?.let { "0.7.7$it" } })
+}
+val preloadingTricks = multiversionDependencies.create("preloadingTricks") {
+    group = "settingdust.preloading_tricks"; artifact = "PreloadingTricks"
+    resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.7.4" } })
+}
+
+fun MinecraftTarget.preloading() = preloadingTricks.resolve(this, project).apply {
+    val variant = rows.getValue(multiversionLoader() to minecraftVersion.get()).preloadingPlatform
+    val capability = "$group:$name-platform-$variant"
+    capabilities { requireCapability(capability) }
+    // Request this producer's exact Cloche ABI tag; older fork tags are not numeric triples.
+    attributes { attribute(Attribute.of("earth.terrarium.cloche.version", String::class.java), "0.18.14-dust.2") }
+    // The single Fabric publication targets the 1.20.1 ABI across all three Fabric rows.
+    if (variant == "fabric") {
+        // The producer's runtime POM also brings the entire 1.20.1 Fabric API into every row.
+        // Each target supplies its own API on the mod (remapped) classpath instead.
+        exclude(group = "net.fabricmc.fabric-api")
+        attributes {
+            attribute(Attribute.of("io.github.mcgradleconventions.version", String::class.java), "1.20.1")
+            attribute(Attribute.of("earth.terrarium.cloche.minecraftVersion", String::class.java), "1.20.1")
+            // This loader bootstrap contains no game symbols; consume the published raw ABI.
+            attribute(IncludeTransformationStateAttribute.ATTRIBUTE, IncludeTransformationStateAttribute.None)
+            attribute(Attribute.of("earth.terrarium.cloche.remapped", Boolean::class.javaObjectType), false)
+            attribute(Attribute.of("earth.terrarium.cloche.remap-scope", String::class.java), "raw")
         }
     }
+    exclude(group = "org.ow2.asm")
+}
 
-    maven("https://maven.lenni0451.net/snapshots/") {
-        content {
-            includeGroupAndSubgroups("net.lenni0451")
-        }
-    }
-    maven("https://thedarkcolour.github.io/KotlinForForge/")
+val mixin = "org.spongepowered:mixin:0.8.7"
+val mixinExtrasCommon = "io.github.llamalad7:mixinextras-common:0.5.5"
+val hash4j = multiversionDependencies.create("hash4j") {
+    group = "com.dynatrace.hash4j"; version = "0.31.0"
+}
+val coroutinesDebug = multiversionDependencies.create("coroutinesDebug") {
+    group = "org.jetbrains.kotlinx"; artifact = "kotlinx-coroutines-debug"; version = "1.11.0"
+}
+val betterLog4j = multiversionDependencies.create("betterLog4jConfig") {
+    group = "maven.modrinth"; artifact = "better-log4j-config"; version = "XdsEPYxN"
+}
 
-    maven("https://raw.githubusercontent.com/settingdust/maven/main/repository/") {
-        name = "SettingDust's Maven"
+fun Compilation.bytecode(level: Int) {
+    val sources = sourceSet
+    tasks.named<JavaCompile>(sources.compileJavaTaskName) { options.release.set(level) }
+    tasks.named<KotlinJvmCompile>(sources.getCompileTaskName("kotlin")) {
+        compilerOptions.jvmTarget.set(JvmTarget.fromTarget(level.toString()))
     }
 }
 
 cloche {
-    // region Common Targets
+    metadata {
+        modId.set(project.providers.gradleProperty("id"))
+        name.set(project.providers.gradleProperty("name"))
+        description.set(project.providers.gradleProperty("description"))
+        license.set("Apache License 2.0")
+        icon.set("assets/${project.providers.gradleProperty("id").get()}/icon.png")
+        sources.set(project.providers.gradleProperty("source"))
+        issues.set(project.providers.gradleProperty("source").map { "$it/issues" })
+        author(project.providers.gradleProperty("author").get())
+    }
+    common {}
+
+    fun MinecraftTarget.configureRow(mc: String) {
+        minecraftVersion.set(mc)
+        // Fabric previews require mapped refmaps (older games) or a missing mappings ZIP (26.1).
+        // NeoForge previews try to apply its mixin package-info as a mixin class.
+        // This only disables the build-time preview; packaged mixin configs remain enabled.
+        if (this is NeoforgeTarget || this is FabricTarget) mixinPreapplication.set(false)
+        val resolved = loaderPlatform.resolve(this, rootOwner).version!!
+        loaderVersion.set(if (this is ForgeTarget) resolved.removePrefix("$mc-") else resolved)
+        if (mc != "26.1.2") mappings {
+            official()
+            parchment(if (mc == "1.20.1") "2023.09.03" else "2024.11.17")
+        }
+        bytecode(when (mc) { "1.20.1" -> 17; "1.21.1" -> 21; else -> 25 })
+        // The nested Fabric JARs have the same mod id: only one range may match a game.
+        val (lower, upper) = when (mc) {
+            "1.20.1" -> "1.20.1" to "1.21"
+            "1.21.1" -> "1.21" to "26.1"
+            "26.1.2" -> "26.1" to "26.2"
+            else -> error("Unknown Minecraft version: $mc")
+        }
+        metadata.dependency {
+            modId.set("minecraft")
+            type.set(CommonMetadata.Dependency.Type.Required)
+            version { start.set(lower); end.set(upper); startInclusive.set(true); endExclusive.set(true) }
+        }
+        if (this is FabricTarget) {
+            includedClient()
+            fabricApi(project, fabricApiSpec.resolve(this, project).version!!)
+            languageSupport(project, kotlinRuntime = "net.fabricmc:fabric-language-kotlin:1.14.4+kotlin.2.5.0")
+        }
+    }
+
+    fun ForgeLikeTarget.klfMetadata() {
+        metadata {
+            modLoader.set("klf")
+            loaderVersion("1")
+            dependency { modId.set("preloading_tricks"); type.set(CommonMetadata.Dependency.Type.Recommended) }
+        }
+    }
 
     val commonMain = common("common:common") {
-        // mixins.from(file("src/common/common/main/resources/$id.mixins.json"))
-        // accessWideners.from(file("src/common/common/main/resources/$id.accessWidener"))
+        bytecode(17)
 
         dependencies {
             compileOnly("org.spongepowered:mixin:0.8.7")
@@ -121,517 +179,245 @@ cloche {
     }
 
     val common201 = common("common:20.1") {
+        bytecode(17)
         dependsOn(commonMain)
-        // mixins.from("src/common/20.1/main/resources/$id.20_1.mixins.json")
     }
     val common211 = common("common:21.1") {
+        bytecode(21)
         dependsOn(commonMain)
-        // mixins.from("src/common/21.1/main/resources/$id.21_1.mixins.json")
     }
     val common261 = common("common:26.1") {
+        bytecode(25)
         dependsOn(commonMain)
-        // mixins.from("src/common/26.1/main/resources/$id.26_1.mixins.json")
-    }
-
-    // endregion
-
-    // region Minecraft Targets
-    val minecraft = common("minecraft") {
-        mixins.from(file("src/minecraft/main/resources/$id.minecraft.mixins.json"))
-        accessWideners.from(file("src/minecraft/main/resources/$id.minecraft.accessWidener"))
-
-        dependencies {
-            implementation(target(commonMain))
-        }
-    }
-
-    val minecraft201 = common("minecraft:20.1") {
-        dependsOn(minecraft)
-
-        mixins.from(file("src/minecraft/20.1/main/resources/$id.minecraft.20.1.mixins.json"))
-    }
-
-    val minecraft211 = common("minecraft:21.1") {
-        dependsOn(minecraft)
-
-        mixins.from(file("src/minecraft/21.1/main/resources/$id.minecraft.1.21.1.mixins.json"))
-    }
-
-    val minecraft261 = common("minecraft:26.1") {
-        dependsOn(minecraft)
-
-        mixins.from(file("src/minecraft/26.1/main/resources/$id.minecraft.26.1.mixins.json"))
     }
 
     val fasterMixin = common("faster-mixin") {
+        bytecode(17)
         dependsOn(commonMain)
 
-        mixins.from(file("src/faster-mixin/main/resources/$id.faster_mixin.mixins.json"))
+        dependencies {
+            compileOnly("org.spongepowered:mixin:0.8.7")
+        }
     }
 
     val fasterModuleResolver = common("faster-module-resolver") {
+        bytecode(17)
         dependsOn(commonMain)
     }
-    // endregion
 
-    // region Main Targets - Fabric
+    val minecraft = common("minecraft") {
+        bytecode(17)
+
+        dependsOn(commonMain)
+        // The common parent already supplies this same pack descriptor.
+        sourceSet.resources.exclude("pack.mcmeta")
+    }
+
+    val minecraft201 = common("minecraft:20.1") {
+        bytecode(17)
+        dependsOn(minecraft)
+    }
+    val minecraft211 = common("minecraft:21.1") {
+        bytecode(21)
+        dependsOn(minecraft)
+        // The 1.21.1 FilePackResources mixin reads SharedZipFileAccess.file.
+        accessWideners.from(file("src/minecraft/main/resources/$modId.minecraft.accessWidener"))
+    }
+    val minecraft261 = common("minecraft:26.1") {
+        bytecode(25)
+        dependsOn(minecraft)
+    }
 
     val fabricCommon = common("fabric:common") {
+        bytecode(17)
         dependsOn(commonMain, minecraft, fasterMixin, fasterModuleResolver)
-        // mixins.from(file("src/fabric/common/main/resources/$id.fabric.mixins.json"))
     }
 
     val fabric201 = fabric("fabric:20.1") {
         dependsOn(common201, minecraft201, fabricCommon)
-        minecraftVersion = "1.20.1"
-
-        mixins.from(file("src/fabric/20.1/main/resources/$id.fabric.20.1.mixins.json"))
-
-        metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "1.20.1"
-                    end = "1.21"
-                }
-            }
-        }
+        configureRow("1.20.1")
     }
 
     val fabric211 = fabric("fabric:21.1") {
         dependsOn(common211, minecraft211, fabricCommon)
-        minecraftVersion = "1.21.1"
-
-        mixins.from(file("src/fabric/21.1/main/resources/$id.fabric.21.1.mixins.json"))
-
-        metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "1.21"
-                }
-            }
-        }
-
+        configureRow("1.21.1")
     }
 
     val fabric261 = fabric("fabric:26.1") {
         dependsOn(common261, minecraft261, fabricCommon)
-        minecraftVersion = "26.1.2"
-
-        metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "26.1"
-                }
-            }
-        }
+        configureRow("26.1.2")
     }
 
-    // endregion
-
-    // region Main Targets - Forge
-
     val forgeBootstrap = forge("forge:bootstrap") {
-        dependsOn(common201)
-        minecraftVersion = "1.20.1"
-        bootstrapDefaults(project)
+        dependsOn(common201, fasterMixin, fasterModuleResolver)
+        configureRow("1.20.1")
+        klfMetadata()
+        tasks.named(generateModsTomlTaskName) { enabled = false }
     }
     val forgeMinecraft = forge("forge:minecraft") {
         dependsOn(minecraft201)
-        minecraftVersion = "1.20.1"
-
-        metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "1.20.1"
-                    end = "1.21"
-                }
-            }
-        }
-
-        repositories {
-            maven("https://repo.spongepowered.org/maven") {
-                content {
-                    includeGroup("org.spongepowered")
-                }
-            }
-        }
-
-        dependencies {
-            implementation("org.spongepowered:mixin:0.8.7")
-            compileOnly(
-                multiversionDependencies.mixinextras.resolve(
-                    MinecraftModLoader.common,
-                    MinecraftVersion.`20_1`,
-                    project
-                )
-            )
-            implementation(
-                multiversionDependencies.mixinextras.resolve(this@forge, project)
-            )
-            modImplementation(
-                multiversionDependencies.klf.resolve(this@forge, project)
-            )
-            compileOnly(
-                multiversionDependencies.dynamicTrees.resolve(
-                    MinecraftModLoader.forge,
-                    MinecraftVersion.`20_1`,
-                    project
-                ).apply {
-                    isTransitive = false
-                }
-            )
-            implementation(target(forgeBootstrap))
-        }
-
-        tasks {
-            named<Jar>(lowerCamelCaseGradleName(featureName, "jar")) {
-                manifest {
-                    attributes(
-                        "ForgeVariant" to "LexForge"
-                    )
-                }
-            }
-        }
+        configureRow("1.20.1")
+        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "LexForge") }
     }
 
-    // endregion
-
-    // region Main Targets - NeoForge
-
     val neoforgeBootstrapCommon = common("neoforge:bootstrap:common") {
-        dependsOn(commonMain)
+        bytecode(21)
+        dependsOn(commonMain, fasterMixin, fasterModuleResolver)
     }
 
     val neoforgeBootstrap211 = neoforge("neoforge:bootstrap:21.1") {
         dependsOn(common211, neoforgeBootstrapCommon)
-        minecraftVersion = "1.21.1"
-        bootstrapDefaults(project)
+        configureRow("1.21.1")
+        klfMetadata()
+        tasks.named(generateModsTomlTaskName) { enabled = false }
     }
 
     val neoforgeBootstrap261 = neoforge("neoforge:bootstrap:26.1") {
         dependsOn(common261, neoforgeBootstrapCommon)
-        minecraftVersion = "26.1.2"
-        bootstrapDefaults(project)
+        configureRow("26.1.2")
+        klfMetadata()
+        tasks.named(generateModsTomlTaskName) { enabled = false }
     }
 
     val neoforgeMinecraftCommon = common("neoforge:minecraft:common") {
+        bytecode(21)
         dependsOn(minecraft)
 
-        mixins.from(file("src/neoforge/minecraft/common/main/resources/$id.neoforge.mixins.json"))
+        mixins.from(file("src/neoforge/minecraft/common/main/resources/$modId.neoforge.mixins.json"))
+        // The Cloche Mixin registration also installs this resource in the output.
+        sourceSet.resources.exclude("$modId.neoforge.mixins.json")
     }
 
     val neoforgeMinecraft211 = neoforge("neoforge:minecraft:21.1") {
         dependsOn(minecraft211, neoforgeMinecraftCommon)
-        minecraftVersion = "1.21.1"
-
-        metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "1.21"
-                }
-            }
-        }
-
-        dependencies {
-            modImplementation(
-                multiversionDependencies.klf.resolve(this@neoforge, project)
-            )
-            implementation(target(neoforgeBootstrap211))
-        }
-
-        tasks {
-            named<Jar>(lowerCamelCaseGradleName(featureName, "jar")) {
-                manifest {
-                    attributes(
-                        "ForgeVariant" to "NeoForge"
-                    )
-                }
-            }
-        }
+        configureRow("1.21.1")
+        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
     }
 
     val neoforgeMinecraft261 = neoforge("neoforge:minecraft:26.1") {
         dependsOn(minecraft261, neoforgeMinecraftCommon)
-        minecraftVersion = "26.1.2"
+        configureRow("26.1.2")
+        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
+    }
 
+    for (target in listOf(fabric201, fabric211, fabric261)) with(target) {
         metadata {
-            dependency {
-                modId = "minecraft"
-                type = CommonMetadata.Dependency.Type.Required
-                version {
-                    start = "26.1"
-                }
-            }
+            entrypoint("main") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::init") }
+            entrypoint("client") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::clientInit") }
         }
-
         dependencies {
-            modImplementation(
-                multiversionDependencies.klf.resolve(this@neoforge, project)
-            )
-            implementation(target(neoforgeBootstrap261))
+            compileOnly.add(mixin)
+            compileOnly.add(mixinExtrasCommon)
+            modCompileOnly(target, rootOwner, fzzyConfig)
+            implementation.add(target.preloading())
+            implementation.add(betterLog4j.resolve(rootOwner))
+            implementation.add(coroutinesDebug.resolve(rootOwner))
+            implementation.add(hash4j.resolve(rootOwner))
         }
-
-        tasks {
-            named<Jar>(lowerCamelCaseGradleName(featureName, "jar")) {
-                manifest {
-                    attributes(
-                        "ForgeVariant" to "NeoForge"
-                    )
-                }
-            }
+    }
+    forgeBootstrap.dependencies {
+        compileOnly.add(forgeBootstrap.preloading())
+        compileOnly.add(mixin)
+        compileOnly.add(mixinExtrasCommon)
+    }
+    forgeMinecraft.dependencies {
+        implementation.add(mixin)
+        implementation.add("io.github.llamalad7:mixinextras-forge:0.5.5")
+    }
+    for (target in listOf(neoforgeBootstrap211, neoforgeBootstrap261)) {
+        target.dependencies { implementation.add(target.preloading()) }
+    }
+    for ((target, bootstrap) in listOf(
+        forgeMinecraft to forgeBootstrap, neoforgeMinecraft211 to neoforgeBootstrap211, neoforgeMinecraft261 to neoforgeBootstrap261,
+    )) {
+        target.klfMetadata()
+        target.dependencies {
+            modCompileOnly(target, rootOwner, fzzyConfig)
+            modImplementation(target, rootOwner, klf)
+            implementation.add(coroutinesDebug.resolve(rootOwner))
+            implementation.add(hash4j.resolve(rootOwner))
+            compileOnly.add(mixinExtrasCommon)
+            compileOnly.add("net.lenni0451:Reflect:1.6.3")
+            // Codev remaps JARs; SourceSet.output may contain class directories that do not exist.
+            compileOnly.add(files(tasks.named<Jar>(bootstrap.sourceSet.jarTaskName).flatMap { it.archiveFile }))
         }
     }
 
-    // endregion
-
-    // region Containers
-
-    // region Fabric Container
-
-    val fabricContainer = project.container(loader = MinecraftModLoader.fabric) {
-        val metadataDirectory = project.layout.buildDirectory.dir("generated")
-            .map { it.dir("metadata").dir(featureName) }
-        val generateModJson =
-            tasks.register<GenerateFabricModJson>(lowerCamelCaseGradleName(featureName, "generateModJson")) {
-                modId = "${id}_container"
-                metadata = objects.newInstance(FabricMetadata::class.java, fabric201).apply {
-                    license.value(cloche.metadata.license)
-                    dependencies.value(cloche.metadata.dependencies)
-                }
-                loaderDependencyVersion = "0.18"
-                output.set(metadataDirectory.map { it.file("fabric.mod.json") })
-            }
-
-        dependencies {
-            includeTarget(fabric261)
-            includeTarget(fabric211)
-            includeTarget(fabric201)
-        }
-
-        jar {
-            dependsOn(generateModJson)
-            from(metadataDirectory)
-        }
-    }
-
-    // endregion
-
-    // region Forge Container
-
-    val forgeContainer = project.container(loader = MinecraftModLoader.forge) {
-        embed()
-        dependencies {
+    packaging(dev = true) {
+        val fabricBundle = fabricContainer("fabric") {
+            id = "${project.providers.gradleProperty("id").get()}_container"
+            minimumLoader = "0.18"
+            members(fabric261, fabric211, fabric201)
+        }.apply { developmentMinecraftVersions("1.20.1", "1.21.1", "26.1.2") }
+        val forgeBundle = container("forge", MinecraftModLoader.forge) {
             includeTarget(forgeMinecraft)
-            embed(target(forgeBootstrap))
+            embedTarget(forgeBootstrap)
+            contents { manifest.attributes("FMLModType" to "GAMELIBRARY") }
         }
-
-        jar {
-            manifest {
-                attributes(
-                    "FMLModType" to "GAMELIBRARY"
-                )
-            }
-        }
-    }
-
-    // endregion
-
-    // region NeoForge Container
-
-    val neoforgeContainer = project.container(loader = MinecraftModLoader.neoforge) {
-        embed()
-
-        val neoforgeMergedJar = tasks.register<ShadowJar>(lowerCamelCaseGradleName(featureName, "mergedJar")) {
-            group = "build"
-            archiveClassifier = "${loader.toString().lowercase()}-merged"
-            destinationDirectory = intermediateOutputsDirectory
-            configurations = emptyList()
-
-            for (target in listOf(neoforgeMinecraft211, neoforgeMinecraft261)) {
-                val output = tasks.named<Jar>(target.includeJarTaskName).flatMap { it.archiveFile }
-                from(project.zipTree(output))
-
-                manifest.fromJars(serviceOf(), output)
-            }
-
-            mergeServiceFiles()
-            append("META-INF/accesstransformer.cfg")
-            transform<PreserveFirstFoundResourceTransformer>()
-            filesMatching("**/*.class") { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-        }
-
-        val neoforgeMergedDevJar = tasks.register<ShadowJar>(lowerCamelCaseGradleName(featureName, "mergedDevJar")) {
-            group = "build"
-            archiveClassifier = "${loader.toString().lowercase()}-merged-dev"
-            destinationDirectory = intermediateOutputsDirectory
-            configurations = emptyList()
-
-            for (target in listOf(neoforgeMinecraft211, neoforgeMinecraft261)) {
-                val output = tasks.named<Jar>(target.jarTaskName).flatMap { it.archiveFile }
-                from(project.zipTree(output))
-
-                manifest.fromJars(serviceOf(), output)
-            }
-
-            mergeServiceFiles()
-            append("META-INF/accesstransformer.cfg")
-            transform<PreserveFirstFoundResourceTransformer>()
-            filesMatching("**/*.class") { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-        }
-
-        val mergedRuntimeElements =
-            configurations.register(lowerCamelCaseGradleName(featureName, "mergedRuntimeElements")) {
-                isCanBeResolved = false
-                isCanBeConsumed = true
-
-                attributes {
-                    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-                    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-                    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-                    attribute(TargetAttributes.MOD_LOADER, loader)
-                    attribute(INCLUDE_TRANSFORMED_OUTPUT_ATTRIBUTE, false)
-                    attribute(IncludeTransformationStateAttribute.ATTRIBUTE, IncludeTransformationStateAttribute.None)
-                    attribute(REMAPPED_ATTRIBUTE, false)
+        val neoMod = mergeForgeTargets("neoforgeMerged") {
+            members(neoforgeMinecraft211, neoforgeMinecraft261)
+            metadataSource = neoforgeMinecraft211
+            compatibility = MinecraftRange("1.21", "26.2", endExclusive = true)
+            minimumLoader = "1"
+            files { member ->
+                if (member === neoforgeMinecraft261) {
+                    excludeClassesFrom(commonMain.sourceSet, minecraft.sourceSet, neoforgeMinecraftCommon.sourceSet)
+                    // Kotlin attributes this shared inline body to the coroutine library source.
+                    exclude("settingdust/lazyyyyy/minecraft/pack_resources_cache/PackCacheCore\$special\$\$inlined\$CoroutineExceptionHandler\$1.class")
                 }
-
-                outgoing.artifact(neoforgeMergedJar)
             }
-
-        val mergedDevRuntimeElements =
-            configurations.register(lowerCamelCaseGradleName(featureName, "mergedDevRuntimeElements")) {
-                isCanBeResolved = false
-                isCanBeConsumed = true
-
-                attributes {
-                    attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-                    attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category.LIBRARY))
-                    attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements.JAR))
-                    attribute(TargetAttributes.MOD_LOADER, loader)
-                    attribute(INCLUDE_TRANSFORMED_OUTPUT_ATTRIBUTE, false)
-                    attribute(IncludeTransformationStateAttribute.ATTRIBUTE, IncludeTransformationStateAttribute.None)
-                    attribute(REMAPPED_ATTRIBUTE, true)
-                    attribute(RemapNamespaceAttribute.ATTRIBUTE, RemapNamespaceAttribute.INITIAL)
-                }
-
-                outgoing.artifact(neoforgeMergedDevJar)
-            }
-
-        dependencies {
-            include(project(":", mergedRuntimeElements.name))
-            includeDev(project(":", mergedDevRuntimeElements.name))
-            embed(target(neoforgeBootstrap211))
-            embed(target(neoforgeBootstrap261))
         }
-
-        jar {
-            manifest {
-                attributes(
-                    "FMLModType" to "GAMELIBRARY"
-                )
+        val neoBundle = container("neoforge", MinecraftModLoader.neoforge) {
+            developmentMinecraftVersions("1.21.1", "26.1.2")
+            includePart(neoMod, project.group.toString(), "${project.name}-neoforge-merged", project.version.toString())
+            embedTarget(neoforgeBootstrap211)
+            embedTarget(neoforgeBootstrap261) {
+                excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet, neoforgeBootstrapCommon.sourceSet)
+            }
+            contents { manifest.attributes("FMLModType" to "GAMELIBRARY") }
+        }
+        finalJar {
+            parts(fabricBundle, forgeBundle, neoBundle)
+            files { part ->
+                if (part === neoBundle) excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet)
             }
         }
     }
 
-    // endregion
-
-    // endregion
-
-    // region Version Targets
-
-    // region Fabric Version Targets
-
-    fabric("version:fabric:20.1") {
-        minecraftVersion = "1.20.1"
-
-        runs { client() }
-    }
-
-    fabric("version:fabric:21.1") {
-        minecraftVersion = "1.21.1"
-
-        runs { client() }
-    }
-
-    fabric("version:fabric:26.1") {
-        minecraftVersion = "26.1.2"
-
-        runs { client() }
-    }
-
-    // endregion
-
-    // region Forge Version Targets
-
-    forge("version:forge:20.1") {
-        minecraftVersion = "1.20.1"
-
-        configurations.named(lowerCamelCaseGradleName(featureName, "legacyClasspath")) {
-            exclude("org.jetbrains.kotlin")
+    for ((key, _) in rows) {
+        val (loader, mc) = key
+        val suffix = when (mc) { "1.20.1" -> "20.1"; "1.21.1" -> "21.1"; else -> "26.1" }
+        val name = "version:${loader.name}:$suffix"
+        val runTarget = when (loader) {
+            MinecraftModLoader.fabric -> fabric(name) {}
+            MinecraftModLoader.forge -> forge(name) {}
+            MinecraftModLoader.neoforge -> neoforge(name) {}
+            else -> error("Unsupported runtime: $key")
         }
-    }
-
-    // endregion
-
-    // region NeoForge Version Targets
-
-    neoforge("version:neoforge:21.1") {
-        minecraftVersion = "1.21.1"
-    }
-
-    neoforge("version:neoforge:26.1") {
-        minecraftVersion = "26.1.2"
-    }
-
-    // endregion
-
-    // endregion
-
-    targets.all {
-        dependencies {
-            operator fun DependencyCollector.invoke(
-                spec: MultiversionDependencySpec,
-                configure: ExternalModuleDependency.() -> Unit = {},
-            ) {
-                add(spec.resolve(this@all, project).apply(configure))
-            }
-
-            if (!isVersionTarget()) {
-                implementation(multiversionDependencies.hash4j)
-                modImplementation(multiversionDependencies.fzzyConfig)
-            }
-            if (!isVersionTarget() && !name.contains("minecraft:")) implementation(multiversionDependencies.preloadingTricks)
-            if (!isVersionTarget() && name.contains("minecraft:")) compileOnly(multiversionDependencies.preloadingTricks)
-            if (this@all is FabricTarget && !isVersionTarget()) implementation(multiversionDependencies.betterLog4jConfig)
-            if (this@all is FabricTarget && isVersionTarget()) modRuntimeOnly(skipIncludeTransformation(project(":"))) {
-                isTransitive = false
-            }
-            if (this@all is ForgeLikeTarget && isVersionTarget()) {
-                modRuntimeOnly(project(":")) { isTransitive = false }
-
-                when {
-                    this@all is NeoforgeTarget && minecraftVersionEnum() == MinecraftVersion.`26_1` ->
-                        runtimeOnly(multiversionDependencies.preloadingTricks) { isTransitive = false }
-
-                    else -> legacyClasspath(multiversionDependencies.preloadingTricks) { isTransitive = false }
-                }
-                legacyClasspath(multiversionDependencies.klf)
+        runTarget.configureRow(mc)
+        runTarget.runs { client {
+            jvmArguments("-Dmixin.debug.verbose=true", "-Dmixin.debug.export=true", "-Dclasstransform.dumpClasses=true")
+            if (runTarget is ForgeLikeTarget) env("MOD_CLASSES", "")
+        } }
+        runTarget.developmentTarget(project) { runtimePart(loader.name) }
+        if (runTarget is FabricTarget) {
+            runTarget.dependencies { modRuntimeOnly.add(runTarget.preloading()) }
+        }
+        if (runTarget is ForgeLikeTarget) {
+            val preload = runTarget.preloading().apply { isTransitive = false }
+            if (loader == MinecraftModLoader.neoforge && mc == "26.1.2") {
+                runTarget.dependencies { runtimeOnly.add(preload) }
+            } else runTarget.legacyClasspath.add(preload)
+            runTarget.legacyClasspath.add(klf.resolve(runTarget, project))
+            if (loader == MinecraftModLoader.forge) {
+                configurations.named(lowerCamelCaseGradleName(runTarget.featureName, "legacyClasspath")) { exclude(group = "org.jetbrains.kotlin") }
             }
         }
     }
 
-    project.configureFinalJar(
-        containers = listOf(fabricContainer, forgeContainer, neoforgeContainer),
-        allTargets = targets,
-    )
+    // Runtime-only rows load the packaged mod; they must not supply root common API stubs.
+    val rootCommon = commonTargets.getByName("common")
+    targets.filter { it.name.startsWith("version:") }.forEach { it.dependsOn.remove(rootCommon) }
+
+    standardPublishing { merged("maven") }
 }
-

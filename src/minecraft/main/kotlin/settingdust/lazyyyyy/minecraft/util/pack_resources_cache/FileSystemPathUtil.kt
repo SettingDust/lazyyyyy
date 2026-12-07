@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft.util.pack_resources_cache
 
-import net.lenni0451.reflect.stream.RStream
 import settingdust.lazyyyyy.util.ServiceLoaderUtil
+import java.lang.reflect.Method
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -34,14 +34,13 @@ class RegularFilePathAdapter : FileSystemPathAdapter {
 
 class ZipFileSystemPathAdapter : FileSystemPathAdapter {
     private val ZipFileSystemClass by lazy { Class.forName("jdk.nio.zipfs.ZipFileSystem") }
-    private val ZipFileSystemStream by lazy { RStream.of(ZipFileSystemClass) }
     private val getZipFileMethod by lazy {
-        ZipFileSystemStream.methods().by("getZipFile")
+        ZipFileSystemClass.getDeclaredMethod("getZipFile").apply { isAccessible = true }
     }
 
     override fun getFileSystemPath(path: Path): Path? {
         if (ZipFileSystemClass.isInstance(path.fileSystem)) {
-            return getZipFileMethod.invokeInstance(path.fileSystem)
+            return getZipFileMethod.invoke(path.fileSystem) as? Path
         }
         return null
     }

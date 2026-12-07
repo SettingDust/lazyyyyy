@@ -4,9 +4,9 @@ import dev.nyon.klf.MOD_BUS
 import settingdust.lazyyyyy.util.Entrypoint
 import settingdust.lazyyyyy.util.MinecraftVersion
 
-class LazyyyyyNeoForgeEntrypoint : Entrypoint {
+class LazyyyyyNeoForgeEntrypoint211 : Entrypoint {
     init {
-        MinecraftVersion.V261.requireCurrent()
+        MinecraftVersion.V1211.requireCurrent()
         @Suppress("RedundantRequireNotNullCall")
         requireNotNull(MOD_BUS)
     }

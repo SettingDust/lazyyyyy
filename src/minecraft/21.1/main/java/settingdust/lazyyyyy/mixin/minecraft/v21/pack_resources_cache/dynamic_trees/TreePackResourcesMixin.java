@@ -1,12 +1,12 @@
 package settingdust.lazyyyyy.mixin.minecraft.v21.pack_resources_cache.dynamic_trees;
 
-import com.dtteam.dynamictrees.treepack.TreePackResources;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCache;
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.TreePackCacheLayout;
@@ -16,7 +16,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 
-@Mixin(TreePackResources.class)
+@Pseudo
+@Mixin(targets = "com.dtteam.dynamictrees.treepack.TreePackResources")
 public class TreePackResourcesMixin extends PathPackResourcesMixin {
     @Override
     protected void lazyyyyy$init(String string, Path path, boolean bl, final CallbackInfo ci) {
