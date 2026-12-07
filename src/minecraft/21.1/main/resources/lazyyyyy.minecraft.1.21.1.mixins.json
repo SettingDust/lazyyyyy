@@ -8,10 +8,7 @@
     "minVersion": "0.5.3"
   },
   "mixins": [
-    "pack_resources_cache.FilePackResourcesMixin",
-    "pack_resources_cache.PathPackResourcesMixin",
-    "pack_resources_cache.VanillaPackResourcesMixin",
-    "pack_resources_cache.dynamic_trees.TreePackResourcesMixin"
+    "pack_resources_cache.FilePackResourcesMixin"
   ],
   "client": [
     "lazy_entity_renderers.BlockEntityRenderDispatcherMixin",

@@ -362,8 +362,6 @@ cloche {
             files { member ->
                 if (member === neoforgeMinecraft261) {
                     excludeClassesFrom(commonMain.sourceSet, minecraft.sourceSet, neoforgeMinecraftCommon.sourceSet)
-                    // Kotlin attributes this shared inline body to the coroutine library source.
-                    exclude("settingdust/lazyyyyy/minecraft/pack_resources_cache/PackCacheCore\$special\$\$inlined\$CoroutineExceptionHandler\$1.class")
                 }
             }
         }

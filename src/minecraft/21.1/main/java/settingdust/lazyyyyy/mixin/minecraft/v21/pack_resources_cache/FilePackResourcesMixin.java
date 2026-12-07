@@ -2,123 +2,90 @@ package settingdust.lazyyyyy.mixin.minecraft.v21.pack_resources_cache;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
 import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCache;
-import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHashProvider;
-import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheHolder;
-import settingdust.lazyyyyy.minecraft.util.pack_resources_cache.HashManager;
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackView;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@Mixin(FilePackResources.class)
-public abstract class FilePackResourcesMixin implements PackCacheHolder, PackCacheHashProvider {
-    @Shadow
-    @Final
-    private FilePackResources.SharedZipFileAccess zipFileAccess;
-    @Shadow
-    @Final
-    private String prefix;
+import static settingdust.lazyyyyy.minecraft.pack_resources_cache.ZipPackViewKt.openZipPackView;
 
+@Mixin(FilePackResources.class)
+public abstract class FilePackResourcesMixin {
     @Unique
-    private PackCache lazyyyyy$cache;
-    @Unique
-    private FileSystem lazyyyyy$fs;
-    @Unique
-    private File lazyyyyy$file;
+    private PackView lazyyyyy$view;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void lazyyyyy$init(
-            final PackLocationInfo location,
-            final FilePackResources.SharedZipFileAccess zipFileAccess,
-            final String prefix,
-            final CallbackInfo ci
-    ) throws IOException {
-        lazyyyyy$file = this.zipFileAccess.file;
-        lazyyyyy$fs = FileSystems.newFileSystem(lazyyyyy$file.toPath());
-        Path root = prefix.isEmpty() ? lazyyyyy$fs.getPath("") : lazyyyyy$fs.getPath(prefix);
-        List<Path> roots = Files.exists(root) ? List.of(root) : List.of();
-        lazyyyyy$cache = new PackCache((PackResources) this, roots);
+    private void lazyyyyy$initView(PackLocationInfo location, FilePackResources.SharedZipFileAccess zip,
+                                   String prefix, CallbackInfo ci) {
+        try {
+            lazyyyyy$view = openZipPackView(zip, zip.file.toPath(), prefix);
+        } catch (IllegalArgumentException ignored) {
+            // Let the original pack handle nonstandard prefixes.
+        }
     }
 
-    @Inject(method = "close", remap = false, at = @At("TAIL"))
-    private void lazyyyyy$close(final CallbackInfo ci) {
-        lazyyyyy$cache.close();
-        if (lazyyyyy$fs != null) {
-            try {
-                lazyyyyy$fs.close();
-            } catch (IOException ignored) {
-            }
-        }
+    @Inject(method = "close", remap = false, at = @At("HEAD"))
+    private void lazyyyyy$closeView(CallbackInfo ci) {
+        if (lazyyyyy$view != null) lazyyyyy$view.close();
     }
 
     @WrapMethod(method = "getNamespaces")
-    private Set<String> lazyyyyy$getNamespaces(
-            final PackType packType,
-            final Operation<Set<String>> original
-    ) {
-        return lazyyyyy$cache.getNamespaces(packType);
+    private Set<String> lazyyyyy$namespaces(PackType type, Operation<Set<String>> original) {
+        if (lazyyyyy$view == null) return original.call(type);
+        try {
+            var names = new HashSet<>(lazyyyyy$view.children(type.getDirectory()));
+            names.removeIf(name -> !ResourceLocation.isValidNamespace(name));
+            return names;
+        } catch (IOException ignored) {
+            return original.call(type);
+        }
     }
 
     @WrapMethod(method = "getResource(Ljava/lang/String;)Lnet/minecraft/server/packs/resources/IoSupplier;")
-    @Nullable
-    private IoSupplier<InputStream> lazyyyyy$getResource(
-            final String string,
-            final Operation<IoSupplier<InputStream>> original
-    ) {
-        return lazyyyyy$cache.getResource(string);
+    private IoSupplier<InputStream> lazyyyyy$resource(String path, Operation<IoSupplier<InputStream>> original) {
+        PackView view = lazyyyyy$view;
+        if (view == null) return original.call(path);
+        try {
+            return view.contains(path) ? () -> view.read(path) : null;
+        } catch (IOException | IllegalArgumentException ignored) {
+            return original.call(path);
+        }
     }
 
     @WrapMethod(method = "listResources")
-    private void lazyyyyy$listResources(
-            final PackType packType,
-            final String namespace,
-            final String prefix,
-            final PackResources.ResourceOutput resourceOutput,
-            final Operation<Void> original
-    ) {
-        lazyyyyy$cache.listResources(packType, namespace, prefix, resourceOutput);
-    }
-
-    @Override
-    public @NotNull PackCache getLazyyyyy$cache() {
-        return lazyyyyy$cache;
-    }
-
-    @Override
-    public byte[] lazyyyyy$getHash() {
-        if (lazyyyyy$file == null) {
-            return null;
+    private void lazyyyyy$list(PackType type, String namespace, String prefix,
+                               PackResources.ResourceOutput output, Operation<Void> original) {
+        PackView view = lazyyyyy$view;
+        if (view == null) {
+            original.call(type, namespace, prefix, output);
+            return;
         }
-        byte[] fileHash = HashManager.INSTANCE.getFileHash(lazyyyyy$file.toPath());
-        if (prefix.isEmpty()) {
-            return fileHash;
+        String root = type.getDirectory() + "/" + namespace;
+        List<String> files;
+        try {
+            files = view.files(prefix.isEmpty() ? root : root + "/" + prefix);
+        } catch (IOException | IllegalArgumentException ignored) {
+            original.call(type, namespace, prefix, output);
+            return;
         }
-        byte[] prefixBytes = prefix.getBytes(StandardCharsets.UTF_8);
-        byte[] combined = Arrays.copyOf(fileHash, fileHash.length + prefixBytes.length);
-        System.arraycopy(prefixBytes, 0, combined, fileHash.length, prefixBytes.length);
-        return combined;
+        for (String file : files) {
+            String path = prefix.isEmpty() ? file : prefix + "/" + file;
+            ResourceLocation id = ResourceLocation.tryBuild(namespace, path);
+            if (id != null) output.accept(id, () -> view.read(root + "/" + path));
+        }
     }
 }
