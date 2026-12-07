@@ -6,6 +6,7 @@ import earth.terrarium.cloche.api.attributes.IncludeTransformationStateAttribute
 import earth.terrarium.cloche.api.metadata.CommonMetadata
 import earth.terrarium.cloche.api.target.*
 import earth.terrarium.cloche.api.target.compilation.Compilation
+import earth.terrarium.cloche.util.target
 import net.msrandom.minecraftcodev.core.utils.lowerCamelCaseGradleName
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
@@ -338,8 +339,7 @@ cloche {
             implementation.add(hash4j.resolve(rootOwner))
             compileOnly.add(mixinExtrasCommon)
             compileOnly.add("net.lenni0451:Reflect:1.6.3")
-            // Codev remaps JARs; SourceSet.output may contain class directories that do not exist.
-            compileOnly.add(files(tasks.named<Jar>(bootstrap.sourceSet.jarTaskName).flatMap { it.archiveFile }))
+            compileOnly.add(target(bootstrap))
         }
     }
 
