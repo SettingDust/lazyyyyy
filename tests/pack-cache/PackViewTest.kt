@@ -1,5 +1,7 @@
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackView
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.openZipPackView
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.openDirectoryPackView
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.CacheSharing
 import java.io.IOException
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -19,19 +21,24 @@ fun main() {
                 "base/${textures}_extra/debug.png" to "debug",
                 "overlay/$sky" to "overlay",
                 "base/assets/empty/" to "",
+                "base/assets/ordinary" to "file",
             )) {
                 zip.putNextEntry(ZipEntry(name))
                 zip.write(content.encodeToByteArray())
                 zip.closeEntry()
             }
         }
-        val identity = Any()
-        openZipPackView(identity, archive, "base/$textures").use { nested ->
-            openZipPackView(identity, archive, "overlay").use { overlay ->
-                val base = openZipPackView(identity, archive, "base")
+        openZipPackView(archive, "base/$textures").use { nested ->
+            openZipPackView(archive, "overlay").use { overlay ->
+                val base = openZipPackView(archive, "base")
                 base.use {
                     check(it.files(textures).toSet() == setOf("sky.png", "block/stone.png"))
-                    check(it.children("assets") == setOf("empty", "example"))
+                    check(it.children("assets") == setOf("empty", "example", "ordinary"))
+                    check(it.childDirectories("assets") == setOf("empty", "example"))
+                    check(it.isFile(sky))
+                    check(!it.isFile("$textures/block"))
+                    check(!it.isFile("assets/empty"))
+                    check(!it.isFile("assets/missing"))
                     check(it.files("assets/empty").isEmpty())
                     check("$textures/block/stone.png" !in overlay)
                     check(nested.text("sky.png") == it.text(sky))
@@ -42,11 +49,34 @@ fun main() {
                 check(sky in overlay && overlay.text(sky) == "overlay")
             }
         }
-        openZipPackView(Any(), archive.resolveSibling("missing-${archive.fileName}"), "").use {
+        openZipPackView(archive.resolveSibling("missing-${archive.fileName}"), "").use {
             check(runCatching { it.children("") }.exceptionOrNull() is IOException)
         }
     } finally {
         Files.delete(archive)
+    }
+    val folder = Files.createTempDirectory("pack-view")
+    try {
+        val base = Files.createDirectories(folder.resolve("base/assets/example"))
+        Files.writeString(base.resolve("sky.png"), "folder")
+        openDirectoryPackView(folder, "base").use { view ->
+            check(view.children("assets") == setOf("example"))
+            check(view.files("assets") == listOf("example/sky.png"))
+            check("assets/example/sky.png" in view)
+            check(view.text("assets/example/sky.png") == "folder")
+            Files.writeString(base.resolve("new.png"), "new")
+            openDirectoryPackView(folder.resolve("."), "base").use { shared ->
+                check("assets/example/new.png" !in shared)
+            }
+            openDirectoryPackView(folder, "base", CacheSharing.Private).use { privateView ->
+                check("assets/example/new.png" in privateView)
+            }
+        }
+        openDirectoryPackView(folder, "base").use { reopened ->
+            check("assets/example/new.png" in reopened)
+        }
+    } finally {
+        folder.toFile().deleteRecursively()
     }
     println("PackViewTest passed")
 }

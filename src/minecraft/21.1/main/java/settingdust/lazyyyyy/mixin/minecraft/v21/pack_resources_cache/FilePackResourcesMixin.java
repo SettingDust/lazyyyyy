@@ -21,7 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import static settingdust.lazyyyyy.minecraft.pack_resources_cache.ZipPackViewKt.openZipPackView;
+import static settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheKt.openZipPackView;
 
 @Mixin(FilePackResources.class)
 public abstract class FilePackResourcesMixin {
@@ -32,7 +32,7 @@ public abstract class FilePackResourcesMixin {
     private void lazyyyyy$initView(PackLocationInfo location, FilePackResources.SharedZipFileAccess zip,
                                    String prefix, CallbackInfo ci) {
         try {
-            lazyyyyy$view = openZipPackView(zip, zip.file.toPath(), prefix);
+            lazyyyyy$view = openZipPackView(zip.file.toPath(), prefix);
         } catch (IllegalArgumentException ignored) {
             // Let the original pack handle nonstandard prefixes.
         }
@@ -47,7 +47,7 @@ public abstract class FilePackResourcesMixin {
     private Set<String> lazyyyyy$namespaces(PackType type, Operation<Set<String>> original) {
         if (lazyyyyy$view == null) return original.call(type);
         try {
-            var names = new HashSet<>(lazyyyyy$view.children(type.getDirectory()));
+            var names = new HashSet<>(lazyyyyy$view.childDirectories(type.getDirectory()));
             names.removeIf(name -> !ResourceLocation.isValidNamespace(name));
             return names;
         } catch (IOException ignored) {
@@ -60,7 +60,7 @@ public abstract class FilePackResourcesMixin {
         PackView view = lazyyyyy$view;
         if (view == null) return original.call(path);
         try {
-            return view.contains(path) ? () -> view.read(path) : null;
+            return view.isFile(path) ? () -> view.read(path) : null;
         } catch (IOException | IllegalArgumentException ignored) {
             return original.call(path);
         }
