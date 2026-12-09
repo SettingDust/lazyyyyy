@@ -8,9 +8,6 @@
     "mixins": [
         "every_compat.faster_config.ModEntriesConfigsMixin",
         "lazy_entity_renderers.entity_model_features.EMFManagerMixin",
-        "pack_resources_cache.FilePackResourcesMixin",
-        "pack_resources_cache.PathPackResourcesMixin",
-        "pack_resources_cache.VanillaPackResourcesMixin",
         "simply_swords.faster_config.ConfigMixin",
         "toomanyplayers.async_networking.TooManyPlayersMixin"
     ],

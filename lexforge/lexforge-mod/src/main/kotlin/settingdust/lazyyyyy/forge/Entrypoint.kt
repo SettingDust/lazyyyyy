@@ -9,7 +9,6 @@ import settingdust.lazyyyyy.forge.minecraft.LazyEntityRenderersForge
 @Mod(Lazyyyyy.ID)
 object LazyyyyyForge {
     init {
-        Lazyyyyy.init()
         DistExecutor.safeRunWhenOn(Dist.CLIENT) {
             DistExecutor.SafeRunnable {
                 LazyEntityRenderersForge

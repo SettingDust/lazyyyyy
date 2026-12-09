@@ -220,10 +220,6 @@ cloche {
     val minecraft211 = common("minecraft:21.1") {
         bytecode(21)
         dependsOn(minecraft)
-        // The 1.21.1 FilePackResources mixin reads SharedZipFileAccess.file.
-        accessWideners.from(file("src/minecraft/main/resources/$modId.minecraft.accessWidener"))
-        mixins.from(file("src/minecraft/21.1/main/resources/$modId.pack-cache.1.21.1.mixins.json"))
-        sourceSet.resources.exclude("$modId.pack-cache.1.21.1.mixins.json")
     }
     val minecraft261 = common("minecraft:26.1") {
         bytecode(25)

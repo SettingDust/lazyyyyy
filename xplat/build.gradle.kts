@@ -33,7 +33,6 @@ dependencies {
 
     implementation(catalog.reflect)
 
-    implementation(catalog.hash4j)
 
     implementation(catalog.caffeine)
     implementation(catalog.caffeine.coroutines)

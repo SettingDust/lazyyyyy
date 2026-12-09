@@ -15,14 +15,6 @@
     "license": "MIT",
     "icon": "assets/${id}/icon.png",
     "environment": "*",
-    "entrypoints": {
-        "main": [
-            {
-                "adapter": "kotlin",
-                "value": "settingdust.lazyyyyy.Lazyyyyy::init"
-            }
-        ]
-    },
     "depends": {
         "fabricloader": "${fabric_loader}",
         "minecraft": "${minecraft}",

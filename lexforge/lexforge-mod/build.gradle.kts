@@ -66,7 +66,6 @@ dependencies {
 
     include(catalog.reflect)
 
-    include(catalog.hash4j)
 
     include(catalog.caffeine)
     include(catalog.caffeine.coroutines)

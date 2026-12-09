@@ -16,8 +16,6 @@ import kotlin.io.path.Path
  * Implements FeatureConfig interface with properties-based persistence.
  */
 object LazyyyyyMixinConfig : FeatureConfig {
-    const val FEATURE_PACK_RESOURCES_CACHE = "pack_resources_cache"
-    const val FEATURE_PACK_RESOURCES_CACHE_PERSISTENCE = "pack_resources_cache.persistence"
     const val FEATURE_LAZY_ENTITY_RENDERERS = "lazy_entity_renderers"
     const val FEATURE_LAZY_ENTITY_RENDERERS_ENTITIES = "lazy_entity_renderers.entities"
     const val FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES = "lazy_entity_renderers.block_entities"
@@ -41,16 +39,6 @@ object LazyyyyyMixinConfig : FeatureConfig {
     )
 
     init {
-        registerFeature(
-            FEATURE_PACK_RESOURCES_CACHE,
-            true,
-            "Enable pack resources cache."
-        )
-        registerFeature(
-            FEATURE_PACK_RESOURCES_CACHE_PERSISTENCE,
-            true,
-            "Enable pack resources cache persistence."
-        )
         registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS,
             true,
