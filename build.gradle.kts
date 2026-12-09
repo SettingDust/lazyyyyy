@@ -208,7 +208,6 @@ cloche {
 
     val minecraft = common("minecraft") {
         bytecode(17)
-
         dependsOn(commonMain)
         // The common parent already supplies this same pack descriptor.
         sourceSet.resources.exclude("pack.mcmeta")
@@ -223,6 +222,8 @@ cloche {
         dependsOn(minecraft)
         // The 1.21.1 FilePackResources mixin reads SharedZipFileAccess.file.
         accessWideners.from(file("src/minecraft/main/resources/$modId.minecraft.accessWidener"))
+        mixins.from(file("src/minecraft/21.1/main/resources/$modId.pack-cache.1.21.1.mixins.json"))
+        sourceSet.resources.exclude("$modId.pack-cache.1.21.1.mixins.json")
     }
     val minecraft261 = common("minecraft:26.1") {
         bytecode(25)

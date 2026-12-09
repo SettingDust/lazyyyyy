@@ -7,8 +7,9 @@ import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
 
+// Cache keys use slash-separated paths relative to the pack root; the empty key denotes the root.
 internal fun requireRelative(path: String) {
-    require(path.none { it == 92.toChar() || it == ':' }) { "Invalid pack path: $path" }
+    require(path.none { it == '\\' || it == ':' }) { "Invalid pack path: $path" }
     require(path.isEmpty() || path.split('/').none { it.isEmpty() || it == "." || it == ".." }) {
         "Invalid pack path: $path"
     }

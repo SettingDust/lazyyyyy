@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "package": "settingdust.lazyyyyy.mixin.minecraft.v21",
+  "plugin": "settingdust.lazyyyyy.minecraft.v21_1.Minecraft211MixinPlugin",
+  "mixins": [
+    "pack_resources_cache.FilePackResourcesMixin",
+    "pack_resources_cache.PathPackResourcesMixin",
+    "pack_resources_cache.VanillaPackResourcesMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

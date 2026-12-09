@@ -149,14 +149,14 @@ object LazyyyyyMixinConfig : FeatureConfig {
     fun shouldApplyFeature(featureName: String): Boolean {
         if (config.isEmpty()) load()
 
-        // Find matching config entry by prefix
-        val matchedEntry = config.entries.firstOrNull { (key, _) ->
-            featureName.startsWith(key)
+        // Check the most specific feature first, then each enclosing package.
+        var configKey = featureName
+        while (configKey !in config) {
+            val separator = configKey.lastIndexOf('.')
+            if (separator < 0) return true
+            configKey = configKey.substring(0, separator)
         }
-
-        if (matchedEntry == null) return true
-
-        val (configKey, enabled) = matchedEntry
+        val enabled = config.getValue(configKey)
         if (!enabled) {
             // Check if there's a disable condition with reason
             val condition = conditions[configKey]

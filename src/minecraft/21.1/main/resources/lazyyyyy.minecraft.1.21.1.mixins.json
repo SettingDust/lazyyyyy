@@ -7,9 +7,6 @@
   "mixinextras": {
     "minVersion": "0.5.3"
   },
-  "mixins": [
-    "pack_resources_cache.FilePackResourcesMixin"
-  ],
   "client": [
     "lazy_entity_renderers.BlockEntityRenderDispatcherMixin",
     "lazy_entity_renderers.BlockEntityRenderersMixin",

@@ -2,6 +2,10 @@ import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackView
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.openZipPackView
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.openDirectoryPackView
 import settingdust.lazyyyyy.minecraft.pack_resources_cache.CacheSharing
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.DirectorySnapshots
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.EntryKind
+import settingdust.lazyyyyy.minecraft.pack_resources_cache.indexChildren
+import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -75,6 +79,24 @@ fun main() {
         openDirectoryPackView(folder, "base").use { reopened ->
             check("assets/example/new.png" in reopened)
         }
+        val vanished = Files.createFile(base.resolve("vanished"))
+        val listed = listOf(base.resolve("sky.png"), vanished)
+        Files.delete(vanished)
+        check(runCatching { runBlocking { indexChildren(listed) } }.exceptionOrNull() is java.nio.file.NoSuchFileException)
+
+        val storage = folder.resolve("snapshots")
+        val content = base.resolve("sky.png")
+        val store = checkNotNull(DirectorySnapshots.forArchive(content, storage))
+        store.save("assets/empty", emptyMap())
+        check(store.load("assets/empty") == emptyMap<String, EntryKind>())
+        check(store.load("assets/missing") == null)
+        val record = Files.walk(storage).use { it.filter(Files::isRegularFile).findFirst().orElseThrow() }
+        Files.write(record, Files.readAllBytes(record).copyOf(12))
+        check(store.load("assets/empty") == null)
+        store.save("assets/empty", mapOf("sky.png" to EntryKind.FILE))
+        check(store.load("assets/empty") == mapOf("sky.png" to EntryKind.FILE))
+        Files.writeString(content, "updated")
+        check(DirectorySnapshots.forArchive(content, storage)?.load("assets/empty") == null)
     } finally {
         folder.toFile().deleteRecursively()
     }

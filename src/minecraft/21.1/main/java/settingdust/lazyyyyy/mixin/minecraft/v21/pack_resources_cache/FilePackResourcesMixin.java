@@ -1,11 +1,12 @@
 package settingdust.lazyyyyy.mixin.minecraft.v21.pack_resources_cache;
 
+import com.google.common.collect.Sets;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.FilePackResources;
 import net.minecraft.server.packs.PackLocationInfo;
-import net.minecraft.server.packs.PackResources;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.IoSupplier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -17,8 +18,6 @@ import settingdust.lazyyyyy.minecraft.pack_resources_cache.PackView;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 
 import static settingdust.lazyyyyy.minecraft.pack_resources_cache.PackCacheKt.openZipPackView;
@@ -29,13 +28,12 @@ public abstract class FilePackResourcesMixin {
     private PackView lazyyyyy$view;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void lazyyyyy$initView(PackLocationInfo location, FilePackResources.SharedZipFileAccess zip,
-                                   String prefix, CallbackInfo ci) {
-        try {
-            lazyyyyy$view = openZipPackView(zip.file.toPath(), prefix);
-        } catch (IllegalArgumentException ignored) {
-            // Let the original pack handle nonstandard prefixes.
-        }
+    private void lazyyyyy$initView(
+            PackLocationInfo location,
+            FilePackResources.SharedZipFileAccess zip,
+            String prefix,
+            CallbackInfo ci) {
+        lazyyyyy$view = openZipPackView(zip.file.toPath(), prefix);
     }
 
     @Inject(method = "close", remap = false, at = @At("HEAD"))
@@ -44,15 +42,9 @@ public abstract class FilePackResourcesMixin {
     }
 
     @WrapMethod(method = "getNamespaces")
-    private Set<String> lazyyyyy$namespaces(PackType type, Operation<Set<String>> original) {
+    private Set<String> lazyyyyy$namespaces(PackType type, Operation<Set<String>> original) throws IOException {
         if (lazyyyyy$view == null) return original.call(type);
-        try {
-            var names = new HashSet<>(lazyyyyy$view.childDirectories(type.getDirectory()));
-            names.removeIf(name -> !ResourceLocation.isValidNamespace(name));
-            return names;
-        } catch (IOException ignored) {
-            return original.call(type);
-        }
+        return Sets.filter(lazyyyyy$view.childDirectories(type.getDirectory()), ResourceLocation::isValidNamespace);
     }
 
     @WrapMethod(method = "getResource(Ljava/lang/String;)Lnet/minecraft/server/packs/resources/IoSupplier;")
@@ -66,26 +58,19 @@ public abstract class FilePackResourcesMixin {
         }
     }
 
-    @WrapMethod(method = "listResources")
-    private void lazyyyyy$list(PackType type, String namespace, String prefix,
-                               PackResources.ResourceOutput output, Operation<Void> original) {
-        PackView view = lazyyyyy$view;
-        if (view == null) {
-            original.call(type, namespace, prefix, output);
-            return;
-        }
-        String root = type.getDirectory() + "/" + namespace;
-        List<String> files;
-        try {
-            files = view.files(prefix.isEmpty() ? root : root + "/" + prefix);
-        } catch (IOException | IllegalArgumentException ignored) {
-            original.call(type, namespace, prefix, output);
-            return;
-        }
-        for (String file : files) {
-            String path = prefix.isEmpty() ? file : prefix + "/" + file;
-            ResourceLocation id = ResourceLocation.tryBuild(namespace, path);
-            if (id != null) output.accept(id, () -> view.read(root + "/" + path));
-        }
+    // Vanilla appends a slash to the already slash-terminated namespace for an empty prefix.
+    @WrapOperation(
+            method = "listResources",
+            at = @At(value = "INVOKE", target = "Ljava/lang/String;startsWith(Ljava/lang/String;)Z", remap = false),
+            require = 1)
+    private boolean lazyyyyy$matchesEntryPrefix(
+            String entry,
+            String entryPrefix,
+            Operation<Boolean> original,
+            PackType type,
+            String namespace,
+            String prefix) {
+        String match = prefix.isEmpty() ? entryPrefix.substring(0, entryPrefix.length() - 1) : entryPrefix;
+        return original.call(entry, match);
     }
 }

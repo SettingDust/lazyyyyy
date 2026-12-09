@@ -2,11 +2,10 @@ package settingdust.lazyyyyy.minecraft
 
 import org.apache.logging.log4j.LogManager
 import org.objectweb.asm.tree.ClassNode
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo
 import settingdust.lazyyyyy.util.LoaderAdapter
 
-class LazyyyyyMixinPlugin : IMixinConfigPlugin {
+open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
     companion object {
         private val PLATFORM_PREFIXES = setOf("fabric", "forge", "neoforge")
         private val MOD_REQUIRED_MIXINS = mapOf(
@@ -31,7 +30,7 @@ class LazyyyyyMixinPlugin : IMixinConfigPlugin {
 
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {
         if (LoaderAdapter.getInstance().hasEarlyErrors()) return false
-
+        if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false
         if (!mixinClassName.startsWith(mixinPackage)) return true
 
         var relativeName = mixinClassName.removePrefix("${mixinPackage}.")
