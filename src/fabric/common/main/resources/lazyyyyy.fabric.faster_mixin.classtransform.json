@@ -1,0 +1,6 @@
+{
+  "package": "settingdust.lazyyyyy.fabric.transformer.faster_mixin",
+  "transformers": [
+    "FabricMixinBootstrapTransformer"
+  ]
+}

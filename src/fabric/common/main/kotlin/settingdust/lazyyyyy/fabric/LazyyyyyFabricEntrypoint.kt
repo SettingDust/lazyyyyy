@@ -9,7 +9,7 @@ import settingdust.lazyyyyy.Lazyyyyy
 import settingdust.lazyyyyy.config.LazyyyyyEarlyConfig
 import settingdust.lazyyyyy.fabric.config.FabricEarlyConfig
 import settingdust.lazyyyyy.fabric.transformer.better_log4j_config.earlier_init.BetterLog4jConfigTransformer
-import settingdust.lazyyyyy.faster_mixin.FasterMixinEntrypoint
+import java.util.function.Consumer
 import settingdust.lazyyyyy.faster_module_resolver.FasterModuleResolverEntrypoint
 import settingdust.lazyyyyy.util.UcpClassLoaderInjector
 import settingdust.preloading_tricks.api.PreloadingEntrypoint
@@ -44,20 +44,23 @@ class LazyyyyyFabricEntrypoint : PreloadingEntrypoint {
             ClassTransformBootstrap.INSTANCE.transformerManager.addTransformer(BetterLog4jConfigTransformer::class.qualifiedName!!)
         }
 
-        val mod = FabricLoader.getInstance().getModContainer("${Lazyyyyy.ID}_container").orElseThrow()
-        val bootJars = mod
-            .findPath("boot").orElseThrow()
-            .listDirectoryEntries("*.jar")
-        for (path in bootJars) {
-            UcpClassLoaderInjector.inject(path, ClassLoader.getSystemClassLoader())
-        }
-        logger.info("Injected {} jars into app class loader", bootJars.size)
-        logger.debug("Injected jars: {}", bootJars)
-
         FasterModuleResolverEntrypoint()
-        FasterMixinEntrypoint.init(javaClass.getClassLoader()) {
-            Log.info(logCategory, it)
+        if (config.isFeatureEnabled(LazyyyyyEarlyConfig.FASTER_MIXIN)) {
+            val mod = FabricLoader.getInstance().getModContainer("${Lazyyyyy.ID}_container").orElseThrow()
+            val bootJars = mod.findPath("boot").orElseThrow().listDirectoryEntries("*.jar")
+            val appLoader = ClassLoader.getSystemClassLoader()
+            for (path in bootJars) UcpClassLoaderInjector.inject(path, appLoader)
+            logger.info("Injected {} jars into app class loader", bootJars.size)
+            logger.debug("Injected jars: {}", bootJars)
+
+            // Transformed Mixin classes read static config from the app-loader copy. A direct
+            // call can initialize the mod-loader copy instead, leaving the one Mixin reads unset.
+            Class.forName("settingdust.lazyyyyy.faster_mixin.FasterMixinEntrypoint", true, appLoader)
+                .getMethod("init", ClassLoader::class.java, Consumer::class.java)
+                .invoke(null, javaClass.classLoader, Consumer<String> { Log.info(logCategory, it) })
+            ClassTransformBootstrap.INSTANCE.addConfig("lazyyyyy.fabric.faster_mixin.classtransform.json", javaClass.classLoader)
         }
+
         ClassTransformBootstrap.INSTANCE.addConfig("lazyyyyy.fabric.classtransform.json")
     }
 }

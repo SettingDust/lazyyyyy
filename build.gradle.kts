@@ -226,9 +226,20 @@ cloche {
         dependsOn(minecraft)
     }
 
+    val fabricBootstrap = fabric("fabric:bootstrap") {
+        configureRow("1.20.1")
+        sourceSet.java.srcDirs(fasterMixin.sourceSet.java.srcDirs)
+        sourceSet.resources.srcDirs(fasterMixin.sourceSet.resources.srcDirs)
+        dependencies {
+            compileOnly.add(preloading())
+            compileOnly.add(mixin)
+            compileOnly.add(mixinExtrasCommon)
+        }
+    }
+
     val fabricCommon = common("fabric:common") {
         bytecode(17)
-        dependsOn(commonMain, minecraft, fasterMixin, fasterModuleResolver)
+        dependsOn(commonMain, minecraft, fasterModuleResolver)
     }
 
     val fabric201 = fabric("fabric:20.1") {
@@ -298,12 +309,20 @@ cloche {
         tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
     }
 
+    val fabricBootJar = tasks.register<Jar>("fabricBootJar") {
+        archiveFileName.set("lazyyyyy-fabric-boot.jar")
+        destinationDirectory.set(layout.buildDirectory.dir("libs/intermediates"))
+        from(fabricBootstrap.sourceSet.output)
+    }
+
     for (target in listOf(fabric201, fabric211, fabric261)) with(target) {
         metadata {
             entrypoint("main") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::init") }
             entrypoint("client") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::clientInit") }
         }
         dependencies {
+            // The bootstrap ABI uses Fabric Loader types, not version-mapped game classes.
+            compileOnly.add(files(fabricBootJar.flatMap { it.archiveFile }))
             compileOnly.add(mixin)
             compileOnly.add(mixinExtrasCommon)
             modCompileOnly(target, rootOwner, fzzyConfig)
@@ -345,6 +364,11 @@ cloche {
             id = "${project.providers.gradleProperty("id").get()}_container"
             minimumLoader = "0.18"
             members(fabric261, fabric211, fabric201)
+            contents {
+                into("boot") {
+                    from(fabricBootJar)
+                }
+            }
         }.apply { developmentMinecraftVersions("1.20.1", "1.21.1", "26.1.2") }
         val forgeBundle = container("forge", MinecraftModLoader.forge) {
             includeTarget(forgeMinecraft)
