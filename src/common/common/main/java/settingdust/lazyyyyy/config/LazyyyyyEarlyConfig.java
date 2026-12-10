@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -28,6 +29,8 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
     // Feature names
     public static final String FASTER_MIXIN = "faster_mixin";
     public static final String FASTER_MIXIN_CACHE = "faster_mixin.cache";
+    public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH = "faster_mixin.refmap_global_search";
+    public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH_ALLOWLIST = "faster_mixin.refmap_global_search_allowlist";
     public static final String FASTER_MODULE_RESOLVER = "faster_module_resolver";
 
     // Static feature definitions
@@ -38,6 +41,9 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
             FeatureDefinition.disabled(
                     FASTER_MIXIN_CACHE,
                     "Caches transformed mixin classes for faster subsequent startups. Disabled by default. I believe it is not yet complete, as the optimization results have not been tested."),
+            FeatureDefinition.disabled(
+                    FASTER_MIXIN_REFMAP_GLOBAL_SEARCH,
+                    "Search other JARs if the declaring mod does not contain its refmap. Leave disabled unless a mod uses a refmap shipped in another JAR (uncommon): every local miss then triggers a slower global lookup."),
             FeatureDefinition.enabled(
                     FASTER_MODULE_RESOLVER,
                     "Accelerates Java module resolution on Java 17 and 21")
@@ -47,17 +53,21 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
             "Lazyyyyy Early Configuration",
             "============================",
             "",
-            "This file controls early-stage features that load before Minecraft."
+            "This file controls early-stage features that load before Minecraft.",
+            "faster_mixin.refmap_global_search_allowlist: comma-separated exact Mixin configuration names; empty by default.",
+            "The allowlist only applies when faster_mixin.refmap_global_search is false. When true, all configurations may search globally."
     };
 
     private static final Supplier<LazyyyyyEarlyConfig> INSTANCE = Suppliers.memoize(LazyyyyyEarlyConfig::new);
 
     // Instance state
     private final Map<String, TriState> states = new HashMap<>();
+    private final Map<String, Set<String>> stringListOptions = new HashMap<>();
     private final Map<String, Boolean> defaults;
     private final Map<String, FeatureEvaluator.DisableCondition> conditions = new HashMap<>();
 
     private LazyyyyyEarlyConfig() {
+        stringListOptions.put(FASTER_MIXIN_REFMAP_GLOBAL_SEARCH_ALLOWLIST, Set.of());
         this.defaults = FeatureEvaluator.buildDefaults(FEATURES);
         // Initialize with default states
         for (FeatureDefinition def : FEATURES) {
@@ -82,6 +92,15 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
         } catch (IOException e) {
             Lazyyyyy.LOGGER.error("Failed to load config from {}", CONFIG_PATH, e);
         }
+    }
+
+    public Set<String> getRefmapGlobalSearchAllowlist() {
+        return stringListOptions.get(FASTER_MIXIN_REFMAP_GLOBAL_SEARCH_ALLOWLIST);
+    }
+
+    @Override
+    public Map<String, Set<String>> getStringListOptions() {
+        return stringListOptions;
     }
 
 

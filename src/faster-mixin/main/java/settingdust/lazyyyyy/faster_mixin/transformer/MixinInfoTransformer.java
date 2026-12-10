@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.service.IClassBytecodeProvider;
+import settingdust.lazyyyyy.faster_mixin.util.ClassNodeReader;
 
 import java.io.IOException;
 
@@ -23,6 +24,6 @@ public class MixinInfoTransformer {
             String name,
             boolean runTransformers,
             int readerFlags) throws IOException, ClassNotFoundException {
-        return instance.getClassNode(name, runTransformers);
+        return ClassNodeReader.read(instance, name, runTransformers, readerFlags);
     }
 }

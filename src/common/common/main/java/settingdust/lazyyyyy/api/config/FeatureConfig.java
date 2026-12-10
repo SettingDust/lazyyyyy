@@ -6,6 +6,7 @@ import settingdust.lazyyyyy.util.config.FeatureEvaluator;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -22,6 +23,11 @@ public interface FeatureConfig {
      * Get current feature states.
      */
     Map<String, TriState> getStates();
+
+    /** Named comma-separated options, all empty by default. ConfigIO replaces their sets on load. */
+    default Map<String, Set<String>> getStringListOptions() {
+        return Map.of();
+    }
 
     /**
      * Get default enabled states.

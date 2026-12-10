@@ -1,0 +1,31 @@
+{
+  "os": "Windows-10-10.0.19045-SP0",
+  "cpu": "Intel64 Family 6 Model 191 Stepping 2, GenuineIntel",
+  "logical_cpus": 16,
+  "java": "openjdk version \"25.0.2\" 2026-01-20\nOpenJDK Runtime Environment JBR-25.0.2+1-329.111-jcef (build 25.0.2+1-b329.111)\nOpenJDK 64-Bit Server VM JBR-25.0.2+1-329.111-jcef (build 25.0.2+1-b329.111, mixed mode, sharing)",
+  "flags": [
+    "-Xms128m",
+    "-Xmx128m",
+    "-Dfile.encoding=UTF-8"
+  ],
+  "jars": 128,
+  "forks": 5,
+  "warmups": 12,
+  "samples": 12,
+  "keys_per_case": 64,
+  "fixture_sha256": "cb590add4bbe7e4f5344390cf07ae7d2b9cede039913b21b1487fcaded9240e9",
+  "sha256": {
+    "mixin-0.8.7.jar": "87aaa7ee080465ed7ea13616679534abcdbfdd636b4752d0eff0a00017e235c0",
+    "gson-2.11.0.jar": "57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b",
+    "guava-33.2.1-jre.jar": "452b2d9787b7d366fa8cf5ed9a1c40404542d05effa7a598da03bbbbb76d9f31",
+    "annotations-24.1.0.jar": "27a770dc7ce50500918bb8c3c0660c98290630ec796b5e3cf6b90f403b3033c6",
+    "Reflect-1.6.3.jar": "01b6f6d1926d61552d8f764018905b4e9bc68910538524682a8eea4d2150d24b",
+    "asm-9.9.1.jar": "6f3828a215c920059a5efa2fb55c233d6c54ec5cadca99ce1b1bdd10077c7ddd",
+    "asm-tree-9.9.1.jar": "0f3555096b720b820bbacab0b515589bee0200bee099bda14c561738ae837ba1",
+    "RefmapBench.java": "82994fd5cc53de9c36d68fe6dfcb297d8a0b1201617f3f9387cfbf895a5d08a7",
+    "LazyyyyyEarlyConfigInvoker.java": "a3d998aaf4aa2dbf0aa340a33f63b3d0e97626d98861f323e05e9b69a7071745",
+    "IResourceProvider.java": "61181064bebdeda30fc1e818e62ddb36dc16d44873a8e516730d6af717ff7f6a",
+    "ReferenceMapperCreator.java": "7b3730483261857d205be6bdb5dd393a65b7b88c3c09d036a5c2790a077ade49",
+    "run.py": "0c76668c3ff6613479342ca1180fbd86ad9d2ffdf31b169fe68e3c6d98fcf165"
+  }
+}

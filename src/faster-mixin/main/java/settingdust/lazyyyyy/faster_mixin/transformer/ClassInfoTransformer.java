@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.transformer.ClassInfo;
 import org.spongepowered.asm.service.IClassBytecodeProvider;
+import settingdust.lazyyyyy.faster_mixin.util.ClassNodeReader;
 import settingdust.lazyyyyy.faster_mixin.util.MixinInternals;
 import settingdust.lazyyyyy.faster_mixin.util.accessor.ClassInfoAccessor;
 import settingdust.lazyyyyy.faster_mixin.util.accessor.MixinInfoProvider;
@@ -67,7 +68,7 @@ public class ClassInfoTransformer implements MixinInfoProvider, ClassInfoAccesso
             String name,
             boolean runTransformers,
             int readerFlags) throws IOException, ClassNotFoundException {
-        return instance.getClassNode(name, runTransformers);
+        return ClassNodeReader.read(instance, name, runTransformers, readerFlags);
     }
 
     @Redirect(

@@ -8,6 +8,7 @@ import org.spongepowered.asm.service.MixinService;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.NoSuchFileException;
 
 public interface IResourceProvider {
     ILogger LOGGER = MixinService.getService().getLogger("Lazyyyyy");
@@ -27,6 +28,24 @@ public interface IResourceProvider {
             LOGGER.debug("Resource {} source {} is not IResourceProvider", resource, source);
         }
         return service.getResourceAsStream(resource);
+    }
+
+    static @Nullable InputStream getRefmapAsStream(
+            String resource, @Nullable IMixinConfigSource source, IMixinService service, boolean globalSearch) {
+        if (!(source instanceof IResourceProvider provider)) {
+            return service.getResourceAsStream(resource);
+        }
+
+        try {
+            InputStream stream = provider.lazyyyyy$getResourceAsStream(resource);
+            if (stream != null) return stream;
+        } catch (NoSuchFileException missing) {
+            // Path-based providers report a miss by exception; Fabric returns null.
+        } catch (IOException failure) {
+            LOGGER.warn("Cannot read refmap {} from source {}; using Mixin service: {}", resource, source, failure.toString());
+            return service.getResourceAsStream(resource);
+        }
+        return globalSearch ? service.getResourceAsStream(resource) : null;
     }
 
     @Nullable InputStream lazyyyyy$getResourceAsStream(String resource) throws IOException;

@@ -4,6 +4,8 @@ import net.lenni0451.reflect.Classes;
 import net.lenni0451.reflect.stream.RStream;
 import net.lenni0451.reflect.stream.method.MethodWrapper;
 
+import java.util.Set;
+
 public class LazyyyyyEarlyConfigInvoker {
     private static RStream featureConfigClass;
     private static RStream earlyConfigClass;
@@ -19,5 +21,9 @@ public class LazyyyyyEarlyConfigInvoker {
 
     public static boolean isFeatureEnabled(String featureName) {
         return isFeatureEnabled.invokeInstance(instance, featureName);
+    }
+
+    public static Set<String> getRefmapGlobalSearchAllowlist() {
+        return earlyConfigClass.methods().by("getRefmapGlobalSearchAllowlist").invokeInstance(instance);
     }
 }

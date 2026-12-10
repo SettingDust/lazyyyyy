@@ -26,6 +26,9 @@ public abstract class MixinConfigTransformer implements MixinConfigAccessor {
     @Shadow
     private transient List<IMixinInfo> mixins;
 
+    @Shadow
+    public abstract String getName();
+
     @Redirect(
             method = "create",
             at = @At(
@@ -44,7 +47,7 @@ public abstract class MixinConfigTransformer implements MixinConfigAccessor {
                     value = "INVOKE",
                     target = "Lorg/spongepowered/asm/mixin/refmap/ReferenceMapper;read(Ljava/lang/String;)Lorg/spongepowered/asm/mixin/refmap/ReferenceMapper;"))
     private ReferenceMapper lazyyyyy$readFromSource(String resourcePath) {
-        return ReferenceMapperCreator.read(resourcePath, source);
+        return ReferenceMapperCreator.read(resourcePath, source, getName());
     }
 
     @Override

@@ -8,9 +8,12 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
 
 /**
  * Utility functions for loading and saving feature configurations.
@@ -29,6 +32,7 @@ public final class ConfigIO {
 
         if (!Files.exists(path)) {
             Map<String, TriState> defaults = createDefaultStates(config);
+            for (var option : config.getStringListOptions().entrySet()) option.setValue(Set.of());
             save(config, defaults);
             return defaults;
         }
@@ -43,6 +47,16 @@ public final class ConfigIO {
         }
 
         Map<String, TriState> states = new HashMap<>();
+        for (var option : config.getStringListOptions().entrySet()) {
+            String key = option.getKey();
+            Set<String> names = new LinkedHashSet<>();
+            for (String token : properties.getProperty(key, "").split(",")) {
+                String name = token.strip();
+                if (!name.isEmpty()) names.add(name);
+            }
+            option.setValue(Collections.unmodifiableSet(names));
+            properties.remove(key);
+        }
         for (String key : properties.stringPropertyNames()) {
             states.put(key, parseTriState(properties.getProperty(key)));
         }
@@ -65,6 +79,11 @@ public final class ConfigIO {
         try (BufferedWriter writer = Files.newBufferedWriter(path)) {
             writeHeader(writer, config);
             writeFeatures(writer, config, states);
+            for (var option : config.getStringListOptions().entrySet()) {
+                String value = String.join(",", option.getValue())
+                        .replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
+                writer.write("\n" + option.getKey() + "=" + value + "\n");
+            }
         }
     }
 

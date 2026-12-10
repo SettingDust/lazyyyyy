@@ -1,0 +1,10 @@
+case,mode,median_ns_per_read,min_fork_median,max_fork_median
+same,stock,50964.06,46996.88,63618.75
+same,off,42889.84,37546.09,79175.78
+same,on,51216.41,28457.81,67061.72
+other,stock,56097.66,37747.66,67379.69
+other,off,2046.09,1818.75,2103.91
+other,on,79597.66,44772.66,119423.44
+absent,stock,4339.84,4117.19,5310.16
+absent,off,2136.72,1774.22,2757.03
+absent,on,8289.84,5952.34,9460.94
