@@ -28,7 +28,6 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
 
     // Feature names
     public static final String FASTER_MIXIN = "faster_mixin";
-    public static final String FASTER_MIXIN_CACHE = "faster_mixin.cache";
     public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH = "faster_mixin.refmap_global_search";
     public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH_ALLOWLIST = "faster_mixin.refmap_global_search_allowlist";
     public static final String FASTER_MODULE_RESOLVER = "faster_module_resolver";
@@ -38,9 +37,6 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
             FeatureDefinition.enabled(
                     FASTER_MIXIN,
                     "Optimizes mixin configuration loading for faster startup"),
-            FeatureDefinition.disabled(
-                    FASTER_MIXIN_CACHE,
-                    "Caches transformed mixin classes for faster subsequent startups. Disabled by default. I believe it is not yet complete, as the optimization results have not been tested."),
             FeatureDefinition.disabled(
                     FASTER_MIXIN_REFMAP_GLOBAL_SEARCH,
                     "Search other JARs if the declaring mod does not contain its refmap. Leave disabled unless a mod uses a refmap shipped in another JAR (uncommon): every local miss then triggers a slower global lookup."),

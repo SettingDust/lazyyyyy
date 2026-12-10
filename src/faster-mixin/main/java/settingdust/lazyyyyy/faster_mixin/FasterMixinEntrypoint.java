@@ -20,11 +20,5 @@ public class FasterMixinEntrypoint {
                 loader));
         var addConfig = clazz.methods().by("addConfig", String.class);
         addConfig.invokeInstance(clazz.fields().by("INSTANCE").get(), "lazyyyyy.faster_mixin.classtransform.json");
-
-        if (LazyyyyyEarlyConfigInvoker.isFeatureEnabled("faster_mixin.cache")) {
-            addConfig.invokeInstance(
-                    clazz.fields().by("INSTANCE").get(),
-                    "lazyyyyy.faster_mixin.cache.classtransform.json");
-        }
     }
 }

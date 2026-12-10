@@ -4,7 +4,7 @@
 
 模组注册 Mixin 配置时已经知道配置来自哪个容器。传递这个来源后，读取器可以直接打开该容器里的配置和引用映射（refmap）。如果映射与配置放在一起，读取器只需访问一个容器；如果模组没有提供映射，默认也不必逐个查找其他容器。
 
-`config/lazyyyyy/early.properties` 中的 `faster_mixin` 默认开启。关闭时，共享入口会直接返回，即使设置了 `faster_mixin.cache=true` 也会跳过缓存转换。
+`config/lazyyyyy/early.properties` 中的 `faster_mixin` 默认开启。关闭时，共享入口直接返回，不注册 Faster Mixin 转换。
 
 Fabric 转换清单还将配置名和提供它的模组容器一起传给 Mixin。这避免对配置资源做无来源的全局查找，不会跳过 Mixin 对目标类的字节码分析。[容器来源](../../src/fabric/common/main/java/settingdust/lazyyyyy/fabric/transformer/faster_mixin/FabricMixinBootstrapTransformer.java) · [共享清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.classtransform.json)
 
@@ -22,12 +22,14 @@ faster_mixin.refmap_global_search_allowlist=example.mixins.json,compat/client.mi
 
 ## 字节码读取兼容
 
-`MixinInfo.loadMixinClass` 和 `ClassInfo.forName` 在现代 provider 上保留 Mixin 指定的 `readerFlags`，包括不展开帧的 `0` 和 `EXPAND_FRAMES`。只有 provider 没有具体的三参数 `getClassNode` 实现时才调用旧的两参数接口；能力判断按 provider 实现类复用。这是接口兼容修正，不是另一种资源搜索或缓存。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/util/ClassNodeReader.java) · [0.8.5/0.8.7 二进制回归测试](../../tests/faster-mixin/reader-flags/verify.ps1)
+`MixinInfo.loadMixinClass` 和 `ClassInfo.forName` 在现代 provider 上保留 Mixin 指定的 `readerFlags`，包括不展开帧的 `0` 和 `EXPAND_FRAMES`。只有 provider 没有具体的三参数 `getClassNode` 实现时才调用旧的两参数接口；能力判断按 provider 实现类复用。这是接口兼容修正，不是另一种资源搜索或缓存。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/util/ClassNodeReader.java)
 
-三组 [refmap 基准](../../tests/faster-mixin/README.md) 只测资源查找、解析和关闭，不测字节码转换或整包启动。
+此前的三组 refmap 基准只测资源查找、解析和关闭，不测字节码转换或整包启动。
 
-## 实验性字节码缓存
+## 字节码生成与缓存
 
-`faster_mixin.cache` 默认关闭。显式开启缓存后，入口额外登记目标类与生成类转换。缓存管理器用目标类字节以及可取得的 Mixin 来源哈希计算键，按键和类名读取 `.cache/lazyyyyy/mixin/targets`。命中时恢复类节点；未命中时执行原转换，转换成功才保存。来源缺少哈希接口时记录警告并继续计算。缓存清单还处理会话标识及 Args、内部类、LocalRef 生成器状态。单独存在的 `MixinExtrasBootstrapTransformer` 未列入该清单。[缓存管理器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/cache/MixinCacheManager.java) · [转换清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.cache.classtransform.json)
+生产入口不注册字节码缓存转换，`Args.of` 由 Mixin 原生生成；不缓存生成方法、整个生成类或目标类的 `applyMixins` 结果。`faster_mixin.cache` 已从配置定义和入口读取中移除，旧配置文件即使保留此键，也不会启用缓存。
+
+`Args.of` 缓存实验因六组配对结果均慢于关闭缓存而撤回。这些结果仅代表当时的独立生成负载，不代表整包启动。缓存辅助代码、缓存专用访问器、Mixin 内部索引与跨加载器容器哈希转换均已删除；容器资源读取功能保留。
 
 加载器的入口和装配条件见[启动规范](startup.md)。

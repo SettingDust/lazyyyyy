@@ -40,7 +40,7 @@ Median microseconds per lookup after warmup (five JVMs per mode). “Global sear
 | In another JAR       |       56.10 |    2.05 (no mapping loaded) |            79.60 |
 | Absent from all JARs |        4.34 |                        2.14 |             8.29 |
 
-For an absent refmap, disabling fallback eliminated the global lookup. For a refmap in another JAR, only stock Mixin and fallback-on returned the mapping. Both optimized modes took the same path on owner hits; their measured ranges overlap. [Method and reproduction](tests/faster-mixin/README.md) · [Raw timings and lookup counts](tests/faster-mixin/results/jbr25/raw.csv).
+For an absent refmap, disabling fallback eliminated the global lookup. For a refmap in another JAR, only stock Mixin and fallback-on returned the mapping. Both optimized modes took the same path on owner hits; their measured ranges overlap.
 
 </details>
 
@@ -64,7 +64,6 @@ Times are medians in milliseconds. **First** is the first resolution in a fresh 
 | 21 | 100 | 81.60 | 22.02 | 27.50 | 4.96 |
 | 21 | 200 | 315.48 | 38.44 | 235.72 | 7.21 |
 
-[Reproduce the benchmark](tests/faster-module-resolver/README.md) or inspect the raw timings for [JBR 17](tests/faster-module-resolver/results/jbr17/raw.csv) and [JBR 21](tests/faster-module-resolver/results/jbr21/raw.csv).
 
 </details>
 

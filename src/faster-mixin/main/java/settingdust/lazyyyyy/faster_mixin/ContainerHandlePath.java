@@ -1,8 +1,6 @@
 package settingdust.lazyyyyy.faster_mixin;
 
 import org.spongepowered.asm.launch.platform.container.ContainerHandleURI;
-import settingdust.lazyyyyy.faster_mixin.cache.IHashProvider;
-import settingdust.lazyyyyy.faster_mixin.cache.MixinCacheManager;
 import settingdust.lazyyyyy.faster_mixin.resource_provider.IResourceProvider;
 
 import java.io.IOException;
@@ -10,7 +8,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public class ContainerHandlePath extends ContainerHandleURI implements IHashProvider, IResourceProvider {
+public class ContainerHandlePath extends ContainerHandleURI implements IResourceProvider {
     private final String id;
     private final Path path;
 
@@ -37,11 +35,6 @@ public class ContainerHandlePath extends ContainerHandleURI implements IHashProv
     @Override
     public String toString() {
         return String.format("ContainerHandlePath(%s|%s)", this.getId(), this.path);
-    }
-
-    @Override
-    public byte[] lazyyyyy$getHash() throws IOException {
-        return MixinCacheManager.getFileHash(this.path);
     }
 
     @Override
