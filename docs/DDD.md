@@ -22,4 +22,4 @@
 
 Mixin 是模组修改游戏类的一种机制。加载器读取 Mixin 配置时会提供配置来源，读取器据此查找配置文件和引用映射。这个来源对应启动阶段的配置查找。前文纹理例子中的命名空间属于 Minecraft 资源包查询接口，两种调用使用各自的输入。[Mixin 配置读取](../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/transformer/resource_provider/MixinConfigTransformer.java)
 
-功能配置的默认值见[行为规格](SPEC.md)。
+功能配置的默认值见[各功能规格](specs/)。

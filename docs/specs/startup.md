@@ -8,14 +8,10 @@ Forge、NeoForge 的 `service` 源目录各保存预加载 SPI、加载器桥接
 
 ## 早期配置
 
-`config/lazyyyyy/early.properties` 定义 `faster_mixin`（默认开）、`faster_mixin.cache`（默认关）与 `faster_module_resolver`（默认开）。显式 `true` 或 `false` 优先，默认状态才检查禁用条件。模块优化只在 Java 17、21 上注册。Fabric 默认禁用；显式启用时同样受 Java 版本限制。解析器保留 JDK 的建图逻辑，在传播传递依赖时跳过已经读取所有相关模块的自动模块。[配置定义](../../src/common/common/main/java/settingdust/lazyyyyy/config/LazyyyyyEarlyConfig.java) · [求值顺序](../../src/common/common/main/java/settingdust/lazyyyyy/util/config/FeatureEvaluator.java) · [图构造](../../src/faster-module-resolver/main/java/settingdust/lazyyyyy/faster_module_resolver/transformer/ResolverTransformer.java)
+`config/lazyyyyy/early.properties` 管理共享启动功能。显式 `true` 或 `false` 优先，采用默认值时才检查禁用条件。各功能的默认值与适用范围见 [Faster Module Resolver](faster-module-resolver.md) 和 [Faster Mixin](faster-mixin.md)。[配置定义](../../src/common/common/main/java/settingdust/lazyyyyy/config/LazyyyyyEarlyConfig.java) · [求值顺序](../../src/common/common/main/java/settingdust/lazyyyyy/util/config/FeatureEvaluator.java)
 
 Fabric 在 `config/lazyyyyy/fabric-early.properties` 中读取 `better_log4j_config.earlier_init`，默认在检测到对应模组时提前调用 `onPreLaunch()`，并登记取消后续调用的转换。Fabric 转换清单本身也列出此转换，入口在末尾无条件登记整张清单，因此关闭提前调用并不保证第三方原回调会执行。[Fabric 早期配置](../../src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/config/FabricEarlyConfig.kt) · [取消回调](../../src/fabric/common/main/java/settingdust/lazyyyyy/fabric/transformer/better_log4j_config/earlier_init/BetterLog4jConfigTransformer.java) · [Fabric 转换清单](../../src/fabric/common/main/resources/lazyyyyy.fabric.classtransform.json)
 
-## Mixin 配置、引用映射与实验缓存
+## Fabric 容器验证记录
 
-
-本地 `0.14.19-53-g4e0ccc9.dirty` 的 Fabric 容器没有 `boot/` 条目。以该容器运行上述预加载入口会遇到缺项，后续共享优化没有已验证的启动路径。Fabric 转换清单还将配置名和提供它的模组容器一起传给 Mixin。共享清单适配 `MixinInfo` 和 `ClassInfo` 的字节码读取接口。[容器来源](../../src/fabric/common/main/java/settingdust/lazyyyyy/fabric/transformer/faster_mixin/FabricMixinBootstrapTransformer.java) · [共享清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.classtransform.json)
-关闭 `faster_mixin` 会从共享入口直接返回，包括跳过缓存转换。开启后，配置和 refmap 优先向配置来源读取资源。来源未实现资源接口或抛出 `IOException` 时，改用 Mixin 服务查找；来源直接返回空值时，读取器将其传回。refmap 未读到时使用默认映射。[共享入口](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/FasterMixinEntrypoint.java) · [资源读取](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/resource_provider/IResourceProvider.java) · [引用映射](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/resource_provider/ReferenceMapperCreator.java)
-
-显式开启缓存后，入口额外登记目标类与生成类转换。缓存管理器用目标类字节以及可取得的 Mixin 来源哈希计算键，按键和类名读取 `.cache/lazyyyyy/mixin/targets`。命中时恢复类节点；未命中时执行原转换，转换成功才保存。来源缺少哈希接口时记录警告并继续计算。缓存清单还处理会话标识及 Args、内部类、LocalRef 生成器状态。单独存在的 `MixinExtrasBootstrapTransformer` 未列入该清单。[缓存管理器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/cache/MixinCacheManager.java) · [转换清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.cache.classtransform.json)
+本地 `0.14.19-53-g4e0ccc9.dirty` 的 Fabric 容器没有 `boot/` 条目。以该容器运行上述预加载入口会遇到缺项，后续共享优化没有已验证的启动路径。
