@@ -40,7 +40,7 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
                     "Caches transformed mixin classes for faster subsequent startups. Disabled by default. I believe it is not yet complete, as the optimization results have not been tested."),
             FeatureDefinition.enabled(
                     FASTER_MODULE_RESOLVER,
-                    "Accelerates Java module resolution (Java 17-21)")
+                    "Accelerates Java module resolution on Java 17 and 21")
     );
 
     private static final String[] HEADER = new String[]{
@@ -63,11 +63,6 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
         for (FeatureDefinition def : FEATURES) {
             states.put(def.name(), TriState.DEFAULT);
         }
-        registerDisableCondition(
-                FASTER_MODULE_RESOLVER,
-                () -> Runtime.version().feature() > 21,
-                "Java 21 or later is fixed"
-        );
     }
 
     public static LazyyyyyEarlyConfig instance() {

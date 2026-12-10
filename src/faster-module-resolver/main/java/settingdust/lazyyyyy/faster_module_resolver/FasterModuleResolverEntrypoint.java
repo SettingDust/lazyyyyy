@@ -13,6 +13,8 @@ public class FasterModuleResolverEntrypoint implements PreloadingEntrypoint {
         if (!LazyyyyyEarlyConfig.instance().isFeatureEnabled(LazyyyyyEarlyConfig.FASTER_MODULE_RESOLVER)) {
             return;
         }
+        int javaVersion = Runtime.version().feature();
+        if (javaVersion != 17 && javaVersion != 21) return;
 
         LOGGER.info("Applying " + LazyyyyyEarlyConfig.FASTER_MODULE_RESOLVER);
 
