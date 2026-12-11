@@ -86,6 +86,8 @@ fun MinecraftTarget.preloading() = preloadingTricks.resolve(this, project).apply
         // The producer's runtime POM also brings the entire 1.20.1 Fabric API into every row.
         // Each target supplies its own API on the mod (remapped) classpath instead.
         exclude(group = "net.fabricmc.fabric-api")
+        // Minecraft supplies Guava; additionalclassprovider must not upgrade the game library.
+        exclude(group = "com.google.guava", module = "guava")
         attributes {
             attribute(Attribute.of("io.github.mcgradleconventions.version", String::class.java), "1.20.1")
             attribute(Attribute.of("earth.terrarium.cloche.minecraftVersion", String::class.java), "1.20.1")
@@ -320,9 +322,12 @@ cloche {
             entrypoint("main") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::init") }
             entrypoint("client") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::clientInit") }
         }
+        // Only javac needs the boot ABI. A target dependency also feeds Cloche's
+        // access-widening and common API stub tasks back into the boot JAR build.
+        tasks.named<JavaCompile>(sourceSet.compileJavaTaskName) {
+            classpath += files(fabricBootJar.flatMap { it.archiveFile })
+        }
         dependencies {
-            // The bootstrap ABI uses Fabric Loader types, not version-mapped game classes.
-            compileOnly.add(files(fabricBootJar.flatMap { it.archiveFile }))
             compileOnly.add(mixin)
             compileOnly.add(mixinExtrasCommon)
             modCompileOnly(target, rootOwner, fzzyConfig)
