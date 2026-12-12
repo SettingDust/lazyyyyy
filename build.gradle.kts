@@ -70,6 +70,20 @@ val fzzyConfig = multiversionDependencies.create("fzzyConfig") {
     group = "me.fzzyhmstrs"; artifact = "fzzy_config"
     resolve(version = { loader, mc -> rows[loader to mc]?.fzzySuffix?.let { "0.7.7$it" } })
 }
+val entityModelFeatures = multiversionDependencies.create("entityModelFeatures") {
+    group = "maven.modrinth"; artifact = "entity-model-features"
+    resolve(version = { loader, mc ->
+        val version = when (mc) { "1.20.1" -> "1.20.1"; "1.21.1" -> "1.21"; "26.1.2" -> "26.1"; else -> null }
+        version?.let { "3.3.16-${loader.name}-$it" }
+    })
+}
+val entityTextureFeatures = multiversionDependencies.create("entityTextureFeatures") {
+    group = "maven.modrinth"; artifact = "entitytexturefeatures"
+    resolve(version = { loader, mc ->
+        val version = when (mc) { "1.20.1" -> "1.20.1"; "1.21.1" -> "1.21"; "26.1.2" -> "26.1"; else -> null }
+        version?.let { "7.2.9-${loader.name}-$it" }
+    })
+}
 val preloadingTricks = multiversionDependencies.create("preloadingTricks") {
     group = "settingdust.preloading_tricks"; artifact = "PreloadingTricks"
     resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.7.4" } })
@@ -213,6 +227,8 @@ cloche {
         dependsOn(commonMain)
         // The common parent already supplies this same pack descriptor.
         sourceSet.resources.exclude("pack.mcmeta")
+        mixins.from(file("src/minecraft/main/resources/lazyyyyy.entity_model_features.mixins.json"))
+        sourceSet.resources.exclude("lazyyyyy.entity_model_features.mixins.json")
     }
 
     val minecraft201 = common("minecraft:20.1") {
@@ -339,6 +355,8 @@ cloche {
     }
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
+            modCompileOnly(target, rootOwner, entityModelFeatures)
+            modCompileOnly(target, rootOwner, entityTextureFeatures)
         compileOnly.add(mixin)
         compileOnly.add(mixinExtrasCommon)
     }
@@ -363,6 +381,8 @@ cloche {
             compileOnly.add(target(bootstrap))
         }
     }
+            modCompileOnly(target, rootOwner, entityModelFeatures)
+            modCompileOnly(target, rootOwner, entityTextureFeatures)
 
     packaging(dev = true) {
         val fabricBundle = fabricContainer("fabric") {

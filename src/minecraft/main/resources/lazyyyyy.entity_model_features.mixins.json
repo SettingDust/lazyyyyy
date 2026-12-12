@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "settingdust.lazyyyyy.mixin.compat",
+  "plugin": "settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixinextras": { "minVersion": "0.5.3" },
+  "client": [
+    "entity_model_features.variables.ModelVariableMixin",
+    "entity_model_features.variables.ModelPartVariableMixin",
+    "entity_model_features.animation.AnimationMixin",
+    "entity_model_features.arguments.MathMethodMixin",
+    "entity_model_features.whitespace.WhitespaceMixin"
+  ]
+}

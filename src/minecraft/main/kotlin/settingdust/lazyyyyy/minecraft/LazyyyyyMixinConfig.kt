@@ -39,6 +39,10 @@ object LazyyyyyMixinConfig : FeatureConfig {
     )
 
     init {
+        registerFeature("entity_model_features.variables", true, "Reuse variable patterns in Entity Model Features.")
+        registerFeature("entity_model_features.animation", true, "Skip absent animation tokens in Entity Model Features.")
+        registerFeature("entity_model_features.arguments", true, "Scan nested function arguments directly in Entity Model Features.")
+        registerFeature("entity_model_features.whitespace", true, "Remove ASCII animation whitespace without regex in Entity Model Features.")
         registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS,
             true,

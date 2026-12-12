@@ -9,7 +9,8 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
     companion object {
         private val PLATFORM_PREFIXES = setOf("fabric", "forge", "neoforge")
         private val MOD_REQUIRED_MIXINS = mapOf(
-            "dynamic_trees" to "dynamictrees"
+            "dynamic_trees" to "dynamictrees",
+            "entity_model_features" to "entity_model_features"
         )
     }
 
