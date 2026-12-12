@@ -6,6 +6,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
 import settingdust.lazyyyyy.Lazyyyyy
 import settingdust.lazyyyyy.util.Entrypoint
+import settingdust.lazyyyyy.minecraft.config.registerFeatureConfigUiIfAvailable
 
 @Mod(Lazyyyyy.ID)
 object LazyyyyyNeoForge {
@@ -15,7 +16,10 @@ object LazyyyyyNeoForge {
             addListener<FMLCommonSetupEvent> {
                 Entrypoint.init()
             }
-            addListener<FMLClientSetupEvent> { Entrypoint.clientInit() }
+            addListener<FMLClientSetupEvent> { event ->
+                Entrypoint.clientInit()
+                event.enqueueWork { registerFeatureConfigUiIfAvailable() }
+            }
         }
     }
 }

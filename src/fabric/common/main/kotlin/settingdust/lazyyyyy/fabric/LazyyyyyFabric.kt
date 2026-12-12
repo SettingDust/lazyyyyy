@@ -1,5 +1,6 @@
 package settingdust.lazyyyyy.fabric
 
+import settingdust.lazyyyyy.minecraft.config.registerFeatureConfigUiIfAvailable
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyEntityRenderers
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyRendererPlatform
 
@@ -10,6 +11,7 @@ object LazyyyyyFabric {
 
     @JvmStatic
     fun clientInit() {
+        registerFeatureConfigUiIfAvailable()
         LazyEntityRenderers.bootstrap(LazyRendererPlatform.FABRIC)
     }
 }

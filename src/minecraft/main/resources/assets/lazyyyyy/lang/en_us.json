@@ -1,0 +1,14 @@
+{
+  "lazyyyyy.early_features": "Lazyyyyy startup settings",
+  "lazyyyyy.early_features.desc": "These settings take effect the next time Minecraft starts. Select Default to let Lazyyyyy decide whether to enable a feature.",
+  "lazyyyyy.early_features.faster_mixin": "Faster Mixin loading",
+  "lazyyyyy.early_features.faster_mixin.desc": "Load Mixin configurations faster during startup. Restart Minecraft to apply changes.",
+  "lazyyyyy.early_features.refmap_global_search": "Search other JARs for missing refmaps",
+  "lazyyyyy.early_features.refmap_global_search.desc": "Leave this off unless a mod uses a refmap from another JAR. Searching all JARs after a local miss can slow startup. Restart Minecraft to apply changes.",
+  "lazyyyyy.early_features.faster_module_resolver": "Faster Java module resolution",
+  "lazyyyyy.early_features.faster_module_resolver.desc": "Resolve Java modules faster on Java 17 and 21. Restart Minecraft to apply changes.",
+  "lazyyyyy.early_features.retry_save": "Unsaved startup settings",
+  "lazyyyyy.early_features.retry_save.desc": "Try writing pending changes to disk again after a save fails.",
+  "lazyyyyy.early_features.retry_save.button": "Retry save",
+  "lazyyyyy.early_features.save_error": "Could not save your startup settings: %s\nFix the problem and retry, or cancel to retry later."
+}

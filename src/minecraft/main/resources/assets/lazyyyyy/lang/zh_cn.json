@@ -1,0 +1,14 @@
+{
+  "lazyyyyy.early_features": "Lazyyyyy 启动设置",
+  "lazyyyyy.early_features.desc": "这些设置在下次启动 Minecraft 时生效。选择“默认”即可让 Lazyyyyy 决定是否启用该功能。",
+  "lazyyyyy.early_features.faster_mixin": "加快 Mixin 加载",
+  "lazyyyyy.early_features.faster_mixin.desc": "加快启动时加载 Mixin 配置的速度。更改后需重启 Minecraft。",
+  "lazyyyyy.early_features.refmap_global_search": "在其他 JAR 中查找缺失的 refmap",
+  "lazyyyyy.early_features.refmap_global_search.desc": "仅当模组使用其他 JAR 提供的 refmap 时才建议开启。在本地找不到 refmap 时搜索所有 JAR，可能会拖慢启动。更改后需重启 Minecraft。",
+  "lazyyyyy.early_features.faster_module_resolver": "加快 Java 模块解析",
+  "lazyyyyy.early_features.faster_module_resolver.desc": "在 Java 17 和 21 上加快模块解析。更改后需重启 Minecraft。",
+  "lazyyyyy.early_features.retry_save": "未保存的启动设置",
+  "lazyyyyy.early_features.retry_save.desc": "保存失败后，再次尝试将更改写入磁盘。",
+  "lazyyyyy.early_features.retry_save.button": "重试保存",
+  "lazyyyyy.early_features.save_error": "无法保存启动设置：%s\n请解决上述问题后重试，也可以取消并稍后重试。"
+}
