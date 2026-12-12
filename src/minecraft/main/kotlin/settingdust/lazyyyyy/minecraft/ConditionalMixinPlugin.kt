@@ -5,11 +5,11 @@ import settingdust.lazyyyyy.util.MinecraftVersion
 
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
-annotation class RequiresMinecraft(val version: String)
+annotation class RequiresMinecraft(val version: MinecraftVersion)
 
 abstract class ConditionalMixinPlugin : IMixinConfigPlugin {
     private val requiredVersion = javaClass.getAnnotation(RequiresMinecraft::class.java)?.version
 
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean =
-        requiredVersion == null || MinecraftVersion.getCurrentVersionName() == requiredVersion
+        requiredVersion?.isCurrent != false
 }

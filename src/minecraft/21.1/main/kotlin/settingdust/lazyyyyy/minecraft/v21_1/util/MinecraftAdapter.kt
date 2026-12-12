@@ -5,6 +5,6 @@ import settingdust.lazyyyyy.util.MinecraftVersion
 
 class MinecraftAdapter : MinecraftAdapterService {
     init {
-        MinecraftVersion.V1211.requireCurrent()
+        MinecraftVersion.V1_21.requireCurrent()
     }
 }

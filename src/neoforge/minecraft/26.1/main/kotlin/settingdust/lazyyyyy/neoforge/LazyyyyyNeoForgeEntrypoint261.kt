@@ -6,7 +6,7 @@ import settingdust.lazyyyyy.util.MinecraftVersion
 
 class LazyyyyyNeoForgeEntrypoint261 : Entrypoint {
     init {
-        MinecraftVersion.V261.requireCurrent()
+        MinecraftVersion.V26.requireCurrent()
         @Suppress("RedundantRequireNotNullCall")
         requireNotNull(MOD_BUS)
     }

@@ -1,24 +1,21 @@
 package settingdust.lazyyyyy.util;
 
 import java.util.Arrays;
+import java.util.function.Predicate;
 
 public enum MinecraftVersion {
-    V1201("1.20.1"),
-    V1211("1.21"),
-    V261("26.1");
+    V1_20_1("1.20.1"::equals),
+    V1_21(name -> name.equals("1.21") || name.startsWith("1.21.")),
+    V26(name -> name.startsWith("26."));
 
-    private final String versionPrefix;
+    private final Predicate<String> matcher;
 
-    MinecraftVersion(String versionPrefix) {
-        this.versionPrefix = versionPrefix;
-    }
-
-    public String getVersionPrefix() {
-        return versionPrefix;
+    MinecraftVersion(Predicate<String> matcher) {
+        this.matcher = matcher;
     }
 
     public boolean matches(String versionName) {
-        return versionName.startsWith(versionPrefix);
+        return matcher.test(versionName);
     }
 
     public boolean isCurrent() {

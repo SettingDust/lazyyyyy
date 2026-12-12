@@ -5,7 +5,7 @@ import settingdust.lazyyyyy.util.MinecraftVersion;
 
 public class NeoForgeAdapter261 implements NeoForgeAdapter {
     public NeoForgeAdapter261() {
-        MinecraftVersion.V261.requireCurrent();
+        MinecraftVersion.V26.requireCurrent();
     }
 
     @Override

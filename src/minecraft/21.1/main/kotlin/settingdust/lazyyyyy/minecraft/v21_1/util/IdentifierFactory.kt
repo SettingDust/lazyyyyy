@@ -7,7 +7,7 @@ import settingdust.lazyyyyy.util.MinecraftVersion
 
 class IdentifierFactory : IdentifierFactoryService {
     init {
-        MinecraftVersion.V1211.requireCurrent()
+        MinecraftVersion.V1_21.requireCurrent()
     }
 
     @Suppress("CAST_NEVER_SUCCEEDS")

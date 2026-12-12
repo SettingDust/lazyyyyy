@@ -15,7 +15,7 @@ import settingdust.lazyyyyy.minecraft.config.FeatureConfigUiFactory
 import settingdust.lazyyyyy.util.MinecraftVersion
 
 class FeatureConfigUiFactory20_1 : FeatureConfigUiFactory {
-    init { MinecraftVersion.V1201.requireCurrent() }
+    init { MinecraftVersion.V1_20_1.requireCurrent() }
     override fun create(): Config = EarlyFeatures()
     override fun translate(key: String, vararg args: Any): String = I18n.get(key, *args)
 }
