@@ -8,22 +8,16 @@ Fabric 和 NeoForge 1.21.1 开启普通实体延迟加载时，lazy_entity_rende
 
 建表时只为延迟项准备任务。首次渲染请求触发入队，队列满时跳过本次绘制，后续请求重试。普通 Map 查询可同步构造、接管排队任务或等待已开始的构造。
 
-任务成功进入容量 32 的 Channel 后，启动一个协程取出并执行队首任务。并行度由 Dispatchers.Default 决定，同一个 Slot 复用进行中的任务。EMF 的模型绑定和 ETF 的共享缓存存在并发风险。此前的[并行基准](../../benchmarks/entity-models/renderer-async-parallel-2026-12-13.md)使用固定数量的消费者。
+任务成功进入容量 32 的 Channel 后，启动一个协程取出并执行队首任务。并行度由 Dispatchers.Default 决定，同一个 Slot 复用进行中的任务。EMF 的模型绑定和 ETF 的共享缓存存在并发风险。此前的并行基准使用固定数量的消费者。
 
 渲染请求用 tryLock，不等任务，不在拒绝时内联。首次请求返回 false；下次请求或同步查询消费完成结果，沿用事件重入规则。同步查询仍在调用线程通知；不是全局主线程事件保证。任务异常由下次消费原样抛出，不默默隐藏实体。可见性检查早于视锥剔除，可能提前调度。
 
-复现：在根目录使用 JBR 25，先离线 build，再换用唯一的 benchName。
-```powershell
-./gradlew.bat --offline --no-configuration-cache -I benchmarks/entity-models/client.gradle -PbenchName=lazy-base-allasync -PbenchProfile=base -PasyncAll runVersionFabric211Client
-./gradlew.bat --offline --no-configuration-cache -I benchmarks/entity-models/client.gradle -PbenchName=lazy-mods-allasync -PbenchProfile=mods -PasyncAll runVersionFabric211Client
-./gradlew.bat --offline --no-configuration-cache -I benchmarks/entity-models/client.gradle -PbenchName=lazy-fresh-allasync -PbenchProfile=fresh -PasyncAll runVersionFabric211Client
-```
 
 全表探针主动请求全部 129 个键，记录各 Provider 的耗时、线程和异常。任务共用原始 Context 和 ModelSet。
 
 ## 历史基线（单消费者，未测并行构造）
 
-Fabric 1.21.1 三组真实客户端全表压力测试均完成：原版、EMF＋ETF、EMF＋ETF＋Fresh Animations 各 129/129 成功，失败数均为 0，执行线程均为 DefaultDispatcher-worker-1。总历时分别为 186.977 ms、214.100 ms、993.292 ms。EMF＋ETF 单 Provider 均值/P95/最大为 0.624/2.581/5.521 ms；加入 Fresh Animations 后为 7.289/25.605/40.667 ms。完整记录与测试边界见 [压力测试报告](../../benchmarks/entity-models/renderer-async-pressure-2026-12-13.md) 及报告链接的三份 CSV。客户端未进入存档或渲染世界；此结果不能证明游戏内实体渲染、资源重载竞争或全面模组兼容。
+Fabric 1.21.1 三组真实客户端全表压力测试均完成：原版、EMF＋ETF、EMF＋ETF＋Fresh Animations 各 129/129 成功，失败数均为 0，执行线程均为 DefaultDispatcher-worker-1。总历时分别为 186.977 ms、214.100 ms、993.292 ms。EMF＋ETF 单 Provider 均值/P95/最大为 0.624/2.581/5.521 ms；加入 Fresh Animations 后为 7.289/25.605/40.667 ms。客户端未进入存档或渲染世界；此结果不能证明游戏内实体渲染、资源重载竞争或全面模组兼容。
 
 ## 离线验证
 

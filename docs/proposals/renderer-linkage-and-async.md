@@ -12,7 +12,7 @@
 |1.21.1|129|105（97）|24|
 |26.1.2|155|114（105）|41|
 
-[已有基准](../../benchmarks/entity-models/renderer-diagnostics.md)的 Fresh 冷工厂 JFR 中，97 个 owner 里有 94 个出现在 ProviderAccess 下的类加载记录。这只是候选覆盖，不是可避免的加载量。相同 owner 可对应不同常量池句柄。
+此前基准的 Fresh 冷工厂 JFR 中，97 个 owner 里有 94 个出现在 ProviderAccess 下的类加载记录。这只是候选覆盖，不是可避免的加载量。相同 owner 可对应不同常量池句柄。
 
 JBR 25 独立探针（javac --release 17，默认和 -Xverify:all）：接口 Provider.make(Object): Base；用不同 JVM 分别读取静态 Provider 字段，再调用 make。直接 Target::new 以及静态桥内 return new Target(c) 都在读取字段结束前加载 Target；静态桥内 Provider original = Target::new; return original.make(c) 推迟到 make。用 -Xlog:class+load=info 观察类加载而非构造或静态初始化。此结论仍需在游戏变换链验证。
 

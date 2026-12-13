@@ -1,1 +1,0 @@
-{"required":true,"package":"bench.mixin","compatibilityLevel":"JAVA_21","client":["MenuProbe","ProviderAccess","DispatcherProbe","BakeProbe","LayerProbe"],"injectors":{"defaultRequire":1}}
