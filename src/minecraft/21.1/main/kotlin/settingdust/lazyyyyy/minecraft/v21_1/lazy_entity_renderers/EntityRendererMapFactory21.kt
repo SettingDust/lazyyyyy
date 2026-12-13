@@ -11,11 +11,16 @@ class EntityRendererMapFactory21 : EntityRendererMapFactory {
     init { MinecraftVersion.V1_21.requireCurrent() }
 
     @Suppress("UNCHECKED_CAST")
-    override fun create(providers: Map<*, *>, context: EntityRendererProvider.Context) = LazyRendererMap.create(
-        "entity", providers as Map<EntityType<*>, EntityRendererProvider<*>>,
-        { RendererExclusions.allowsEntity(BuiltInRegistries.ENTITY_TYPE.getKey(it)) },
-        RendererEvents.ENTITY_RENDERER_CREATED, { Lazyyyyy.LOGGER.warn(it) }
-    ) { it.create(context) }
+    override fun create(providers: Map<*, *>, context: EntityRendererProvider.Context): Map<*, *> {
+        providers as Map<EntityType<*>, EntityRendererProvider<*>>
+        val async = RendererPlugin21.asyncEnabled
+        return LazyRendererMap.createWithAsync(
+            "entity", providers,
+            { RendererExclusions.allowsEntity(BuiltInRegistries.ENTITY_TYPE.getKey(it)) },
+            RendererEvents.ENTITY_RENDERER_CREATED, { Lazyyyyy.LOGGER.warn(it) },
+            { if (async) AsyncRenderers.prepare(it, context) else null }
+        ) { it.create(context) }
+    }
 
     @Suppress("UNCHECKED_CAST")
     override fun notifyCreated(renderers: Map<*, *>) {

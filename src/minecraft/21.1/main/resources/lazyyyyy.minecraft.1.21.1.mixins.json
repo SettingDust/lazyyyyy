@@ -8,6 +8,8 @@
     "ResourceLocationMixin"
   ],
   "client": [
-    "lazy_entity_renderers.EntityRenderersMixin"
+    "lazy_entity_renderers.EntityRenderersMixin",
+    "lazy_entity_renderers.async.DispatcherAccessor",
+    "lazy_entity_renderers.async.LevelRendererMixin"
   ]
 }

@@ -122,6 +122,9 @@ val hash4j = multiversionDependencies.create("hash4j") {
 val coroutinesDebug = multiversionDependencies.create("coroutinesDebug") {
     group = "org.jetbrains.kotlinx"; artifact = "kotlinx-coroutines-debug"; version = "1.11.0"
 }
+val coroutinesCore = multiversionDependencies.create("coroutinesCore") {
+    group = "org.jetbrains.kotlinx"; artifact = "kotlinx-coroutines-core-jvm"; version = "1.11.0"
+}
 val betterLog4j = multiversionDependencies.create("betterLog4jConfig") {
     group = "maven.modrinth"; artifact = "better-log4j-config"; version = "XdsEPYxN"
 }
@@ -360,6 +363,7 @@ cloche {
             implementation.add(target.preloading())
             implementation.add(betterLog4j.resolve(rootOwner))
             implementation.add(coroutinesDebug.resolve(rootOwner))
+            implementation.add(coroutinesCore.resolve(rootOwner))
             implementation.add(hash4j.resolve(rootOwner))
         }
     }
@@ -385,6 +389,7 @@ cloche {
             modCompileOnly(target, rootOwner, entityTextureFeatures)
             modImplementation(target, rootOwner, klf)
             implementation.add(coroutinesDebug.resolve(rootOwner))
+            implementation.add(coroutinesCore.resolve(rootOwner))
             implementation.add(hash4j.resolve(rootOwner))
             compileOnly.add(mixinExtrasCommon)
             compileOnly.add("net.lenni0451:Reflect:1.6.3")

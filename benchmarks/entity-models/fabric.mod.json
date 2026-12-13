@@ -1,0 +1,1 @@
+{"schemaVersion":1,"id":"renderer_bench","version":"1.0.0","environment":"client","mixins":["renderer-bench.mixins.json"],"depends":{"minecraft":"1.21.1"}}

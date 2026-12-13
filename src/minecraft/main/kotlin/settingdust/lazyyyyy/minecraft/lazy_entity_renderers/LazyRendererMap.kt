@@ -1,7 +1,16 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import settingdust.lazyyyyy.minecraft.util.Event
+
+fun interface RendererTaskScheduler {
+    /** Enqueue without blocking; return false when the bounded queue is full. */
+    fun trySchedule(task: () -> Unit): Boolean
+}
 
 class LazyRendererMap<K : Any, R : Any> private constructor(
     private val category: String,
@@ -11,6 +20,10 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
     override val size get() = slots.size
     override fun containsKey(key: K) = slots.containsKey(key)
     override fun get(key: K): R? = slots[key]?.value
+
+    /** Schedules only prepared, resource-independent work. False skips this draw.
+     * Unknown keys keep the normal dispatcher path. */
+    fun requestForRendering(key: K, scheduler: RendererTaskScheduler): Boolean = slots[key]?.request(scheduler) ?: true
 
     override val entries: Set<Map.Entry<K, R>> = object : AbstractSet<Map.Entry<K, R>>() {
         override val size get() = slots.size
@@ -34,17 +47,69 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
         override fun toString() = "$key=$value"
     }
 
-    private class Slot<R : Any>(private var factory: (() -> R)?, private var notify: ((R) -> Unit)?) {
+    private class Slot<R : Any>(
+        private var factory: (() -> R)?,
+        private var background: (() -> R)?,
+        private var notify: ((R) -> Unit)?
+    ) {
+        private val lock = ReentrantLock()
+        private var pending: Creation<R>? = null
         @Volatile private var ready: R? = null
         private var creating: R? = null
 
         val value: R get() = ready ?: resolve()
 
-        @Synchronized
+        fun request(scheduler: RendererTaskScheduler): Boolean {
+            if (ready != null) return true
+            if (!lock.tryLock()) return false
+            try {
+                if (ready != null || creating != null) return true
+                val task = pending
+                if (task != null) {
+                    val result = task.result.getNow(null) ?: return false
+                    pending = null
+                    publish(result.getOrThrow())
+                    return true
+                }
+                if (factory == null) return false // Reentrant synchronous construction.
+                val create = background ?: return true // Normal dispatcher lookup remains synchronous.
+                val next = Creation(create)
+                val requestingThread = Thread.currentThread()
+                var scheduling = true
+                var ranInline = false
+                val accepted = scheduler.trySchedule {
+                    if (Thread.currentThread() === requestingThread && scheduling) ranInline = true
+                    else next.run()
+                }
+                scheduling = false
+                if (accepted && !ranInline) pending = next
+                return false
+            } finally {
+                lock.unlock()
+            }
+        }
+
         private fun resolve(): R {
-            ready?.let { return it }
-            // A creation listener may look up this same renderer.
-            creating?.let { return it }
+            val task = lock.withLock {
+                ready?.let { return it }
+                creating?.let { return it } // Listener re-entry.
+                pending ?: return createNow()
+            }
+            // Claim queued work, or wait outside the lock for a running factory, never for publication.
+            task.run()
+            val result = task.result.join()
+            return lock.withLock {
+                if (pending === task) {
+                    pending = null
+                    publish(result.getOrThrow())
+                } else {
+                    // A competing reader already consumed this same attempt.
+                    result.getOrThrow()
+                }
+            }
+        }
+
+        private fun createNow(): R {
             val create = checkNotNull(factory) { "Recursive renderer construction" }
             factory = null
             val renderer = try {
@@ -53,6 +118,12 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
                 factory = create
                 throw failure
             }
+            return publish(renderer)
+        }
+
+        private fun publish(renderer: R): R {
+            factory = null
+            background = null
             creating = renderer
             try {
                 notify?.invoke(renderer)
@@ -62,6 +133,21 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
                 ready = renderer
             }
             return renderer
+        }
+    }
+
+    // A worker only completes this attempt. It cannot publish into a replaced map.
+    private class Creation<R : Any>(private val create: () -> R) : Runnable {
+        private val owner = AtomicReference<Thread>()
+        val result = CompletableFuture<Result<R>>()
+
+        override fun run() {
+            val current = Thread.currentThread()
+            if (owner.compareAndSet(null, current)) {
+                result.complete(runCatching(create))
+            } else {
+                check(owner.get() !== current || result.isDone) { "Recursive renderer construction" }
+            }
         }
     }
 
@@ -78,18 +164,27 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
         private val reported = ConcurrentHashMap.newKeySet<String>()
 
         fun <K : Any, P, R : Any> create(
+            category: String, providers: Map<K, P>, defer: (K) -> Boolean,
+            event: Event<(K, R) -> Unit>, warn: (String) -> Unit, createRenderer: (P) -> R
+        ): Map<K, R> = createWithAsync(category, providers, defer, event, warn, { null }, createRenderer)
+
+        fun <K : Any, P, R : Any> createWithAsync(
             category: String,
             providers: Map<K, P>,
             defer: (K) -> Boolean,
             event: Event<(K, R) -> Unit>,
             warn: (String) -> Unit,
+            prepare: (P) -> (() -> R)?,
             createRenderer: (P) -> R
         ): Map<K, R> {
             val slots = LinkedHashMap<K, Slot<R>>(providers.size)
             providers.forEach { [key, provider] ->
-                val slot = Slot({ createRenderer(provider) }) { event.invoker(key, it) }
+                val lazy = defer(key)
+                val slot = Slot({ createRenderer(provider) }, if (lazy) prepare(provider) else null) {
+                    event.invoker(key, it)
+                }
                 slots[key] = slot
-                if (!defer(key)) slot.value
+                if (!lazy) slot.value
             }
             return LazyRendererMap(category, slots, warn)
         }

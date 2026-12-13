@@ -52,6 +52,11 @@ object LazyyyyyMixinConfig : FeatureConfig {
             "Enable lazy on-demand loading for normal entity renderers."
         )
         registerFeature(
+            "lazy_entity_renderers.async", true,
+            "Experimental: construct lazy entity renderers asynchronously during world draws on 1.21.1.",
+            "Requires lazy entities. Restart required."
+        )
+        registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES,
             true,
             "Enable lazy on-demand loading for block entity renderers."
