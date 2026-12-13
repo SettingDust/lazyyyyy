@@ -1,13 +1,31 @@
-# 客户端渲染器的创建与首次访问
+# 客户端渲染器的创建与模组兼容
 
-Minecraft 1.20.1 和 1.21.1 的版本清单各列出实体和方块实体两组工厂与分派器。26.1 的 `client` 为空，该版本虽提供配置服务，版本清单没有安装这些工厂包装。[1.20.1 清单](../../src/minecraft/20.1/main/resources/lazyyyyy.minecraft.20.1.mixins.json) · [1.21.1 清单](../../src/minecraft/21.1/main/resources/lazyyyyy.minecraft.1.21.1.mixins.json) · [26.1 清单](../../src/minecraft/26.1/main/resources/lazyyyyy.minecraft.26.1.mixins.json)
+## Event
 
-| 调用条件 | 工厂与查询行为 |
-| --- | --- |
-| 普通实体或方块实体建立渲染器表 | 当前两个按类型判断的函数均在取得注册表键的位置直接返回 `false`。即使开启子选项，工厂也立即调用原提供器。后面的排除名单与命名空间判断未执行。 |
-| 玩家渲染器 | 总开关、玩家子选项均开启，严格兼容关闭，且未检测到 Botania、Curios、Entity Model Features（`entity_model_features` 或 `emf`）、Iris、Oculus、TenshiLib 时，工厂才返回按需代理。其余情况直接调用原工厂。 |
+通用 Kotlin `Event<T>` 参考 Fabric 和 Preloading Tricks 的事件接口。监听器通过 `register` 或 `+=` 全局注册，事件通过 `invoker` 按注册顺序调用监听器。
 
-Fabric 客户端入口调用 `bootstrap`，读取排除配置并记录策略。版本 Mixin 清单的加载另见[根构建配置](../../build.gradle.kts)。[客户端入口](../../src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabric.kt) · [初始化](../../src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/lazy_entity_renderers/LazyEntityRenderers.kt)
-| 重载后按键读取按需项 | 分派器包装新表。读取遇到代理会同步调用 `resolveNow()`，成功后把真实渲染器写回该键，重复查询复用它。首次求值抛错会传给调用方，未成功赋值的代理仍可重试。 |
+## 渲染器创建回调
 
-`config/lazyyyyy.mixins.properties` 中，总开关、普通实体、方块实体、严格兼容默认开启，玩家默认关闭。显式开启玩家选项仍须通过运行时的严格兼容和冲突模组检查。[配置定义](../../src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/LazyyyyyMixinConfig.kt) · [兼容策略](../../src/minecraft/main/kotlin/settingdust/lazyyyyy/minecraft/lazy_entity_renderers/RendererCompatPolicy.kt) · [工厂](../../src/minecraft/20.1/main/java/settingdust/lazyyyyy/mixin/minecraft/v20/lazy_entity_renderers/EntityRenderersMixin.java) · [代理求值](../../src/minecraft/20.1/main/kotlin/settingdust/lazyyyyy/minecraft/v20_1/lazy_entity_renderers/OnDemandRenderers.kt) · [玩家映射](../../src/minecraft/main/java/settingdust/lazyyyyy/minecraft/lazy_entity_renderers/LazyPlayerRendererMap.java)
+`RendererEvents` 按渲染器类别提供三个全局事件：
+
+- `ENTITY_RENDERER_CREATED`：实体类型和实体渲染器。
+- `BLOCK_ENTITY_RENDERER_CREATED`：方块实体类型和方块实体渲染器。
+- `PLAYER_RENDERER_CREATED`：皮肤键和玩家渲染器。
+
+无论立即创建还是延迟创建，真实渲染器创建成功后都触发对应回调。再次访问缓存的实例不重复触发。资源重载时不重复注册监听器，新创建的渲染器仍触发回调。
+
+## 延迟加载
+
+对启用延迟加载的类型，首次请求渲染器时才同步调用 Provider，并缓存返回的真实实例。渲染器表保留原生 Map 的行为，不向调用方暴露代理或占位对象。
+
+## 遍历
+
+允许正常遍历渲染器表。仅遍历键不创建渲染器，读取值时按需创建。遍历时记录包含调用位置的警告，避免同一位置重复刷屏，不自动识别模组 ID。
+
+## 模组兼容
+
+保持 Forge 和 NeoForge 原生的 `AddLayers` 发布流程，不重发或模拟事件。
+
+对全量遍历渲染器的模组逐个适配。只将适合逐个渲染器执行的逻辑移到创建回调，保留原监听器中的其他逻辑。未适配的模组仍可正常遍历，即使这会提前创建全部渲染器。
+
+如果模组依赖某个渲染器构造时产生的副作用，可以指定该类型立即创建。

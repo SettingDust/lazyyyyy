@@ -6,14 +6,13 @@ import settingdust.lazyyyyy.Lazyyyyy
 import settingdust.lazyyyyy.util.ServiceLoaderUtil
 
 interface LazyEntityRenderersConfig {
-    companion object :
-        LazyEntityRenderersConfig by ConfigApi.registerAndLoadConfig({
-            ServiceLoaderUtil.findService(
-                LazyEntityRenderersConfig::class.java
-            ) as Config
-        }) as LazyEntityRenderersConfig {
-            val ID = Lazyyyyy.id("lazy_entity_renderers")
-        }
+    companion object {
+        val ID by lazy { Lazyyyyy.id("lazy_entity_renderers") }
+
+        fun register() = ConfigApi.registerAndLoadConfig({
+            ServiceLoaderUtil.findService(LazyEntityRenderersConfig::class.java) as Config
+        }) as LazyEntityRenderersConfig
+    }
 
     var excludedEntityTypes: Iterable<*>
 

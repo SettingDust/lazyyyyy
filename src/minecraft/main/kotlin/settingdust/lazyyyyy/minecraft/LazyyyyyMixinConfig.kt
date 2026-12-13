@@ -3,7 +3,6 @@ package settingdust.lazyyyyy.minecraft
 import org.apache.logging.log4j.LogManager
 import settingdust.lazyyyyy.api.config.FeatureConfig
 import settingdust.lazyyyyy.api.config.FeatureDefinition
-import settingdust.lazyyyyy.util.LoaderAdapter
 import settingdust.lazyyyyy.util.TriState
 import settingdust.lazyyyyy.util.config.ConfigIO
 import settingdust.lazyyyyy.util.config.FeatureEvaluator
@@ -20,7 +19,6 @@ object LazyyyyyMixinConfig : FeatureConfig {
     const val FEATURE_LAZY_ENTITY_RENDERERS_ENTITIES = "lazy_entity_renderers.entities"
     const val FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES = "lazy_entity_renderers.block_entities"
     const val FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS = "lazy_entity_renderers.players"
-    const val FEATURE_LAZY_ENTITY_RENDERERS_STRICT_COMPAT = "lazy_entity_renderers.strict_compat"
 
     private val logger = LogManager.getLogger()
 
@@ -60,24 +58,8 @@ object LazyyyyyMixinConfig : FeatureConfig {
         )
         registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS,
-            false,
-            "Enable lazy on-demand loading for player renderers. Disabled by default for compatibility."
-        )
-        registerFeature(
-            FEATURE_LAZY_ENTITY_RENDERERS_STRICT_COMPAT,
             true,
-            "Prefer compatibility over aggressive renderer laziness."
-        )
-
-        registerDisableCondition(
-            FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS,
-            {
-                LoaderAdapter.getInstance().isModLoaded("entity_model_features") ||
-                        LoaderAdapter.getInstance().isModLoaded("emf") ||
-                        LoaderAdapter.getInstance().isModLoaded("curios") ||
-                        LoaderAdapter.getInstance().isModLoaded("botania")
-            },
-            "high-risk renderer mods are loaded"
+            "Enable lazy on-demand loading for player renderers where supported."
         )
     }
 

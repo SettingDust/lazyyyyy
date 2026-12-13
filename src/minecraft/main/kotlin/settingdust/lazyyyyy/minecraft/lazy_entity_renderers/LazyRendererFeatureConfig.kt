@@ -14,7 +14,4 @@ object LazyRendererFeatureConfig {
 
     val players: Boolean
         get() = enabled && LazyyyyyMixinConfig.isFeatureEnabled(LazyyyyyMixinConfig.FEATURE_LAZY_ENTITY_RENDERERS_PLAYERS)
-
-    val strictCompat: Boolean
-        get() = enabled && LazyyyyyMixinConfig.isFeatureEnabled(LazyyyyyMixinConfig.FEATURE_LAZY_ENTITY_RENDERERS_STRICT_COMPAT)
 }

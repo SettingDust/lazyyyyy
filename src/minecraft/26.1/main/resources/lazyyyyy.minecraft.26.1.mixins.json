@@ -2,12 +2,12 @@
   "required": true,
   "minVersion": "0.8",
   "package": "settingdust.lazyyyyy.mixin.minecraft.v26",
-  "compatibilityLevel": "JAVA_21",
-  "refmap": "lazyyyyy.refmap.json",
-  "mixinextras": {
-    "minVersion": "0.5.3"
-  },
+  "plugin": "settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererPlugin26",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "IdentifierMixin"
   ],
-  "client": []
+  "client": [
+    "lazy_entity_renderers.EntityRenderDispatcherMixin"
+  ]
 }

@@ -7,9 +7,11 @@ import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.validation.minecraft.ValidatedIdentifier
 import net.minecraft.resources.ResourceLocation
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyEntityRenderersConfig
+import settingdust.lazyyyyy.util.MinecraftVersion
 
 class LazyEntityRenderersConfig21_1 : Config(LazyEntityRenderersConfig.ID as ResourceLocation),
     LazyEntityRenderersConfig {
+    init { MinecraftVersion.V1_21.requireCurrent() }
 
     @NonSync
     @Comment("Entity type IDs to skip lazy loading (force eager creation). Format: namespace:path, e.g. minecraft:zombie")
