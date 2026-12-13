@@ -2,7 +2,9 @@
 
 ## 已实现的实验
 
-Fabric 和 NeoForge 1.21.1 开启普通实体延迟加载时，lazy_entity_renderers.async 默认开启。已有 false 设置仍生效。EMF 和 ETF 环境也执行异步构造，不做线程兼容保护；若其与后台构造不兼容，异常直接暴露，可能中断当前绘制或资源加载。
+1.20.1、1.21.1 和 26.1 的普通实体延迟加载默认开启 lazy_entity_renderers.async，已有 false 设置仍生效。EMF 和 ETF 不自动回退。构造异常在消费时抛出，但模型元数据错绑可能没有异常。
+
+1.20.1 和 1.21.1 默认启用 `entity_model_features.root_binding`。在 Mixin 合并后，补丁把 EMFModelHandler 与 Model 中对 `EMFManager.lastCreatedRootModelPart` 的读写改为线程局部访问。原先写 null 的位置调用 remove()。同一线程仍只有一个槽位，嵌套写入仍会覆盖前值，异常跳过清空时也不会额外清理。26.1 在插件中跳过这两个 Mixin。
 
 普通延迟项默认在后台调用 create(context)。实现 AsyncRendererProvider 后可返回替代任务或以 null 退出异步。旧表任务仍可运行，捕获的资源可能已失效。涉及 GPU、主线程回调或资源释放的工厂仍有风险。
 
@@ -21,6 +23,8 @@ Fabric 1.21.1 三组真实客户端全表压力测试均完成：原版、EMF＋
 
 ## 离线验证
 
+[根模型隔离测试](../../tests/renderer-async/ModelRootBindingTest.java) 对四份旧版 EMF 3.3.16 的原始处理器和回调字节码执行改写，每份替换一次读取、三次写入。双线程交错读写及清空通过 1,000 轮。未验证客户端实际合并顺序或画面。
+
 Fabric 和 NeoForge 1.21.1 的生产调度器在 JVM 可用处理器数为 1、2、16 时分别验证了 1、2、4 个任务同时进入执行区。测试最多提交 4 个阻塞任务。
 
 JBR 25 下分别加载 Fabric 和 NeoForge 1.21.1 的生产 Kotlin 类，使用同一份原版命名客户端依赖。[默认调度测试](../../tests/renderer-async/DefaultProviderTest.java) 各跑 100 轮，后台和调用线程同步起跑，分别构造 PigRenderer。模型集只提供本体和鞍具两层。每组验证 100 次默认异步、100 次显式退出和 200 次调用线程发布。[Slot 测试](../../tests/renderer-async/RendererAsyncTest.kt) 各通过 100 轮争用。
@@ -32,7 +36,9 @@ JBR 25 下分别加载 Fabric 和 NeoForge 1.21.1 的生产 Kotlin 类，使用�
 对象：Fabric EMF 3.3.16、ETF 7.2.9。下列偏移仅对被审查版本有效。
 
 - [xplat EMF](../../xplat/src/main/java/settingdust/lazyyyyy/mixin/lazy_entity_renderers/entity_model_features/EMFManagerMixin.java) 同步 amountOfLayerAttempts、改用 CopyOnWriteArrayList 储存 loadingExceptions。新版计数已在 EMFModelHandler，类型为 ConcurrentHashMap。旧 [ETF 补丁](../../xplat/src/main/java/settingdust/lazyyyyy/mixin/entity_sound_features/async_sound_events/entity_texture_features/ETFManagerMixin.java) 位于异步音效路径，只处理目录缓存。不能照搬字段注入。
-- MixinEntityModelLoader 返回路径调用 EMFModelHandler.injectIntoModelRootGetter（187/762 写 EMFManager.lastCreatedRootModelPart），MixinModel.emf$discoverEMFModel 在模型构造时读取、绑定、清空（8/11/15）。A 烘焙、B 烘焙、A 构造即可错绑。只锁 bakeLayer 不足。
+- EMF 3.3.16（1.20.1 Fabric/Forge、1.21.1 Fabric/NeoForge）：EntityModelSet.bakeLayer 返回时，MixinEntityModelLoader.emf$injectModelLoad 在字节码位置 19 调用 EMFModelHandler.injectIntoModelRootGetter。它在 187 清空静态 EMFManager.lastCreatedRootModelPart，747 创建根，754 检查 containsCustomModel，成立时在 762 写入根。之后 Model 构造尾部的 MixinModel.emf$discoverEMFModel 在 8 读取、11 存入实例 emf$thisEMFModelRoot、15 清空静态字段。没有检查根的归属。
+- 可达交错：A 写入根 A，B 写入根 B，A 构造尾取走 B 并清空，B 构造尾读到 null。B 仅清空也可能让 A 漏绑。错误的是 EMF 元数据，不是 bakeLayer 返回值。1.21.1 Fabric 的 MixinLivingEntityRenderer.emf$getTextureRedirect 据此取顶层 JEM 纹理，emf$grabEntity 据此设置 isMainModel。只锁 bakeLayer 或添加 volatile 不能覆盖消费窗口。这里是静态分析，未在游戏中复现。
+- 26.1 Fabric/NeoForge 的同版 EMF 仍写该字段，但构造尾直接从 ModelPart 实参或 EMFModelPart.getRoot() 绑定（23/48），52 仅清空。检查这两份 JAR 未发现该字段读取；不代表其他共享状态安全。
 - remapVanillaModelId 依赖 traderLlamaHappened、lastUndeadHorse 的顺序。currentSpecifiedModelLoading 已是 ThreadLocal，但仍需在 finally 恢复嵌套上下文。cache_JemDataByFileName 是 HashMap，缓存对象本身还需隔离。
 - setupAnimationsFromJemToModel 写全局 isAnimationValidationPhase，VariableRegistry.lambda$new$3 读取。仅改变写端不能隔离验证态。
 - EMFModelPartRoot.discoverAndInitVariants → ETFApi.getVariantSupplierOrNull → ETFVariantSuffixProvider.getVariantProviderOrNull → PropertiesRandomProvider.of。ETFDirectory.getDirectoryOf 可写 ETF_DIRECTORY_CACHE（HashMap），grabSpecialProperties 分支还会改配置与集合。单后台线程也会和主线程竞争。

@@ -3,7 +3,6 @@ package settingdust.lazyyyyy.minecraft.v26_1.lazy_entity_renderers
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.EntityType
-import settingdust.lazyyyyy.Lazyyyyy
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.*
 import settingdust.lazyyyyy.util.MinecraftVersion
 
@@ -11,15 +10,16 @@ class EntityRendererMapFactory26 : EntityRendererMapFactory {
     init { MinecraftVersion.V26.requireCurrent() }
 
     @Suppress("UNCHECKED_CAST")
-    override fun create(providers: Map<*, *>, context: EntityRendererProvider.Context) = LazyRendererMap.create(
-        "entity", providers as Map<EntityType<*>, EntityRendererProvider<*>>,
-        { RendererExclusions.allowsEntity(BuiltInRegistries.ENTITY_TYPE.getKey(it)) },
-        RendererEvents.ENTITY_RENDERER_CREATED, { Lazyyyyy.LOGGER.warn(it) }
-    ) { it.create(context) }
+    override fun create(providers: Map<*, *>, context: EntityRendererProvider.Context) =
+        RendererTableFactory.entities(
+            providers as Map<EntityType<*>, EntityRendererProvider<*>>, context,
+            RendererEvents.ENTITY_RENDERER_CREATED, { BuiltInRegistries.ENTITY_TYPE.getKey(it) }
+        ) { it.create(context) }
 
-    @Suppress("UNCHECKED_CAST")
-    override fun notifyCreated(renderers: Map<*, *>) {
-        val created = RendererEvents.ENTITY_RENDERER_CREATED.invoker
-        (renderers as Map<EntityType<*>, EntityRendererValue>).forEach { [key, renderer] -> created(key, renderer) }
-    }
+    override fun notifyCreated(renderers: Map<*, *>) =
+        RendererTableFactory.notifyCreated(renderers, RendererEvents.ENTITY_RENDERER_CREATED)
+}
+
+interface AsyncRendererProvider : RendererTaskOverride<EntityRendererValue> {
+    override fun prepareRenderer(context: EntityRendererProvider.Context): (() -> EntityRendererValue)?
 }

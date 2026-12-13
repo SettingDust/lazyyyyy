@@ -3,10 +3,13 @@ package settingdust.lazyyyyy.minecraft
 import org.apache.logging.log4j.LogManager
 import org.objectweb.asm.tree.ClassNode
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo
+import settingdust.lazyyyyy.minecraft.entity_model_features.RootBindingPatch
 import settingdust.lazyyyyy.util.LoaderAdapter
+import settingdust.lazyyyyy.util.MinecraftVersion
 
 open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
     companion object {
+        private const val ROOT_BINDING = "settingdust.lazyyyyy.mixin.compat.entity_model_features.root_binding."
         private val PLATFORM_PREFIXES = setOf("fabric", "forge", "neoforge")
         private val MOD_REQUIRED_MIXINS = mapOf(
             "dynamic_trees" to "dynamictrees",
@@ -33,6 +36,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         if (LoaderAdapter.getInstance().hasEarlyErrors()) return false
         if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false
         if (!mixinClassName.startsWith(mixinPackage)) return true
+        if (mixinClassName.startsWith(ROOT_BINDING) && MinecraftVersion.V26.isCurrent) return false
 
         var relativeName = mixinClassName.removePrefix("${mixinPackage}.")
         // Remove platform prefixes
@@ -74,5 +78,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         mixinClassName: String,
         mixinInfo: IMixinInfo
     ) {
+        // The EMF constructor callback is only present after Mixin has merged it into Model.
+        if (mixinClassName.startsWith(ROOT_BINDING)) RootBindingPatch.applyTo(targetClass)
     }
 }

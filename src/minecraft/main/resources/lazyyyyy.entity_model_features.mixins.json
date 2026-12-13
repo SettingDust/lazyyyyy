@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "mixinextras": { "minVersion": "0.5.3" },
   "client": [
+    "entity_model_features.root_binding.ModelMixin",
+    "entity_model_features.root_binding.ModelHandlerMixin",
     "entity_model_features.variables.ModelVariableMixin",
     "entity_model_features.variables.ModelPartVariableMixin",
     "entity_model_features.animation.AnimationMixin",

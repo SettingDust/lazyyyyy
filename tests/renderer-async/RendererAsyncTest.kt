@@ -5,6 +5,7 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyRendererMap
+import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererGeneration
 import settingdust.lazyyyyy.minecraft.util.Event
 
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererTaskScheduler
@@ -23,7 +24,7 @@ private fun table(onCreate: (Any) -> Unit = {}, factory: () -> Any): Table {
         { key, value -> listeners.forEach { it(key, value) } }
     }
     event += { key, value -> check(key == "a"); onCreate(value) }
-    return LazyRendererMap.createWithAsync("test", mapOf("a" to factory), { true }, event, {}, { it }) { it() } as Table
+    return LazyRendererMap.createWithAsync("test", mapOf("a" to factory), { true }, event, {}, { it }, { it() }) as Table
 }
 
 private class Queue : Executor {
@@ -80,13 +81,93 @@ private fun failures() {
     }
 }
 
+private fun reloadTransition() {
+    class ConcreteRenderer(val key: String)
+    val queue = Queue()
+    val calls = mutableListOf<String>()
+    val published = mutableListOf<String>()
+    val event = Event<(String, Any) -> Unit> { { key, value ->
+        check((value as ConcreteRenderer).key == key)
+        published += key
+    } }
+    val keys = listOf("cached", "done", "queued", "cold", "sync")
+    fun construct(key: String): Any { calls += key; return ConcreteRenderer(key) }
+    fun build() = LazyRendererMap.createWithAsync(
+        "entity", keys.associateWith { it }, { true }, event, {},
+        { key -> if (key == "sync") null else ({ construct(key) }) }, ::construct
+    ) as Table
+    val old = build()
+    val cached = old.getValue("cached")
+    check(!old.requestForRendering("done", queue))
+    queue.drain()
+    check(!old.requestForRendering("queued", queue))
+    RendererGeneration.retire()
+    check(old["unknown"] == null && old.requestForRendering("unknown", queue))
+    check(old["cached"] === cached)
+    for (key in keys.drop(1)) {
+        check(!old.requestForRendering(key, queue))
+        check((old.getValue(key) as ConcreteRenderer).key == key)
+    }
+    queue.drain()
+    check(queue.tasks.isEmpty() && calls == keys)
+    check(old.values.map { (it as ConcreteRenderer).key } == keys)
+    check(old.entries.all { it.value === old[it.key] })
+    check(published == listOf("cached"))
+    val fresh = build()
+    check(fresh.getValue("sync") !== old["sync"] && fresh.getValue("done") !== old["done"])
+    check(published == listOf("cached", "sync", "done"))
+}
+
+private fun reloadDuringSync() {
+    val pool = Executors.newFixedThreadPool(2)
+    try {
+        for (inListener in listOf(false, true)) {
+            val generation = RendererGeneration.current
+            val entered = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val renderer = Any()
+            val count = AtomicInteger()
+            fun pause() {
+                entered.countDown()
+                check(release.await(5, SECONDS))
+            }
+            val event = Event<(String, Any) -> Unit> { { _, _ ->
+                count.incrementAndGet()
+                if (inListener) pause()
+            } }
+            val map = LazyRendererMap.createWithAsync(
+                "entity", mapOf("a" to Unit), { true }, event, {}, { null },
+                { if (!inListener) pause(); renderer }
+            )
+            val owner = pool.submit<Any> { map.getValue("a") }
+            check(entered.await(5, SECONDS))
+            val reload = pool.submit { RendererGeneration.retire() }
+            val deadline = System.nanoTime() + SECONDS.toNanos(5)
+            while (!generation.retired && System.nanoTime() < deadline) Thread.yield()
+            check(generation.retired && !reload.isDone)
+            if (inListener) check(map.getValue("a") === renderer)
+            release.countDown()
+            check(owner.get(5, SECONDS) === renderer)
+            reload.get(5, SECONDS)
+            check(map.getValue("a") === renderer)
+            check(count.get() == if (inListener) 1 else 0)
+        }
+    } finally {
+        pool.shutdownNow()
+    }
+}
+
 private fun concurrent() {
+    reloadTransition()
+    reloadDuringSync()
     val pool = Executors.newFixedThreadPool(5) { Thread(it).apply { isDaemon = true } }
     try {
         val main = Thread.currentThread()
-        val old = table({ error("stale worker published") }) { Any() }
+        val stale = AtomicInteger()
+        val old = table({ error("stale worker published") }) { stale.incrementAndGet() }
         val queue = Queue()
         check(!old.requestForRendering("a", queue))
+        RendererGeneration.retire()
         var published: Any? = null
         val fresh = table({ check(Thread.currentThread() === main); published = it }) {
             check(Thread.currentThread() !== main)
@@ -94,8 +175,36 @@ private fun concurrent() {
         }
         check(!fresh.requestForRendering("a", queue))
         pool.submit { queue.drain(); queue.drain() }.get(5, SECONDS)
+        check(stale.get() == 0 && !old.requestForRendering("a", queue))
+        check(old.getValue("a") == 1 && stale.get() == 1)
         check(published == null && fresh.requestForRendering("a", queue))
         check(published === fresh.getValue("a"))
+
+        for (takeover in listOf(false, true)) {
+            val generation = RendererGeneration.current
+            val started = CountDownLatch(1)
+            val finish = CountDownLatch(1)
+            val active = table {
+                started.countDown()
+                check(finish.await(5, SECONDS))
+                check(RendererGeneration.current === generation)
+                Any()
+            }
+            check(!active.requestForRendering("a", queue))
+            val owner = pool.submit { if (takeover) active.getValue("a") else queue.drain() }
+            check(started.await(5, SECONDS))
+            val reload = pool.submit { RendererGeneration.retire() }
+            val deadline = System.nanoTime() + SECONDS.toNanos(5)
+            while (!generation.retired && System.nanoTime() < deadline) Thread.yield()
+            check(generation.retired && !reload.isDone)
+            finish.countDown()
+            owner.get(5, SECONDS)
+            reload.get(5, SECONDS)
+            if (takeover) queue.drain()
+            check(RendererGeneration.current !== generation)
+            check(!active.requestForRendering("a", queue))
+            check(active.getValue("a") === active["a"])
+        }
 
         repeat(100) { round ->
             val entered = CountDownLatch(1)
@@ -122,6 +231,57 @@ private fun concurrent() {
     }
 }
 
+private fun synchronousRetryAfterWorkerFailure() {
+    val queue = Queue()
+    val failure = IllegalStateException()
+    var calls = 0
+    var events = 0
+    val map = table({ events++ }) {
+        if (++calls == 1) throw failure
+        Any()
+    }
+    check(!map.requestForRendering("a", queue))
+    queue.drain()
+    check(runCatching { map.getValue("a") }.exceptionOrNull() === failure)
+    check(events == 0)
+    val value = map.getValue("a")
+    check(map["a"] === value && calls == 2 && events == 1)
+}
+
+private fun crossKeyCallbacks() {
+    val pool = Executors.newFixedThreadPool(2) { Thread(it).apply { isDaemon = true } }
+    try {
+        for (async in listOf(true, false)) {
+            val entered = CountDownLatch(2)
+            val values = mapOf("a" to Any(), "b" to Any())
+            val events = AtomicInteger()
+            lateinit var map: Table
+            val event = Event<(String, Any) -> Unit> { listeners ->
+                { key, value -> listeners.forEach { it(key, value) } }
+            }
+            event += { key, value ->
+                events.incrementAndGet()
+                check(values[key] === value)
+                entered.countDown()
+                check(entered.await(5, SECONDS))
+                val other = if (key == "a") "b" else "a"
+                check(map.getValue(other) === values[other])
+            }
+            map = LazyRendererMap.createWithAsync("test", values, { true }, event, {}, { { it } }) { it } as Table
+            if (async) {
+                val queue = Queue()
+                values.keys.forEach { check(!map.requestForRendering(it, queue)) }
+                repeat(2) { queue.drain() }
+            }
+            val reads = values.keys.map { key -> pool.submit { check(map.getValue(key) === values[key]) } }
+            reads.forEach { it.get(5, SECONDS) }
+            check(events.get() == 2)
+        }
+    } finally {
+        pool.shutdownNow()
+    }
+}
+
 fun main() {
     val queue = Queue()
     val prepared = mutableListOf<String>()
@@ -140,6 +300,8 @@ fun main() {
 
     queueAndTakeover()
     failures()
+    synchronousRetryAfterWorkerFailure()
     concurrent()
+    crossKeyCallbacks()
     println("PASS renderer async slots (100 contention rounds)")
 }

@@ -5,11 +5,7 @@ import settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin
 import settingdust.lazyyyyy.minecraft.RequiresMinecraft
 import settingdust.lazyyyyy.util.MinecraftVersion
 
-@RequiresMinecraft(MinecraftVersion.V1_20_1)
-class RendererPlugin20 : LazyyyyyMixinPlugin()
-
-@RequiresMinecraft(MinecraftVersion.V1_21)
-class RendererPlugin21 : LazyyyyyMixinPlugin() {
+abstract class RendererPlugin : LazyyyyyMixinPlugin() {
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {
         if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false
         if (!mixinClassName.contains(".lazy_entity_renderers.async.")) return true
@@ -18,11 +14,17 @@ class RendererPlugin21 : LazyyyyyMixinPlugin() {
 
     companion object {
         val asyncEnabled by lazy {
-                LazyRendererFeatureConfig.entities &&
+            LazyRendererFeatureConfig.entities &&
                 LazyyyyyMixinConfig.shouldApplyFeature("lazy_entity_renderers.async")
         }
     }
 }
 
+@RequiresMinecraft(MinecraftVersion.V1_20_1)
+class RendererPlugin20 : RendererPlugin()
+
+@RequiresMinecraft(MinecraftVersion.V1_21)
+class RendererPlugin21 : RendererPlugin()
+
 @RequiresMinecraft(MinecraftVersion.V26)
-class RendererPlugin26 : LazyyyyyMixinPlugin()
+class RendererPlugin26 : RendererPlugin()

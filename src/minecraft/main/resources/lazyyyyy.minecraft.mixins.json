@@ -10,6 +10,7 @@
   "mixins": [
   ],
   "client": [
+    "lazy_entity_renderers.async.ReloadableResourceManagerMixin",
     "lazy_entity_renderers.EntityRenderersMixin",
     "lazy_entity_renderers.BlockEntityRenderersMixin"
   ]

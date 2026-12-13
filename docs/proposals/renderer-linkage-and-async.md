@@ -1,6 +1,6 @@
 # Renderer 类延迟链接与异步请求（实验提案）
 
-只涉及普通实体。1.21.1 默认启用异步构造，依赖延迟实体表。延迟链接仍处于提案阶段。
+1.20.1、1.21.1 和 26.1 的普通实体默认启用异步构造，依赖延迟实体表。延迟链接仍处于提案阶段。
 
 ## 证据与边界
 
@@ -27,13 +27,13 @@ JBR 25 独立探针（javac --release 17，默认和 -Xverify:all）：接口 Pr
 
 ## 实验 B：仅世界绘制允许跳过
 
-Fabric 和 NeoForge 1.21.1 使用进程级 CoroutineScope 和容量 32 的 Channel。普通延迟项默认在后台执行 provider.create(context)，包括 EMF 和 ETF 环境。
+六个目标共用进程级 CoroutineScope 和容量 32 的 Channel。普通延迟项默认在后台执行 provider.create(context)，包括 EMF 和 ETF 环境。参见 [EMF 绑定风险](emf-async-audit.md)。
 
-- 1.21.1 在世界绘制循环调用 shouldRender 前判断，另在 renderEntity 获取光照前兜底，覆盖载具绕过。仅跳过该实体本次绘制，不改变全局 getRenderer、GUI、普通 Map 查询或未知键行为。记录剔除前误提交的数量。
+- 1.20.1 和 1.21.1 在 renderLevel 调用 shouldRender 前判断，在 renderEntity 获取光照前兜底。26.1 在 extractVisibleEntities 中检查 shouldRender 和载具旁路 hasIndirectPassenger，避免提取未就绪实体的渲染状态。普通 Map 查询、GUI 和未知键仍走原路径。
 每个 Slot 同时只允许一次构造尝试。绘制请求非阻塞投递；满队时不占用 Slot，下次绘制可重试。每次成功投递启动一个协程消费一项，由 Dispatchers.Default 控制并行度。结果留在 Slot，由渲染线程或同步查询发布。
 普通查询保持同步语义：可接管尚未开始的任务，或在不持 Slot 锁时等待同一结果。能力实现必须不依赖渲染线程回调，且工厂不得访问 GPU 或当前资源代的可变状态。
 工厂失败后，下一次读取结果的绘制请求或同步查询会收到原异常。该次调用不会重试，后续请求可重新构造。
-重载时，进程级队列仍会执行旧表已排队的任务，结果只留在旧 Slot。默认工厂捕获的 Context 仍可能访问旧资源，当前没有隔离或取消保障。需要重载隔离的 Provider 应退出异步。
+客户端主资源管理器进入 `createReload` 或 `close` 时，旧表停止后台调度，等待已开始的构造和通知结束。后台线程在领取任务前检查资源代，使普通查询可以同步接管被跳过的任务。旧表继续返回真实实例，失效后不再发送创建事件。详见[客户端资源重载](../specs/renderer-loading.md#客户端资源重载)。
 先独测协程 Slot 状态与取消协议，再测异步；之后再做链接 × 异步四格对照。确认协程核心库在所有目标的编译和运行时均可用，且不靠调试依赖传递提供 API。核对 Provider 任务的资源独立性，再测重载、替换 Provider、异常、队列饱和与同步抢占。额外获准进入测试世界后测首个可见帧、跳过帧数、P95/P99 帧时间、卸载和重载竞态。未验证前不能把标题页 tick 当作实际跳帧。
 
 可选接口 AsyncRendererProvider 的 prepareRenderer 在建表时调用，返回 null 表示同步构造，返回闭包可替换后台任务。未实现接口的 Provider 也会入队，线程安全取决于实际构造路径。

@@ -7,7 +7,9 @@ object RendererExclusions {
         if (LoaderAdapter.getInstance().isModLoaded("fzzy_config")) LazyEntityRenderersConfig.register() else null
     }
 
-    fun allowsEntity(id: Any?) = id == null || config?.excludedEntityTypes?.none { it.toString() == id.toString() } != false
+    fun entities() = RendererExclusionSnapshot(config?.excludedEntityTypes)
+    fun blockEntities() = RendererExclusionSnapshot(config?.excludedBlockEntityTypes)
 
-    fun allowsBlockEntity(id: Any?) = id == null || config?.excludedBlockEntityTypes?.none { it.toString() == id.toString() } != false
+    fun allowsEntity(id: Any?) = id == null || entities().allows(id) { it }
+    fun allowsBlockEntity(id: Any?) = id == null || blockEntities().allows(id) { it }
 }

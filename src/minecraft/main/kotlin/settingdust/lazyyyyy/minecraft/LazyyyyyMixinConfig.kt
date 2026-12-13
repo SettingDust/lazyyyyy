@@ -41,6 +41,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         registerFeature("entity_model_features.animation", true, "Skip absent animation tokens in Entity Model Features.")
         registerFeature("entity_model_features.arguments", true, "Scan nested function arguments directly in Entity Model Features.")
         registerFeature("entity_model_features.whitespace", true, "Remove ASCII animation whitespace without regex in Entity Model Features.")
+        registerFeature("entity_model_features.root_binding", true, "Keep EMF model roots on the constructing thread before 26.1.")
         registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS,
             true,
@@ -53,7 +54,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         )
         registerFeature(
             "lazy_entity_renderers.async", true,
-            "Experimental: construct lazy entity renderers asynchronously during world draws on 1.21.1.",
+            "Experimental: construct lazy entity renderers asynchronously during world draws.",
             "Requires lazy entities. Restart required."
         )
         registerFeature(

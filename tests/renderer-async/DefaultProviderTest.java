@@ -39,7 +39,7 @@ public class DefaultProviderTest {
             events.incrementAndGet();
             return Unit.INSTANCE;
         });
-        var field = AsyncRenderers.class.getDeclaredField("scheduler");
+        var field = RendererQueue.class.getDeclaredField("scheduler");
         field.setAccessible(true);
         var scheduler = (RendererTaskScheduler) field.get(null);
         int workers = Math.min(4, Runtime.getRuntime().availableProcessors());
