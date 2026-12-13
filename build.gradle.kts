@@ -229,19 +229,27 @@ cloche {
         sourceSet.resources.exclude("pack.mcmeta")
         mixins.from(file("src/minecraft/main/resources/lazyyyyy.entity_model_features.mixins.json"))
         sourceSet.resources.exclude("lazyyyyy.entity_model_features.mixins.json")
+        mixins.from(file("src/minecraft/main/resources/lazyyyyy.minecraft.mixins.json"))
+        sourceSet.resources.exclude("lazyyyyy.minecraft.mixins.json")
     }
 
     val minecraft201 = common("minecraft:20.1") {
         bytecode(17)
         dependsOn(minecraft)
+        mixins.from(file("src/minecraft/20.1/main/resources/lazyyyyy.minecraft.20.1.mixins.json"))
+        sourceSet.resources.exclude("lazyyyyy.minecraft.20.1.mixins.json")
     }
     val minecraft211 = common("minecraft:21.1") {
         bytecode(21)
         dependsOn(minecraft)
+        mixins.from(file("src/minecraft/21.1/main/resources/lazyyyyy.minecraft.1.21.1.mixins.json"))
+        sourceSet.resources.exclude("lazyyyyy.minecraft.1.21.1.mixins.json")
     }
     val minecraft261 = common("minecraft:26.1") {
         bytecode(25)
         dependsOn(minecraft)
+        mixins.from(file("src/minecraft/26.1/main/resources/lazyyyyy.minecraft.26.1.mixins.json"))
+        sourceSet.resources.exclude("lazyyyyy.minecraft.26.1.mixins.json")
     }
 
     val fabricBootstrap = fabric("fabric:bootstrap") {
@@ -347,6 +355,8 @@ cloche {
             compileOnly.add(mixin)
             compileOnly.add(mixinExtrasCommon)
             modCompileOnly(target, rootOwner, fzzyConfig)
+            modCompileOnly(target, rootOwner, entityModelFeatures)
+            modCompileOnly(target, rootOwner, entityTextureFeatures)
             implementation.add(target.preloading())
             implementation.add(betterLog4j.resolve(rootOwner))
             implementation.add(coroutinesDebug.resolve(rootOwner))
@@ -355,8 +365,6 @@ cloche {
     }
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
-            modCompileOnly(target, rootOwner, entityModelFeatures)
-            modCompileOnly(target, rootOwner, entityTextureFeatures)
         compileOnly.add(mixin)
         compileOnly.add(mixinExtrasCommon)
     }
@@ -373,6 +381,8 @@ cloche {
         target.klfMetadata()
         target.dependencies {
             modCompileOnly(target, rootOwner, fzzyConfig)
+            modCompileOnly(target, rootOwner, entityModelFeatures)
+            modCompileOnly(target, rootOwner, entityTextureFeatures)
             modImplementation(target, rootOwner, klf)
             implementation.add(coroutinesDebug.resolve(rootOwner))
             implementation.add(hash4j.resolve(rootOwner))
@@ -381,8 +391,6 @@ cloche {
             compileOnly.add(target(bootstrap))
         }
     }
-            modCompileOnly(target, rootOwner, entityModelFeatures)
-            modCompileOnly(target, rootOwner, entityTextureFeatures)
 
     packaging(dev = true) {
         val fabricBundle = fabricContainer("fabric") {

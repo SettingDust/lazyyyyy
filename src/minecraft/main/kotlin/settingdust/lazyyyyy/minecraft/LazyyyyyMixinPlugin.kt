@@ -27,7 +27,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         this.mixinPackage = mixinPackage
     }
 
-    override fun getRefMapperConfig() = null
+    override fun getRefMapperConfig(): String? = null
 
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {
         if (LoaderAdapter.getInstance().hasEarlyErrors()) return false
@@ -44,7 +44,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         }
 
         // Check if mixin requires a specific mod to be loaded
-        for ((pathSegment, modId) in MOD_REQUIRED_MIXINS) {
+        for ([pathSegment, modId] in MOD_REQUIRED_MIXINS) {
             if (relativeName.contains(pathSegment)) {
                 if (!LoaderAdapter.getInstance().isModLoaded(modId)) {
                     logger.debug("Skipping mixin '$mixinClassName': mod '$modId' is not loaded")

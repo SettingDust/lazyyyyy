@@ -1,5 +1,6 @@
 package settingdust.lazyyyyy.neoforge.util;
 
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.fml.loading.FMLLoader;
 import settingdust.lazyyyyy.util.MinecraftVersion;
 
@@ -9,7 +10,7 @@ public class NeoForgeAdapter261 implements NeoForgeAdapter {
     }
 
     @Override
-    public net.neoforged.api.distmarker.Dist getDist() {
+    public Dist getDist() {
         return FMLLoader.getCurrent().getDist();
     }
 }
