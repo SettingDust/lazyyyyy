@@ -4,6 +4,88 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.15.0] - 2026-12-14
+### :sparkles: New Features
+- [`d0ef1d9`](https://github.com/SettingDust/lazyyyyy/commit/d0ef1d9f7e3a9ddb0443c2a9c49c0f6ed4e89137) - **faster-module-resolver**: implement *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`cb4ba0e`](https://github.com/SettingDust/lazyyyyy/commit/cb4ba0e337d72020848f346107bb06d93aade548) - **faster-mixin/forge**: replace mixin with fabric mixin *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`d4d747b`](https://github.com/SettingDust/lazyyyyy/commit/d4d747bfaa8985eb969b36973b4b205811f94032) - **faster-mixin/forge**: runnable *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`d5e8514`](https://github.com/SettingDust/lazyyyyy/commit/d5e85145ce088dd234b5010cc86bc37646e8d88f) - apply faster mixin for fabric & add feature config *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`1091dd2`](https://github.com/SettingDust/lazyyyyy/commit/1091dd29f6eccbf6cbfbaffcd72fcd30dfcda499) - **config**: add comments *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`b16521b`](https://github.com/SettingDust/lazyyyyy/commit/b16521b0f4e797d7d5bb8c153f5f7bc53a499b98) - **better_log4j_config.earlier_init**: implement *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`416265f`](https://github.com/SettingDust/lazyyyyy/commit/416265f42210acb2511606416b66242a8f5bc944) - add mixin config and plugin *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`258b29d`](https://github.com/SettingDust/lazyyyyy/commit/258b29df64dbb7236fe63c40e7bd65a64b851d79) - **faster-mixin**: add cache *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`90291ce`](https://github.com/SettingDust/lazyyyyy/commit/90291ce2aaee15c4d4dc70f0112bb6d531ca6f41) - **faster-mixin**: implement for forge and fabric *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`110fc9f`](https://github.com/SettingDust/lazyyyyy/commit/110fc9f3a6a49e6fff88f1f6b1210b93e8d1bfe5) - **faster-module-resolver**: add missing reads *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`f515fef`](https://github.com/SettingDust/lazyyyyy/commit/f515fefa799d65bdd81743889fd1bf95050f26f1) - add neoforge modlauncher implementation *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`ea36ca1`](https://github.com/SettingDust/lazyyyyy/commit/ea36ca1eef2724f9ffb64a96935cb40edb99011f) - **faster-mixin**: cache work on forge *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`b105971`](https://github.com/SettingDust/lazyyyyy/commit/b1059715399f53afac850a0946a949b68aaa5fa0) - **pack-resources-cache**: implement *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`4dd0f7e`](https://github.com/SettingDust/lazyyyyy/commit/4dd0f7e1827099d4c38ae4efe2ecafc61f132ce3) - add FileSystemPathResolver with SPI support *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`61865c1`](https://github.com/SettingDust/lazyyyyy/commit/61865c14cb8521241d3db20bb2b526f0feb0b74e) - **pack-resources-cache**: add PathPackResources cache mixins *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`0b2eb49`](https://github.com/SettingDust/lazyyyyy/commit/0b2eb4970e1fc1ccac700694ce9e69b92afc37d5) - **pack-resources-cache**: add DynamicTrees FlatTreeResourcePack cache support *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`a4dced0`](https://github.com/SettingDust/lazyyyyy/commit/a4dced0d2eb93bf41ca29e8224d6a80731818a39) - **pack-resources-cache**: add DynamicTrees 1.21 *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`424e475`](https://github.com/SettingDust/lazyyyyy/commit/424e47572427526a2992ac5112bb528e5b8890d9) - **pack-resources-cache**: add support for `ModNioResourcePack` from fabric api *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`50315e4`](https://github.com/SettingDust/lazyyyyy/commit/50315e4e0523b2a841aa12de03862caf0396fa50) - **pack-resources-cache**: handle non-file source on forge *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`a346cfe`](https://github.com/SettingDust/lazyyyyy/commit/a346cfe87da242679a2ab04a1be08f9afd68b4c4) - add fzzy-config dependency and improve build script *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`9679c04`](https://github.com/SettingDust/lazyyyyy/commit/9679c04244914fa00b10b9cbe189042a0f966e26) - **lazy-entity-renderers**: add synchronous map-proxy lazy renderer framework *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`0358d59`](https://github.com/SettingDust/lazyyyyy/commit/0358d5994ec93153681c7c30e0b1897dc9f5e683) - add 1.26.1 target support *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`fd90f52`](https://github.com/SettingDust/lazyyyyy/commit/fd90f523663b4d883e259456e002da4a36d7e432) - compilble lazy entity renderers config *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`d990bd8`](https://github.com/SettingDust/lazyyyyy/commit/d990bd8acc67319b1816d2f41f92eec0bdea4d5e) - persist resource pack indexes and integrate 1.21.1 pack views *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`0851e98`](https://github.com/SettingDust/lazyyyyy/commit/0851e98056721f5fdd945d3efac9bd96c55f249e) - **mixin**: scope refmap lookup and preserve reader flags *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`64e7d76`](https://github.com/SettingDust/lazyyyyy/commit/64e7d76e374fd64e3c4f84267b13c09241506531) - **config**: add localized startup settings UI *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`681c6df`](https://github.com/SettingDust/lazyyyyy/commit/681c6dfb3108c69ed49366b4e4b13b5177655af0) - **renderer**: unify lazy renderer loading *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`73250d9`](https://github.com/SettingDust/lazyyyyy/commit/73250d98bb246b69c25616b380fefcdaee4a7d59) - **renderer**: extend async loading across versions *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :bug: Bug Fixes
+- [`1ec7f27`](https://github.com/SettingDust/lazyyyyy/commit/1ec7f27a54915a0830fe107382ed76c68731ef5b) - put hashing bytes in sequential *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`cd56250`](https://github.com/SettingDust/lazyyyyy/commit/cd562506e970b2bc05c8c8e5e339a277972963a6) - duplicate packages in fabrid faster mixin *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`dab95b9`](https://github.com/SettingDust/lazyyyyy/commit/dab95b996017c3636c0242c0bd426a92790a0873) - **game**: remove fabric-only resource pack mixin from shared config *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`814bef4`](https://github.com/SettingDust/lazyyyyy/commit/814bef4e80a38f4f9724c8461fe8890b4b467f58) - **lazy-entity-renderers**: add version-specific renderer wrapping mixins *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`3178115`](https://github.com/SettingDust/lazyyyyy/commit/3178115d921773cb3d7bd106a124caaa087c188f) - **fabric**: isolate Faster Mixin bootstrap *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`2a0e442`](https://github.com/SettingDust/lazyyyyy/commit/2a0e44279587c8545a0e88c2b2b11abb8c72ec37) - **build**: update Cloche and isolate Fabric deps *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`c10e78c`](https://github.com/SettingDust/lazyyyyy/commit/c10e78c728af617b6c23c5c0db4ac107898106e8) - **fabric**: use default adapter for static entries *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`29ff76c`](https://github.com/SettingDust/lazyyyyy/commit/29ff76c8e06761979ad00ea59e65e3f2899e30da) - **forge**: allow async renderers to add own layers *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`a19b259`](https://github.com/SettingDust/lazyyyyy/commit/a19b259867f862afb26ad3748f61f0dbca2ac764) - **bootstrap**: isolate Forge and NeoForge modules *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :zap: Performance Improvements
+- [`a77b9b3`](https://github.com/SettingDust/lazyyyyy/commit/a77b9b327a534457976d25ced8a14bcd2002f03e) - **faster-mixin**: save cache class async *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`92674ad`](https://github.com/SettingDust/lazyyyyy/commit/92674ad6600a1c996459edd356e24df0f4ed1668) - **resolver**: skip redundant module propagation *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`84399a4`](https://github.com/SettingDust/lazyyyyy/commit/84399a4eced0df94143341d546e07258ae77cd15) - **emf**: optimize animation parsing *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`1ac63b0`](https://github.com/SettingDust/lazyyyyy/commit/1ac63b0cd34c4df9ec3046465efdd23324ec07cc) - **renderer**: build lazy renderers asynchronously *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`25984fb`](https://github.com/SettingDust/lazyyyyy/commit/25984fbceb7b32b532403b6e3cbb41e9e80ffe6e) - **forge**: allocate listener slots on demand *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :recycle: Refactors
+- [`e2c51d7`](https://github.com/SettingDust/lazyyyyy/commit/e2c51d78795cdd4b68960361ea6a10c6fa7d2d39) - copier from the template *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`754240e`](https://github.com/SettingDust/lazyyyyy/commit/754240e423f2ccd9681297e01a854813ef35f452) - structural config *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`fc359dd`](https://github.com/SettingDust/lazyyyyy/commit/fc359ddb6de186443f59ddee2090556bb96ecf3a) - rename the targets *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`0484b71`](https://github.com/SettingDust/lazyyyyy/commit/0484b718518db4d5d8cdcfdf74ab8e112059b0c2) - **pack-resources-cache**: improve pack cache core architecture *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`90c1af5`](https://github.com/SettingDust/lazyyyyy/commit/90c1af5a5d521b5db1785d859e7b17cb6356aff0) - **build**: simplify container packaging and runtime variants *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`52d6043`](https://github.com/SettingDust/lazyyyyy/commit/52d604357cede962a4d662f703c8ad48249df549) - adapt template containers to ClocheDependencyHandler.container *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`6e1f1ce`](https://github.com/SettingDust/lazyyyyy/commit/6e1f1ce41c55d637f87e7bfcdf88c6cf4a416dcc) - **fabric**: relocate faster mixin container handling *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`e940f6b`](https://github.com/SettingDust/lazyyyyy/commit/e940f6bdfc1329d0aeef8fa4a9ea344003c07496) - **loader**: remove forge bootstrap adapters *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`98cda08`](https://github.com/SettingDust/lazyyyyy/commit/98cda08fd42a7a3f4f9c41206f9a91ad31f20161) - **build**: adopt cloche template layout *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`b14beed`](https://github.com/SettingDust/lazyyyyy/commit/b14beedc585f6ff17c33b268f48e4c82c12df013) - clean up Identifier.kt and improve formatting in various files *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`477b42e`](https://github.com/SettingDust/lazyyyyy/commit/477b42e9b36cd3e698c1e54806e3ce507dccb851) - align version source-set SPI *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`e20ff92`](https://github.com/SettingDust/lazyyyyy/commit/e20ff928c15ff16c63a5ff963bf75734921d041e) - **pack-cache**: share ZIP indexes across pack views *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`8579485`](https://github.com/SettingDust/lazyyyyy/commit/8579485c3424c555925b66af7653ac6177aa5754) - share pack indexes by root *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`bdfa361`](https://github.com/SettingDust/lazyyyyy/commit/bdfa361027e1289f128d4e196556b5121df6114b) - remove the resource pack cache *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`84e43f8`](https://github.com/SettingDust/lazyyyyy/commit/84e43f834b560b18ed62698effd4bcfe5fd7591f) - remove Mixin caches and test harnesses *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`bbe358e`](https://github.com/SettingDust/lazyyyyy/commit/bbe358eea019d320267c335bd01b8a59959e51bf) - **version**: match Minecraft versions with predicates *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`93633d7`](https://github.com/SettingDust/lazyyyyy/commit/93633d74dab48ec0d0980042252f066bfc1710e6) - **legacy**: remove replaced renderer integrations *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`adbc058`](https://github.com/SettingDust/lazyyyyy/commit/adbc05858eea9ecdfe21d85d20c1b35515604a87) - **forge**: use annotated ListenerList hooks *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :wrench: Chores
+- [`449d6cd`](https://github.com/SettingDust/lazyyyyy/commit/449d6cd03d3bc231b87f4a018f922e350f5fca33) - move libs out *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`9c67013`](https://github.com/SettingDust/lazyyyyy/commit/9c67013a2c04dbe1b1161bad7a58dcb5f0f29503) - update build config, mixin registrations, and plugin *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`88ee250`](https://github.com/SettingDust/lazyyyyy/commit/88ee2506e298182e6b0f08fa6cc3ab698e728135) - bump copier template *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`cba30dc`](https://github.com/SettingDust/lazyyyyy/commit/cba30dc0d6f344e2360dbbe557828e828e71233a) - update CI workflow names and rename version source directories *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`4e0ccc9`](https://github.com/SettingDust/lazyyyyy/commit/4e0ccc9527366fd0173aa3b390f6780ccba31951) - **dev**: update Gradle debug settings *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`7e51160`](https://github.com/SettingDust/lazyyyyy/commit/7e51160451000f5e7b97ab5af0ab942b16a60add) - add editor configuration *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`f9e74a8`](https://github.com/SettingDust/lazyyyyy/commit/f9e74a8e05c1168a98a6a027e415e3c1a5060e41) - remove ClassNode context snapshot *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`e7bac35`](https://github.com/SettingDust/lazyyyyy/commit/e7bac359adae5a0a1d955bf5744876887effe937) - **renderer**: commit adjacent build and cleanup changes *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`ddb038d`](https://github.com/SettingDust/lazyyyyy/commit/ddb038d08070c1ac8a16fb55323ced494c464037) - remove renderer benchmarks and stale links *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`c28dee6`](https://github.com/SettingDust/lazyyyyy/commit/c28dee6f92646f073f742958f05175be0409f469) - remove legacy lexforge and xplat projects *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.14.19] - 2025-09-19
 ### :bug: Bug Fixes
 - [`0f93d0e`](https://github.com/SettingDust/lazyyyyy/commit/0f93d0e3bfd3570fcc3c78378be735bc32837f59) - **pack-resources-cache**: avoid freeze caused by `ClosedFileSystemException` *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -667,3 +749,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.14.17]: https://github.com/SettingDust/lazyyyyy/compare/0.14.16...0.14.17
 [0.14.18]: https://github.com/SettingDust/lazyyyyy/compare/0.14.17...0.14.18
 [0.14.19]: https://github.com/SettingDust/lazyyyyy/compare/0.14.18...0.14.19
+[0.15.0]: https://github.com/SettingDust/lazyyyyy/compare/0.14.19...0.15.0
