@@ -27,6 +27,33 @@ The separate [xplat and LexForge projects](docs/specs/legacy-integrations.md) in
 
 ## Benchmarks
 
+### Entity renderer loading
+
+<details>
+<summary>Frame time and first draw on Fabric 1.21.1</summary>
+
+With Fresh Animations, switching from synchronous lazy loading to async loading cut the median first frame from 12.00 ms to 1.49 ms. The median time to first draw rose from 10.62 ms to 15.31 ms because the client can skip drawing an entity while its renderer is being built.
+
+All times are in milliseconds. **First frame** measures the full frame after adding an entity. **First draw** measures the time from the start of that frame until the first render call for the entity returned. Each run sampled eight entity types in a fixed-seed flat world.
+
+| Setup | Mode | First frame (median) | First frame (max) | First draw (median) | Dispatcher reload | Fetch all 129 renderers |
+|---|---|---:|---:|---:|---:|---:|
+| Base | Eager | 2.20 | 9.53 | 1.38 | 5.62 | 13.77 |
+| Base | Lazy | 3.09 | 7.89 | 1.62 | 0.52 | 41.31 |
+| Base | Async | 2.87 | 6.41 | 5.19 | 0.49 | 81.75 |
+| EMF + ETF | Eager | 3.08 | 8.53 | 1.81 | 28.64 | 12.99 |
+| EMF + ETF | Lazy | 3.92 | 9.72 | 2.78 | 0.40 | 96.48 |
+| EMF + ETF | Async | 2.35 | 5.50 | 4.58 | 0.24 | 81.14 |
+| EMF + ETF + Fresh Animations | Eager | 3.00 | 15.97 | 2.22 | 360.61 | 12.72 |
+| EMF + ETF + Fresh Animations | Lazy | 12.00 | 29.31 | 10.62 | 0.42 | 726.92 |
+| EMF + ETF + Fresh Animations | Async | 1.49 | 3.79 | 15.31 | 0.30 | 504.90 |
+
+Eager loading builds renderers during dispatcher reload. The last column measures the subsequent time to retrieve every renderer, including waits between frames. With Fresh Animations, switching from lazy to async reduced render-thread CPU time during retrieval from 672 to 78 ms and render-thread allocations from 227 to 11 MB. These figures exclude background workers.
+
+Each setup ran once per mode on Windows with an i5-13490F, JetBrains Runtime 25 and a 4 GB heap (commit `73250d98`). All runs used Lazyyyyy. The modded setups added EMF 3.3.16 and ETF 7.2.9. The test used the Fabric development build with Preloading Tricks disabled, the duplicate Kotlin adapter declaration removed and the default Fabric adapter for both static entrypoints. Renderer bytecode was unchanged. These samples cannot establish a startup speedup.
+
+</details>
+
 ### Mixin reference-map lookup
 
 <details>
