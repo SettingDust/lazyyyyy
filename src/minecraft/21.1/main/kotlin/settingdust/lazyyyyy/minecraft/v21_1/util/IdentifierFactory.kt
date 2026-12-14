@@ -1,9 +1,9 @@
 package settingdust.lazyyyyy.minecraft.v21_1.util
 
 import net.minecraft.resources.ResourceLocation
-import settingdust.lazyyyyy.util.CommonIdentifier
-import settingdust.lazyyyyy.util.IdentifierFactory as IdentifierFactoryService
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.CommonIdentifier
+import settingdust.lazyyyyy.bootstrap.util.IdentifierFactory as IdentifierFactoryService
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class IdentifierFactory : IdentifierFactoryService {
     init {

@@ -7,7 +7,7 @@ import earth.terrarium.cloche.api.metadata.CommonMetadata
 import earth.terrarium.cloche.api.target.*
 import earth.terrarium.cloche.api.target.compilation.Compilation
 import earth.terrarium.cloche.util.target
-import net.msrandom.minecraftcodev.core.utils.lowerCamelCaseGradleName
+import net.msrandom.minecraftcodev.runs.task.WriteClasspathFile
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
@@ -116,7 +116,9 @@ fun MinecraftTarget.preloading() = preloadingTricks.resolve(this, project).apply
 }
 
 val mixin = "org.spongepowered:mixin:0.8.7"
-val mixinExtrasCommon = "io.github.llamalad7:mixinextras-common:0.5.5"
+val mixinExtrasVersion = "0.5.5"
+val mixinExtrasCommon = "io.github.llamalad7:mixinextras-common:$mixinExtrasVersion"
+val mixinExtrasForge = "io.github.llamalad7:mixinextras-forge:$mixinExtrasVersion"
 val mixinSquaredVersion = "0.3.9"
 val mixinSquaredCommon = "com.github.bawnorton.mixinsquared:mixinsquared-common:$mixinSquaredVersion"
 val mixinSquaredForge = "com.github.bawnorton.mixinsquared:mixinsquared-forge:$mixinSquaredVersion"
@@ -376,12 +378,13 @@ cloche {
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
         compileOnly.add("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT")
+        compileOnly.add("net.minecraftforge:eventbus:6.2.33") { isTransitive = false }
         compileOnly.add(mixin)
         compileOnly.add(mixinExtrasCommon)
     }
     forgeMinecraft.dependencies {
         implementation.add(mixin)
-        implementation.add("io.github.llamalad7:mixinextras-forge:0.5.5")
+        implementation.add(mixinExtrasForge)
         compileOnly.add(mixinSquaredCommon)
         runtimeOnly.add(mixinSquaredForge)
     }
@@ -393,6 +396,8 @@ cloche {
         forgeMinecraft to forgeBootstrap, neoforgeMinecraft211 to neoforgeBootstrap211, neoforgeMinecraft261 to neoforgeBootstrap261,
     )) {
         target.klfMetadata()
+        // The outer GAMELIBRARY owns the bootstrap packages in both dev and release.
+        tasks.named<Jar>(target.jarTaskName) { exclude("settingdust/lazyyyyy/bootstrap/**") }
         target.dependencies {
             modCompileOnly(target, rootOwner, fzzyConfig)
             modCompileOnly(target, rootOwner, entityModelFeatures)
@@ -418,15 +423,33 @@ cloche {
                 }
             }
         }.apply { developmentMinecraftVersions("1.20.1", "1.21.1", "26.1.2") }
+        // Keep Forge-only libraries under the Forge mod, not in the universal JarJar index.
+        val forgeMod = container("forgeMod", MinecraftModLoader.forge) {
+            embedTarget(forgeMinecraft)
+            // Only LexForge should discover the ListenerList transformer.
+            contents { manifest.attributes("ClassTransformConfig" to "lazyyyyy.forge.classtransform.json") }
+            // These libraries contain no mapped Minecraft references.
+            fun includeLibrary(coordinate: String) {
+                val (group, artifact, version) = coordinate.split(':')
+                val library = rootOwner.configurations.detachedConfiguration(rootOwner.dependencies.create(coordinate))
+                library.isTransitive = false
+                val jar = rootOwner.tasks.register<ForgeVariantJar>("markForgeVariant-$artifact") {
+                    inputJar.set(rootOwner.layout.file(library.elements.map { it.single().asFile }))
+                    outputJar.set(rootOwner.layout.buildDirectory.file("forge-libraries/$artifact-$version.jar"))
+                }.flatMap { it.outputJar }
+                include(group, artifact, version, jar, jar)
+            }
+            includeLibrary(mixinSquaredForge)
+            includeLibrary(mixinExtrasForge)
+        }
         val forgeBundle = container("forge", MinecraftModLoader.forge) {
-            includeTarget(forgeMinecraft)
+            includePart(forgeMod, project.group.toString(), "${project.name}-forge-minecraft", project.version.toString())
             embedTarget(forgeBootstrap)
-            // The Forge bootstrap contains no mapped Minecraft references. Use the same artifact in both namespaces.
-            val squared = rootOwner.configurations.detachedConfiguration(rootOwner.dependencies.create(mixinSquaredForge))
-            val squaredJar = rootOwner.layout.file(squared.elements.map { it.single().asFile })
-            include("com.github.bawnorton.mixinsquared", "mixinsquared-forge", mixinSquaredVersion, squaredJar, squaredJar)
             contents {
-                manifest.attributes("FMLModType" to "GAMELIBRARY", "ClassTransformConfig" to "lazyyyyy.forge.classtransform.json")
+                manifest.attributes(
+                    "FMLModType" to "GAMELIBRARY",
+                    "Automatic-Module-Name" to "$modId.bootstrap",
+                )
             }
         }
         val neoMod = mergeForgeTargets("neoforgeMerged") {
@@ -447,11 +470,11 @@ cloche {
             embedTarget(neoforgeBootstrap261) {
                 excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet, neoforgeBootstrapCommon.sourceSet)
             }
-            contents { manifest.attributes("FMLModType" to "GAMELIBRARY") }
+            // The release filename would otherwise give the outer library the inner mod ID.
+            contents { manifest.attributes("FMLModType" to "GAMELIBRARY", "Automatic-Module-Name" to "$modId.bootstrap") }
         }
         finalJar {
             parts(fabricBundle, forgeBundle, neoBundle)
-            contents { manifest.attributes("ClassTransformConfig" to "lazyyyyy.forge.classtransform.json") }
             files { part ->
                 if (part === neoBundle) excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet)
             }
@@ -482,10 +505,29 @@ cloche {
             if (loader == MinecraftModLoader.neoforge && mc == "26.1.2") {
                 runTarget.dependencies { runtimeOnly.add(preload) }
             } else runTarget.legacyClasspath.add(preload)
-            runTarget.legacyClasspath.add(klf.resolve(runTarget, project))
+            val languageProvider = klf.resolve(runTarget, project)
             if (loader == MinecraftModLoader.forge) {
-                configurations.named(lowerCamelCaseGradleName(runTarget.featureName, "legacyClasspath")) { exclude(group = "org.jetbrains.kotlin") }
-            }
+                // Discover KLF alongside JavaFML, not in the earlier bootstrap layer.
+                runTarget.dependencies { runtimeOnly.add(languageProvider) { isTransitive = false } }
+                val runtime = configurations.named(runTarget.sourceSet.runtimeClasspathConfigurationName)
+                tasks.withType<WriteClasspathFile>().matching { it.name == "writeVersionForge201LegacyClasspath" }.configureEach {
+                    // Both paths must use the same transformed fmlloader. Forge also matches
+                    // the first forge-* JAR as Minecraft, so client-extra must follow it.
+                    val original = rootOwner.files(classpath.from.toList())
+                    classpath.setFrom(
+                        original.filter { !it.name.startsWith("fmlloader-") && !it.name.endsWith("-client-extra.jar") },
+                        rootOwner.files(runtime).filter { it.name.startsWith("fmlloader-") },
+                        original.filter { it.name.endsWith("-client-extra.jar") },
+                    )
+                }
+            } else if (mc == "26.1.2") {
+                // The development launcher loads stdlib before KLF’s nested libraries.
+                val reflect = "org.jetbrains.kotlin:kotlin-reflect:${kotlin.coreLibrariesVersion}"
+                runTarget.dependencies {
+                    runtimeOnly.add(languageProvider) { isTransitive = false }
+                    runtimeOnly.add(reflect) { isTransitive = false }
+                }
+            } else runTarget.legacyClasspath.add(languageProvider)
         }
     }
 

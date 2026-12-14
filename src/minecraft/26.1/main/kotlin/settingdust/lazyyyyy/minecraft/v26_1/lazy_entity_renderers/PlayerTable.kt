@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft.v26_1.lazy_entity_renderers
 
 import java.util.function.Supplier
-import settingdust.lazyyyyy.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.BatchRendererMap
 
 object PlayerTable {

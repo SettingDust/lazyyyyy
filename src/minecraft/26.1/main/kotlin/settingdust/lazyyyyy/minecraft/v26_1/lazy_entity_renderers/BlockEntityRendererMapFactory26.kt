@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.level.block.entity.BlockEntityType
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.*
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class BlockEntityRendererMapFactory26 : BlockEntityRendererMapFactory {
     init { MinecraftVersion.V26.requireCurrent() }

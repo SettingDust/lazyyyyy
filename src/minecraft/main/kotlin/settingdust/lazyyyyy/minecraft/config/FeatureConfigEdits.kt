@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft.config
 
-import settingdust.lazyyyyy.api.config.FeatureConfig
-import settingdust.lazyyyyy.util.TriState
+import settingdust.lazyyyyy.bootstrap.api.config.FeatureConfig
+import settingdust.lazyyyyy.bootstrap.util.TriState
 import java.io.IOException
 import java.io.StringWriter
 import java.nio.file.Path

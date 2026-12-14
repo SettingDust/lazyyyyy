@@ -1,5 +1,7 @@
 """Offline EventBus 6.2.33 checks. Run with Python 3.10+ and JAVA_HOME (JDK 17+)."""
 import argparse
+import json
+from io import BytesIO
 import os
 from pathlib import Path
 import subprocess
@@ -19,11 +21,37 @@ def artifact(group, name, version):
     return str(jars[0])
 
 
+def check_forge_variants(parent, path):
+    with ZipFile(BytesIO(parent.read(path))) as jar:
+        assert b"ForgeVariant: LexForge" in jar.read("META-INF/MANIFEST.MF"), path
+        for nested in jar.namelist():
+            if nested.endswith(".jar"):
+                check_forge_variants(jar, nested)
+
+
 def packaged(java):
     bundle = max((ROOT / "build/libs").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
     with ZipFile(bundle) as z:
-        assert "lazyyyyy.forge.classtransform.json" in z.namelist()
-        assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class")) for n in z.namelist())
+        assert b"ClassTransformConfig:" not in z.read("META-INF/MANIFEST.MF")
+        assert b"Automatic-Module-Name: lazyyyyy.bootstrap" in z.read("META-INF/MANIFEST.MF")
+        prefix = "settingdust/lazyyyyy/bootstrap/"
+        outer = [n for n in z.namelist() if n.startswith("settingdust/lazyyyyy/") and n.endswith(".class")]
+        assert outer and all(n.startswith(prefix) for n in outer), outer
+        index = "META-INF/jarjar/metadata.json"
+        mod, = json.loads(z.read(index))["jars"]
+        assert mod["identifier"]["artifact"].endswith("-forge-minecraft")
+        minecraft = mod["path"]
+        mod_bytes = z.read(minecraft)
+        with ZipFile(BytesIO(mod_bytes)) as inner:
+            assert "lazyyyyy.forge.classtransform.json" in inner.namelist()
+            assert not any(n.startswith(prefix) and n.endswith(".class") for n in inner.namelist())
+            assert b"ForgeVariant: LexForge" in inner.read("META-INF/MANIFEST.MF")
+            libraries = json.loads(inner.read(index))["jars"]
+            assert {lib["identifier"]["artifact"] for lib in libraries} >= {"mixinextras-forge", "mixinsquared-forge"}
+            for lib in libraries:
+                check_forge_variants(inner, lib["path"])
+        assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class",
+                                   "ListenerListPatch.class")) for n in z.namelist())
     pt, = (CACHE / "settingdust.preloading_tricks/PreloadingTricks/3.8.1").glob("*/PreloadingTricks-3.8.1-platform-forge-modlauncher.jar")
     deps = [
         artifact("net.minecraftforge", "eventbus", "6.2.33"),
@@ -55,6 +83,8 @@ def packaged(java):
             z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nPremain-Class: Packaged\nCan-Retransform-Classes: true\n\n")
             z.write(work / "Packaged.class", "Packaged.class")
         config = work / "config/lazyyyyy/early.properties"
+        mod_file = work / "forgeMod.jar"
+        mod_file.write_bytes(mod_bytes)
         config.parent.mkdir(parents=True)
         for value in (None, "false", "default", "true"):
             if value:
@@ -62,7 +92,7 @@ def packaged(java):
             subprocess.run([java / "java", "-ea", "-Xverify:all", "-javaagent:test.jar",
                             "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
                             "--add-opens=java.base/java.util.jar=ALL-UNNAMED", "-cp", cp,
-                            "Packaged", "vanilla" if value == "false" else "capacity", bundle],
+                            "Packaged", "vanilla" if value == "false" else "capacity", mod_file],
                            cwd=work, check=True, timeout=90)
 
 

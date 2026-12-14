@@ -1,6 +1,6 @@
 package settingdust.lazyyyyy.minecraft.config
 
-import settingdust.lazyyyyy.util.TriState
+import settingdust.lazyyyyy.bootstrap.util.TriState
 import java.io.IOException
 import java.util.Properties
 import kotlin.io.path.createTempDirectory

@@ -5,13 +5,13 @@ import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.loader.impl.util.log.Log
 import net.fabricmc.loader.impl.util.log.LogCategory
 import org.apache.logging.log4j.LogManager
-import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.config.LazyyyyyEarlyConfig
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.config.LazyyyyyEarlyConfig
 import settingdust.lazyyyyy.fabric.config.FabricEarlyConfig
 import settingdust.lazyyyyy.fabric.transformer.better_log4j_config.earlier_init.BetterLog4jConfigTransformer
 import java.util.function.Consumer
-import settingdust.lazyyyyy.faster_module_resolver.FasterModuleResolverEntrypoint
-import settingdust.lazyyyyy.util.UcpClassLoaderInjector
+import settingdust.lazyyyyy.bootstrap.faster_module_resolver.FasterModuleResolverEntrypoint
+import settingdust.lazyyyyy.bootstrap.util.UcpClassLoaderInjector
 import settingdust.preloading_tricks.api.PreloadingEntrypoint
 import settingdust.preloading_tricks.util.class_transform.ClassTransformBootstrap
 import kotlin.io.path.listDirectoryEntries
@@ -55,7 +55,7 @@ class LazyyyyyFabricEntrypoint : PreloadingEntrypoint {
 
             // Transformed Mixin classes read static config from the app-loader copy. A direct
             // call can initialize the mod-loader copy instead, leaving the one Mixin reads unset.
-            Class.forName("settingdust.lazyyyyy.faster_mixin.FasterMixinEntrypoint", true, appLoader)
+            Class.forName("settingdust.lazyyyyy.bootstrap.faster_mixin.FasterMixinEntrypoint", true, appLoader)
                 .getMethod("init", ClassLoader::class.java, Consumer::class.java)
                 .invoke(null, javaClass.classLoader, Consumer<String> { Log.info(logCategory, it) })
             ClassTransformBootstrap.INSTANCE.addConfig("lazyyyyy.fabric.faster_mixin.classtransform.json", javaClass.classLoader)

@@ -1,5 +1,5 @@
 {
-  "package": "settingdust.lazyyyyy.faster_mixin.transformer",
+  "package": "settingdust.lazyyyyy.bootstrap.faster_mixin.transformer",
   "transformers": [
     "MixinInfoTransformer",
     "ClassInfoTransformer",

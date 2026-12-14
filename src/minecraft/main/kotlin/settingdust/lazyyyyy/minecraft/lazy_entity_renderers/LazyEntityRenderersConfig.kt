@@ -2,8 +2,8 @@ package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
 import me.fzzyhmstrs.fzzy_config.api.ConfigApi
 import me.fzzyhmstrs.fzzy_config.config.Config
-import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.util.ServiceLoaderUtil
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil
 
 interface LazyEntityRenderersConfig {
     companion object {

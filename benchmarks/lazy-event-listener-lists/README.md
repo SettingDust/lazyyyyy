@@ -1,6 +1,6 @@
 # Forge ListenerList standalone comparison
 
-Run from the repository root with Python 3 and JDK 25. The runner prefers the local Scoop JBR 25 and otherwise uses `JAVA_HOME`. It needs EventBus 6.2.33, ASM core/tree/commons 9.7.1, typetools 0.6.3 and log4j-api 2.17.1 in the Gradle module cache. It never starts Gradle or the game. Leave builds and other benchmarks idle while measuring.
+Run from the repository root with Python 3 and JDK 25. The runner prefers the local Scoop JBR 25 and otherwise uses `JAVA_HOME`. It needs EventBus 6.2.33, ASM core/tree/commons 9.7.1, typetools 0.6.3 and log4j-api 2.17.1 in the Gradle module cache. The `capacity` mode also needs ClassTransform core 1.15.1-SNAPSHOT. It never starts Gradle or the game. Leave builds and other benchmarks idle while measuring.
 
 ```powershell
 python benchmarks/lazy-event-listener-lists/run.py --check
@@ -19,7 +19,9 @@ These synthetic workloads do not measure Minecraft startup or prove compatibilit
 
 ## Forge 1.20.1 integration
 
-The Forge and combined containers declare `ClassTransformConfig: lazyyyyy.forge.classtransform.json`. Preloading Tricks loads the `@CTransformer` / `@CASM` callback. The `lazy_event_listener_lists` early Feature defaults to enabled. Set it to `false` in `config/lazyyyyy/early.properties` and restart to retain Forge behavior. No extra service JAR is required.
+The Forge and combined containers declare `ClassTransformConfig: lazyyyyy.forge.classtransform.json`. Preloading Tricks discovers `ListenerListGate`. The `lazy_event_listener_lists` early Feature defaults to enabled. Set it to `false` in `config/lazyyyyy/early.properties` and restart to retain Forge behavior. No extra service JAR is required.
+
+The gate checks the Feature before applying any members, maps the private slot type and marks `lists` and `maxSize` volatile. ClassTransform applies `@CShadow`, `@COverride` and `@CInject` from `ListenerListTransformer`. Both `register` overloads allocate the slot at entry and keep Forge’s original phase handling. The benchmark bypasses only the configuration check.
 
 ```powershell
 .\gradlew.bat build --offline --console=plain

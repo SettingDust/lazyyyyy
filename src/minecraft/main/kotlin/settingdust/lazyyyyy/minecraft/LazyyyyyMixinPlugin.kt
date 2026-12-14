@@ -4,8 +4,8 @@ import org.apache.logging.log4j.LogManager
 import org.objectweb.asm.tree.ClassNode
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo
 import settingdust.lazyyyyy.minecraft.entity_model_features.RootBindingPatch
-import settingdust.lazyyyyy.util.LoaderAdapter
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
     companion object {

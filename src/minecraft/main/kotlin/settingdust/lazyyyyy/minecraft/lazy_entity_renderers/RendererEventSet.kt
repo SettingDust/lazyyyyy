@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.block.entity.BlockEntityType
 import settingdust.lazyyyyy.minecraft.util.Event
-import settingdust.lazyyyyy.util.ServiceLoaderUtil
+import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil
 
 interface RendererEventSet {
     companion object : RendererEventSet by ServiceLoaderUtil.findService(RendererEventSet::class.java)

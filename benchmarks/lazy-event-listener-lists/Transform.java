@@ -29,10 +29,10 @@ public final class Transform {
                 var node = new ClassNode();
                 new ClassReader(original).accept(node, 0);
                 // Measure only the feature implementation. Packaged.java exercises discovery and configuration.
-                var install = Class.forName("settingdust.lazyyyyy.forge.lazy_event_listener_lists.ListenerListPatch")
-                        .getDeclaredMethod("install", ClassNode.class);
+                var install = Class.forName("settingdust.lazyyyyy.bootstrap.forge.lazy_event_listener_lists.ListenerListGate")
+                        .getDeclaredMethod("install", ClassNode.class, ClassLoader.class);
                 install.setAccessible(true);
-                install.invoke(null, node);
+                install.invoke(null, node, Transform.class.getClassLoader());
                 var writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
                 node.accept(writer);
                 result = writer.toByteArray();

@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 import settingdust.lazyyyyy.minecraft.LazyyyyyMixinConfig
 import settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin
 import settingdust.lazyyyyy.minecraft.RequiresMinecraft
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 abstract class RendererPlugin : LazyyyyyMixinPlugin() {
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {

@@ -6,6 +6,7 @@ import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventListener;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
@@ -48,6 +49,17 @@ public final class ListenerListTest {
     }
 
     private static void storage(String mode, EventBus bus) throws Exception {
+        boolean enabled = mode.equals("capacity");
+        for (String name : List.of("lists", "maxSize")) {
+            var field = ListenerList.class.getDeclaredField(name);
+            assert Modifier.isVolatile(field.getModifiers()) == enabled : name;
+        }
+        assert Arrays.stream(ListenerList.class.getDeclaredFields())
+                .anyMatch(field -> field.getName().startsWith("lazyyyyy$")) == enabled;
+        if (!enabled) {
+            assert Arrays.stream(ListenerList.class.getDeclaredMethods())
+                    .noneMatch(method -> method.getName().contains("lazyyyyy$"));
+        }
         var early = new Probe();
         early.register(0, NORMAL, FIRST);
         int initial = slots(early).length;
