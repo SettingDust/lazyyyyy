@@ -376,6 +376,7 @@ cloche {
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
         compileOnly.add("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT")
+        compileOnly.add("net.minecraftforge:eventbus:6.2.33") { isTransitive = false }
         compileOnly.add(mixin)
         compileOnly.add(mixinExtrasCommon)
     }

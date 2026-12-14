@@ -45,6 +45,7 @@ def prepare(modes):
     if "capacity" in modes:
         libs = HERE.parents[1] / "build/libs"
         deps.append(max(libs.glob("*-forge.jar"), key=lambda p: p.stat().st_mtime))
+        deps.append(jar("net.lenni0451.classtransform", "core", "1.15.1-SNAPSHOT"))
     for name, digest in PIN.items():
         path = WORK / name
         if not path.exists():
@@ -59,7 +60,8 @@ def prepare(modes):
     cp = os.pathsep.join(map(str, deps))
     subprocess.run([JDK / "bin/javac", "--release", "17", "-proc:none", "-cp", cp, "-d", WORK, *sources],
                    cwd=WORK, check=True)
-    cp = "." + os.pathsep + cp
+    # Prefer the packaged transformer over stale prototypes left in .work.
+    cp += os.pathsep + "."
     subprocess.run([JDK / "bin/java", "-cp", cp, "Transform", bus, *[m for m in modes if m != "vanilla"]],
                    cwd=WORK, check=True)
     return cp

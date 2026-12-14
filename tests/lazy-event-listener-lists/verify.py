@@ -23,7 +23,8 @@ def packaged(java):
     bundle = max((ROOT / "build/libs").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
     with ZipFile(bundle) as z:
         assert "lazyyyyy.forge.classtransform.json" in z.namelist()
-        assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class")) for n in z.namelist())
+        assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class",
+                                   "ListenerListPatch.class")) for n in z.namelist())
     pt, = (CACHE / "settingdust.preloading_tricks/PreloadingTricks/3.8.1").glob("*/PreloadingTricks-3.8.1-platform-forge-modlauncher.jar")
     deps = [
         artifact("net.minecraftforge", "eventbus", "6.2.33"),

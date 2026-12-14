@@ -26,7 +26,7 @@ public final class Packaged {
         plugin.addResources(List.of(jar));
         System.out.println("Manifest scan: " + manager.getRegisteredTransformer());
         assert manager.getRegisteredTransformer().equals(java.util.Set.of(
-                "settingdust.lazyyyyy.forge.lazy_event_listener_lists.ListenerListTransformer"));
+                "settingdust.lazyyyyy.forge.lazy_event_listener_lists.ListenerListGate"));
         ListenerListTest.main(args);
     }
 }
