@@ -48,7 +48,7 @@ internal class RendererSlot<R : Any>(
                 if (attempt == null) {
                     val next = Attempt(background ?: return@whileActive true)
                     // Check before claiming so a skipped task remains available to synchronous callers.
-                    if (scheduler.enqueue { whileActive { next.run() } }) pending = next
+                    if (scheduler.enqueue { whileActive { next.run(worker = true) } }) pending = next
                     return@whileActive false
                 }
                 publish(attempt.result.getNow(null) ?: return@whileActive false)
@@ -80,10 +80,11 @@ internal class RendererSlot<R : Any>(
         private val owner = AtomicReference<Thread>()
         val result = CompletableFuture<Result<R>>()
 
-        fun run() {
+        fun run(worker: Boolean = false) {
             val current = Thread.currentThread()
-            if (owner.compareAndSet(null, current)) result.complete(runCatching(create))
-            else check(owner.get() !== current || result.isDone) { "Recursive renderer construction" }
+            if (owner.compareAndSet(null, current)) {
+                result.complete(runCatching { RendererConstruction.run(worker, create) })
+            } else check(owner.get() !== current || result.isDone) { "Recursive renderer construction" }
         }
 
         fun awaitResult(): Result<R> {

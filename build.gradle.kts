@@ -32,6 +32,7 @@ base { archivesName.set(providers.gradleProperty("archive_name")) }
 
 repositories {
     maven("https://maven.fzzyhmstrs.me/") { content { includeGroup("me.fzzyhmstrs") } }
+    maven("https://maven.bawnorton.com/releases/") { content { includeGroup("com.github.bawnorton.mixinsquared") } }
     maven("https://maven.lenni0451.net/snapshots/") { content { includeGroupAndSubgroups("net.lenni0451") } }
 }
 
@@ -116,6 +117,9 @@ fun MinecraftTarget.preloading() = preloadingTricks.resolve(this, project).apply
 
 val mixin = "org.spongepowered:mixin:0.8.7"
 val mixinExtrasCommon = "io.github.llamalad7:mixinextras-common:0.5.5"
+val mixinSquaredVersion = "0.3.9"
+val mixinSquaredCommon = "com.github.bawnorton.mixinsquared:mixinsquared-common:$mixinSquaredVersion"
+val mixinSquaredForge = "com.github.bawnorton.mixinsquared:mixinsquared-forge:$mixinSquaredVersion"
 val hash4j = multiversionDependencies.create("hash4j") {
     group = "com.dynatrace.hash4j"; version = "0.31.0"
 }
@@ -295,6 +299,8 @@ cloche {
     val forgeMinecraft = forge("forge:minecraft") {
         dependsOn(minecraft201)
         configureRow("1.20.1")
+        mixins.from(file("src/forge/minecraft/main/resources/$modId.forge.modernfix.mixins.json"))
+        sourceSet.resources.exclude("$modId.forge.modernfix.mixins.json")
         tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "LexForge") }
     }
 
@@ -375,7 +381,10 @@ cloche {
     forgeMinecraft.dependencies {
         implementation.add(mixin)
         implementation.add("io.github.llamalad7:mixinextras-forge:0.5.5")
+        compileOnly.add(mixinSquaredCommon)
+        runtimeOnly.add(mixinSquaredForge)
     }
+    rootOwner.dependencies.add(forgeMinecraft.sourceSet.annotationProcessorConfigurationName, mixinSquaredCommon)
     for (target in listOf(neoforgeBootstrap211, neoforgeBootstrap261)) {
         target.dependencies { implementation.add(target.preloading()) }
     }
@@ -411,6 +420,10 @@ cloche {
         val forgeBundle = container("forge", MinecraftModLoader.forge) {
             includeTarget(forgeMinecraft)
             embedTarget(forgeBootstrap)
+            // The Forge bootstrap contains no mapped Minecraft references. Use the same artifact in both namespaces.
+            val squared = rootOwner.configurations.detachedConfiguration(rootOwner.dependencies.create(mixinSquaredForge))
+            val squaredJar = rootOwner.layout.file(squared.elements.map { it.single().asFile })
+            include("com.github.bawnorton.mixinsquared", "mixinsquared-forge", mixinSquaredVersion, squaredJar, squaredJar)
             contents { manifest.attributes("FMLModType" to "GAMELIBRARY") }
         }
         val neoMod = mergeForgeTargets("neoforgeMerged") {
