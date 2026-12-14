@@ -4,7 +4,7 @@ import dev.nyon.klf.MOD_BUS
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent
 import settingdust.lazyyyyy.minecraft.config.registerFeatureConfigUiIfAvailable
 import net.minecraftforge.fml.common.Mod
-import settingdust.lazyyyyy.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
 
 @Mod(Lazyyyyy.ID)
 object LazyyyyyForge {

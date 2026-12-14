@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.mixin.minecraft.v20;
 import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import settingdust.lazyyyyy.util.CommonIdentifier;
+import settingdust.lazyyyyy.bootstrap.util.CommonIdentifier;
 
 @Mixin(ResourceLocation.class)
 abstract class ResourceLocationMixin implements CommonIdentifier {

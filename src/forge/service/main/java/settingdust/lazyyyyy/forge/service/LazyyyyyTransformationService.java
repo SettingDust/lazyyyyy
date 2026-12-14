@@ -12,7 +12,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.launch.MixinLaunchPlugin;
-import settingdust.lazyyyyy.Lazyyyyy;
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy;
 import settingdust.preloading_tricks.modlauncher.module_injector.ModuleReplacer;
 
 import java.net.URISyntaxException;

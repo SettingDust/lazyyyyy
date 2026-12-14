@@ -8,11 +8,11 @@ import net.minecraft.network.chat.Component
 import net.minecraft.client.resources.language.I18n
 import me.fzzyhmstrs.fzzy_config.validation.misc.ValidatedEnum
 import net.minecraft.resources.ResourceLocation
-import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.config.LazyyyyyEarlyConfig
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.config.LazyyyyyEarlyConfig
 import settingdust.lazyyyyy.minecraft.config.FeatureConfigUi
 import settingdust.lazyyyyy.minecraft.config.FeatureConfigUiFactory
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class FeatureConfigUiFactory20_1 : FeatureConfigUiFactory {
     init { MinecraftVersion.V1_20_1.requireCurrent() }

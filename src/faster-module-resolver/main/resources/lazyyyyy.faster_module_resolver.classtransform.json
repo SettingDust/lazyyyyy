@@ -1,5 +1,5 @@
 {
-  "package": "settingdust.lazyyyyy.faster_module_resolver.transformer",
+  "package": "settingdust.lazyyyyy.bootstrap.faster_module_resolver.transformer",
   "transformers": [
     "ResolverTransformer"
   ]

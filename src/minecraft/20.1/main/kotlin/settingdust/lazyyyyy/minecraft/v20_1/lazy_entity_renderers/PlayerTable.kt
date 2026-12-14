@@ -2,7 +2,7 @@ package settingdust.lazyyyyy.minecraft.v20_1.lazy_entity_renderers
 
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import settingdust.lazyyyyy.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.*
 
 object PlayerTable {

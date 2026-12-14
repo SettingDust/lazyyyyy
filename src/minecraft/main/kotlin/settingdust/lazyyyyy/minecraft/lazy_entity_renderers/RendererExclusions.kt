@@ -1,6 +1,6 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
-import settingdust.lazyyyyy.util.LoaderAdapter
+import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
 
 object RendererExclusions {
     private val config by lazy {

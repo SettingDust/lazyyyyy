@@ -1,8 +1,8 @@
-import settingdust.lazyyyyy.util.MinecraftVersionNameProvider;
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersionNameProvider;
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererEventSet;
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.EntityRendererMapFactory;
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.BlockEntityRendererMapFactory;
-import settingdust.lazyyyyy.util.ServiceLoaderUtil;
+import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil;
 
 public class RendererSpiTest implements MinecraftVersionNameProvider {
     public String currentVersionName() { return System.getProperty("test.version"); }

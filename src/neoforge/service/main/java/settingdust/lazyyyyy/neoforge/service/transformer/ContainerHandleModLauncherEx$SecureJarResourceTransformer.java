@@ -4,7 +4,7 @@ import cpw.mods.jarhandling.SecureJar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import settingdust.lazyyyyy.faster_mixin.resource_provider.IResourceProvider;
+import settingdust.lazyyyyy.bootstrap.faster_mixin.resource_provider.IResourceProvider;
 
 import java.io.IOException;
 import java.io.InputStream;

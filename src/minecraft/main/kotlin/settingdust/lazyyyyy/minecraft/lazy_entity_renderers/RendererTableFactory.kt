@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.block.entity.BlockEntityType
-import settingdust.lazyyyyy.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
 import settingdust.lazyyyyy.minecraft.util.Event
 
 /** Return null for synchronous creation. Tasks must support takeover and retry,

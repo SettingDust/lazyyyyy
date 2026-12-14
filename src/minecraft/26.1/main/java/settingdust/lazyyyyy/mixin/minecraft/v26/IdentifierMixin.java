@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.mixin.minecraft.v26;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import settingdust.lazyyyyy.util.CommonIdentifier;
+import settingdust.lazyyyyy.bootstrap.util.CommonIdentifier;
 
 @Mixin(Identifier.class)
 abstract class IdentifierMixin implements CommonIdentifier {

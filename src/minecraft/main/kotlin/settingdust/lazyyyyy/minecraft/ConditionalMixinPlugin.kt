@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft
 
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)

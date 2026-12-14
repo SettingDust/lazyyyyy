@@ -2,7 +2,7 @@ package settingdust.lazyyyyy.minecraft.v21_1.lazy_entity_renderers
 
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.*
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererEvents
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class RendererEvents : RendererEventSet {
     init { MinecraftVersion.V1_21.requireCurrent() }

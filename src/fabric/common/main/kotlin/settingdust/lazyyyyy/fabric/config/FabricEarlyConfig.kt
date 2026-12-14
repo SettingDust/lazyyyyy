@@ -1,13 +1,13 @@
 package settingdust.lazyyyyy.fabric.config
 
 import net.fabricmc.loader.api.FabricLoader
-import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.api.config.FeatureConfig
-import settingdust.lazyyyyy.api.config.FeatureDefinition
-import settingdust.lazyyyyy.util.LoaderAdapter
-import settingdust.lazyyyyy.util.TriState
-import settingdust.lazyyyyy.util.config.ConfigIO
-import settingdust.lazyyyyy.util.config.FeatureEvaluator
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.api.config.FeatureConfig
+import settingdust.lazyyyyy.bootstrap.api.config.FeatureDefinition
+import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
+import settingdust.lazyyyyy.bootstrap.util.TriState
+import settingdust.lazyyyyy.bootstrap.util.config.ConfigIO
+import settingdust.lazyyyyy.bootstrap.util.config.FeatureEvaluator
 import java.io.IOException
 import java.nio.file.Path
 

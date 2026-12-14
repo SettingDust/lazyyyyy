@@ -7,7 +7,7 @@ import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.validation.minecraft.ValidatedIdentifier
 import net.minecraft.resources.Identifier
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyEntityRenderersConfig
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class LazyEntityRenderersConfig26_1 : Config(LazyEntityRenderersConfig.ID as Identifier),
     LazyEntityRenderersConfig {

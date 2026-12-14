@@ -18,11 +18,11 @@ faster_mixin.refmap_global_search_allowlist=example.mixins.json,compat/client.mi
 
 白名单仅在 `faster_mixin.refmap_global_search` 为 `false`（默认）时生效，默认空，按完整配置名精确匹配。`faster_mixin.refmap_global_search=true` 则允许所有配置在同包缺失时全局查找，无需逐项列入。没有可定向读取的来源，或定向读取遇到其他 I/O 错误时，仍回退到 Mixin 服务。已找到但不能解析的映射不会触发跨包重试。
 
-[共享入口](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/FasterMixinEntrypoint.java) · [资源读取](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/resource_provider/IResourceProvider.java) · [引用映射](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/resource_provider/ReferenceMapperCreator.java)
+[共享入口](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/FasterMixinEntrypoint.java) · [资源读取](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/resource_provider/IResourceProvider.java) · [引用映射](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/resource_provider/ReferenceMapperCreator.java)
 
 ## 字节码读取兼容
 
-`MixinInfo.loadMixinClass` 和 `ClassInfo.forName` 在现代 provider 上保留 Mixin 指定的 `readerFlags`，包括不展开帧的 `0` 和 `EXPAND_FRAMES`。只有 provider 没有具体的三参数 `getClassNode` 实现时才调用旧的两参数接口；能力判断按 provider 实现类复用。这是接口兼容修正，不是另一种资源搜索或缓存。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/faster_mixin/util/ClassNodeReader.java)
+`MixinInfo.loadMixinClass` 和 `ClassInfo.forName` 在现代 provider 上保留 Mixin 指定的 `readerFlags`，包括不展开帧的 `0` 和 `EXPAND_FRAMES`。只有 provider 没有具体的三参数 `getClassNode` 实现时才调用旧的两参数接口；能力判断按 provider 实现类复用。这是接口兼容修正，不是另一种资源搜索或缓存。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java)
 
 此前的三组 refmap 基准只测资源查找、解析和关闭，不测字节码转换或整包启动。
 

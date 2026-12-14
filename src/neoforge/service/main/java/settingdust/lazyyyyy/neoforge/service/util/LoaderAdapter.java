@@ -7,7 +7,7 @@ import net.neoforged.fml.loading.LoadingModList;
 
 import java.nio.file.Path;
 
-public class LoaderAdapter implements settingdust.lazyyyyy.util.LoaderAdapter {
+public class LoaderAdapter implements settingdust.lazyyyyy.bootstrap.util.LoaderAdapter {
     @Override
     public boolean isClient() {
         return FMLLoader.getDist().isClient();

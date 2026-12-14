@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.entity.EntityType
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.*
-import settingdust.lazyyyyy.util.MinecraftVersion
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion
 
 class EntityRendererMapFactory20 : EntityRendererMapFactory {
     init { MinecraftVersion.V1_20_1.requireCurrent() }

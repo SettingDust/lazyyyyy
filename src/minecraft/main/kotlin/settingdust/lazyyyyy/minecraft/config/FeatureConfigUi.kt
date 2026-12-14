@@ -4,11 +4,11 @@ import me.fzzyhmstrs.fzzy_config.api.ConfigApi
 import me.fzzyhmstrs.fzzy_config.api.RegisterType
 import me.fzzyhmstrs.fzzy_config.config.Config
 import me.fzzyhmstrs.fzzy_config.util.TriState as UiTriState
-import settingdust.lazyyyyy.Lazyyyyy
-import settingdust.lazyyyyy.config.LazyyyyyEarlyConfig
-import settingdust.lazyyyyy.util.LoaderAdapter
-import settingdust.lazyyyyy.util.ServiceLoaderUtil
-import settingdust.lazyyyyy.util.TriState
+import settingdust.lazyyyyy.bootstrap.Lazyyyyy
+import settingdust.lazyyyyy.bootstrap.config.LazyyyyyEarlyConfig
+import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
+import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil
+import settingdust.lazyyyyy.bootstrap.util.TriState
 import java.awt.HeadlessException
 import java.nio.file.NoSuchFileException
 import java.util.Properties

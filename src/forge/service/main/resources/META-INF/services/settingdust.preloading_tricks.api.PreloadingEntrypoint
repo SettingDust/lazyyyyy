@@ -1,2 +1,2 @@
-settingdust.lazyyyyy.faster_module_resolver.FasterModuleResolverEntrypoint
+settingdust.lazyyyyy.bootstrap.faster_module_resolver.FasterModuleResolverEntrypoint
 settingdust.lazyyyyy.forge.service.LazyyyyyForgeEntrypoint

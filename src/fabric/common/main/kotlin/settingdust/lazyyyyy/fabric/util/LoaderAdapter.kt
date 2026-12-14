@@ -2,7 +2,7 @@ package settingdust.lazyyyyy.fabric.util
 
 import net.fabricmc.api.EnvType
 import net.fabricmc.loader.api.FabricLoader
-import settingdust.lazyyyyy.util.LoaderAdapter
+import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
 import java.nio.file.Path
 
 class LoaderAdapter : LoaderAdapter {

@@ -1,7 +1,7 @@
 package settingdust.lazyyyyy.minecraft.lazy_entity_renderers
 
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider
-import settingdust.lazyyyyy.util.ServiceLoaderUtil
+import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil
 
 interface BlockEntityRendererMapFactory {
     companion object : BlockEntityRendererMapFactory by ServiceLoaderUtil.findService(BlockEntityRendererMapFactory::class.java)

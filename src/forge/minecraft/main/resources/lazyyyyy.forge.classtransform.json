@@ -1,0 +1,4 @@
+{
+  "package": "settingdust.lazyyyyy.bootstrap.forge.lazy_event_listener_lists",
+  "transformers": ["ListenerListGate"]
+}
