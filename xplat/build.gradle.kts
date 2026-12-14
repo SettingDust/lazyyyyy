@@ -54,29 +54,14 @@ dependencies {
 
     modImplementation(catalog.moremcmeta.fabric)
 
-    modImplementation(catalog.toomanyplayers)
-
-    modImplementation(catalog.axiom)
-
-    modImplementation(catalog.modernfix.fabric)
-
     modImplementation(catalog.fusion.fabric)
 
     modImplementation(catalog.continuity.fabric)
-
-    modImplementation(catalog.almostUnified.fabric)
-
-    modImplementation(catalog.badOptimizations)
 
     modImplementation(catalog.moonlight.fabric)
     modImplementation(catalog.everyCompat.fabric)
 
     modImplementation(catalog.simplySwords.fabric)
-
-    modImplementation(catalog.spectrum)
-
-    modImplementation(catalog.botania.fabric)
-    modImplementation(catalog.patchouli.fabric)
 
     modImplementation(catalog.structurify.fabric)
 }
@@ -99,8 +84,6 @@ tasks {
 }
 
 loom {
-    accessWidenerPath = file("src/main/resources/$id.accesswidener")
-
     mixin {
         defaultRefmapName = "$id.refmap.json"
     }

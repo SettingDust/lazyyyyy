@@ -8,27 +8,13 @@
     "mixins": [
         "every_compat.faster_config.ModEntriesConfigsMixin",
         "lazy_entity_renderers.entity_model_features.EMFManagerMixin",
-        "simply_swords.faster_config.ConfigMixin",
-        "toomanyplayers.async_networking.TooManyPlayersMixin"
+        "simply_swords.faster_config.ConfigMixin"
     ],
     "client": [
-        "async_model_baking.EntityModelSetMixin",
-        "async_model_baking.ModelPartAccessor",
         "entity_sound_features.async_sound_events.ESFAccessor",
         "entity_sound_features.async_sound_events.ESFVariantSupplierMixin",
         "entity_sound_features.async_sound_events.WeighedSoundEventsMixin",
         "entity_sound_features.async_sound_events.entity_texture_features.ETFManagerMixin",
-        "lazy_entity_renderers.BlockEntityRenderDispatcherAccessor",
-        "lazy_entity_renderers.BlockEntityRenderDispatcherMixin",
-        "lazy_entity_renderers.BlockEntityRenderersMixin",
-        "lazy_entity_renderers.EntityRenderDispatcherAccessor",
-        "lazy_entity_renderers.EntityRenderDispatcherMixin",
-        "lazy_entity_renderers.EntityRendererAccessor",
-        "lazy_entity_renderers.EntityRenderersMixin",
-        "lazy_entity_renderers.LivingEntityRendererAccessor",
-        "lazy_entity_renderers.botania.EntityRenderDispatcherMixin",
-        "lazy_entity_renderers.botania.GaiaGuardianRendererMixin",
-        "lazy_entity_renderers.spectrum.SpectrumSkullBlockEntityRendererMixin",
         "moremcmeta.avoid_duplicate_sprites.TextureAtlasMixin",
         "yacl.lazy_animated_image.AnimatedDynamicTextureImageMixin",
         "yacl.lazy_animated_image.structurify.ImageButtonWidgetMixin"
