@@ -31,9 +31,13 @@ public class LazyyyyyEarlyConfig implements FeatureConfig {
     public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH = "faster_mixin.refmap_global_search";
     public static final String FASTER_MIXIN_REFMAP_GLOBAL_SEARCH_ALLOWLIST = "faster_mixin.refmap_global_search_allowlist";
     public static final String FASTER_MODULE_RESOLVER = "faster_module_resolver";
+    public static final String LAZY_EVENT_LISTENER_LISTS = "lazy_event_listener_lists";
 
     // Static feature definitions
     private static final List<FeatureDefinition> FEATURES = List.of(
+            FeatureDefinition.enabled(
+                    LAZY_EVENT_LISTENER_LISTS,
+                    "Allocate Forge event listener lists lazily and grow their arrays on demand"),
             FeatureDefinition.enabled(
                     FASTER_MIXIN,
                     "Optimizes mixin configuration loading for faster startup"),

@@ -34,6 +34,10 @@ class EarlyFeatures : Config(ResourceLocation(Lazyyyyy.ID, "early_features")) {
     var faster_module_resolver = ValidatedEnum(FeatureConfigUi.value(LazyyyyyEarlyConfig.FASTER_MODULE_RESOLVER))
 
     @NonSync
+    @Comment("Allocate Forge event listener lists on demand. Restart required.")
+    var lazy_event_listener_lists = ValidatedEnum(FeatureConfigUi.value(LazyyyyyEarlyConfig.LAZY_EVENT_LISTENER_LISTS))
+
+    @NonSync
     var retry_save = ConfigAction.Builder().title(Component.translatable("lazyyyyy.early_features.retry_save.button"))
         .build(Runnable { FeatureConfigUi.retry() })
 
@@ -44,6 +48,7 @@ class EarlyFeatures : Config(ResourceLocation(Lazyyyyy.ID, "early_features")) {
             LazyyyyyEarlyConfig.FASTER_MIXIN to faster_mixin.get(),
             LazyyyyyEarlyConfig.FASTER_MIXIN_REFMAP_GLOBAL_SEARCH to refmap_global_search.get(),
             LazyyyyyEarlyConfig.FASTER_MODULE_RESOLVER to faster_module_resolver.get(),
+            LazyyyyyEarlyConfig.LAZY_EVENT_LISTENER_LISTS to lazy_event_listener_lists.get(),
         ))
     }
 }

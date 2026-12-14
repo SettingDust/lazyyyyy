@@ -1,0 +1,94 @@
+"""Offline EventBus 6.2.33 checks. Run with Python 3.10+ and JAVA_HOME (JDK 17+)."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from zipfile import ZipFile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+CACHE = Path(os.environ.get("GRADLE_USER_HOME", Path.home() / ".gradle")) / "caches/modules-2/files-2.1"
+
+
+def artifact(group, name, version):
+    filename = f"{name}-{version}.jar"
+    jars = sorted((CACHE / group / name / version).glob(f"*/{filename}"))
+    if len(jars) != 1:
+        raise SystemExit(f"Expected one {filename} in {CACHE}, found {jars}")
+    return str(jars[0])
+
+
+def packaged(java):
+    bundle = max((ROOT / "build/libs").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
+    with ZipFile(bundle) as z:
+        assert "lazyyyyy.forge.classtransform.json" in z.namelist()
+        assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class")) for n in z.namelist())
+    pt, = (CACHE / "settingdust.preloading_tricks/PreloadingTricks/3.8.1").glob("*/PreloadingTricks-3.8.1-platform-forge-modlauncher.jar")
+    deps = [
+        artifact("net.minecraftforge", "eventbus", "6.2.33"),
+        artifact("net.minecraftforge", "fmlloader", "1.20.1-47.4.29"),
+        artifact("net.minecraftforge", "forgespi", "7.0.1"),
+        artifact("cpw.mods", "modlauncher", "10.0.9"),
+        artifact("cpw.mods", "securejarhandler", "2.1.10"),
+        artifact("net.jodah", "typetools", "0.6.3"),
+        artifact("net.sf.jopt-simple", "jopt-simple", "5.0.4"),
+        artifact("com.mojang", "logging", "1.1.1"),
+        artifact("org.slf4j", "slf4j-api", "2.0.7"),
+        artifact("com.google.guava", "guava", "31.1-jre"),
+        artifact("com.google.code.gson", "gson", "2.10.1"),
+        *(artifact("org.ow2.asm", n, "9.7.1") for n in ("asm", "asm-tree", "asm-commons", "asm-analysis", "asm-util")),
+        *(artifact("org.apache.logging.log4j", n, "2.22.1") for n in ("log4j-api", "log4j-core")),
+    ]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        (work / "log4j2.xml").write_text('<Configuration><Loggers><Root level="off"/></Loggers></Configuration>')
+        with ZipFile(pt) as z:
+            for name in z.namelist():
+                if name.startswith("libs/boot/") and name.endswith(".jar"):
+                    deps.append(z.extract(name, work))
+        cp = os.pathsep.join([tmp, str(bundle), str(pt), *deps])
+        subprocess.run([java / "javac", "-proc:none", "--release", "17", "-cp", cp,
+                        "-d", tmp, HERE / "Packaged.java", HERE / "ListenerListTest.java"], check=True)
+        with ZipFile(work / "test.jar", "w") as z:
+            z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\nPremain-Class: Packaged\nCan-Retransform-Classes: true\n\n")
+            z.write(work / "Packaged.class", "Packaged.class")
+        config = work / "config/lazyyyyy/early.properties"
+        config.parent.mkdir(parents=True)
+        for value in (None, "false", "default", "true"):
+            if value:
+                config.write_text(f"lazy_event_listener_lists={value}\n")
+            subprocess.run([java / "java", "-ea", "-Xverify:all", "-javaagent:test.jar",
+                            "--add-opens=java.base/java.lang.invoke=ALL-UNNAMED",
+                            "--add-opens=java.base/java.util.jar=ALL-UNNAMED", "-cp", cp,
+                            "Packaged", "vanilla" if value == "false" else "capacity", bundle],
+                           cwd=work, check=True, timeout=90)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vanilla-only", action="store_true", help="check the reference JVM only")
+    args = parser.parse_args()
+    java = Path(os.environ["JAVA_HOME"]) / "bin"
+    jars = [
+        artifact("net.minecraftforge", "eventbus", "6.2.33"),
+        artifact("net.jodah", "typetools", "0.6.3"),
+        artifact("org.ow2.asm", "asm", "9.7.1"),
+        artifact("org.ow2.asm", "asm-tree", "9.7.1"),
+        artifact("org.ow2.asm", "asm-commons", "9.7.1"),
+        artifact("org.apache.logging.log4j", "log4j-api", "2.22.1"),
+        artifact("org.apache.logging.log4j", "log4j-core", "2.22.1"),
+    ]
+    sources = [HERE / "ListenerListTest.java"]
+    with tempfile.TemporaryDirectory(prefix="listener-lists-") as tmp:
+        cp = os.pathsep.join([tmp, *jars])
+        subprocess.run([java / "javac", "-proc:none", "--release", "17", "-cp", cp, "-d", tmp, *sources], check=True)
+        jvm = [java / "java", "-ea", "-Xverify:all", "-cp"]
+        subprocess.run([*jvm, cp, "ListenerListTest", "vanilla"], check=True, timeout=90)
+    if not args.vanilla_only:
+        packaged(java)
+
+
+if __name__ == "__main__":
+    main()

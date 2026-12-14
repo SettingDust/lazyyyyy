@@ -7,6 +7,8 @@
   "lazyyyyy.early_features.refmap_global_search.desc": "仅当模组使用其他 JAR 提供的 refmap 时才建议开启。在本地找不到 refmap 时搜索所有 JAR，可能会拖慢启动。更改后需重启 Minecraft。",
   "lazyyyyy.early_features.faster_module_resolver": "加快 Java 模块解析",
   "lazyyyyy.early_features.faster_module_resolver.desc": "在 Java 17 和 21 上加快模块解析。更改后需重启 Minecraft。",
+  "lazyyyyy.early_features.lazy_event_listener_lists": "延迟分配 Forge 事件监听器列表",
+  "lazyyyyy.early_features.lazy_event_listener_lists.desc": "按需分配 Forge 监听器槽位并扩容数组。需要 Preloading Tricks，更改后需重启 Minecraft。",
   "lazyyyyy.early_features.retry_save": "未保存的启动设置",
   "lazyyyyy.early_features.retry_save.desc": "保存失败后，再次尝试将更改写入磁盘。",
   "lazyyyyy.early_features.retry_save.button": "重试保存",

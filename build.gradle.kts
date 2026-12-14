@@ -87,15 +87,15 @@ val entityTextureFeatures = multiversionDependencies.create("entityTextureFeatur
 }
 val preloadingTricks = multiversionDependencies.create("preloadingTricks") {
     group = "settingdust.preloading_tricks"; artifact = "PreloadingTricks"
-    resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.7.4" } })
+    resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.8.1" } })
 }
 
 fun MinecraftTarget.preloading() = preloadingTricks.resolve(this, project).apply {
     val variant = rows.getValue(multiversionLoader() to minecraftVersion.get()).preloadingPlatform
     val capability = "$group:$name-platform-$variant"
     capabilities { requireCapability(capability) }
-    // Request this producer's exact Cloche ABI tag; older fork tags are not numeric triples.
-    attributes { attribute(Attribute.of("earth.terrarium.cloche.version", String::class.java), "0.18.14-dust.2") }
+    // Match the Cloche ABI published by Preloading Tricks.
+    attributes { attribute(Attribute.of("earth.terrarium.cloche.version", String::class.java), "0.2.7+terrarium.0.19.13") }
     // The single Fabric publication targets the 1.20.1 ABI across all three Fabric rows.
     if (variant == "fabric") {
         // The producer's runtime POM also brings the entire 1.20.1 Fabric API into every row.
@@ -375,6 +375,7 @@ cloche {
     }
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
+        compileOnly.add("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT")
         compileOnly.add(mixin)
         compileOnly.add(mixinExtrasCommon)
     }
@@ -424,7 +425,9 @@ cloche {
             val squared = rootOwner.configurations.detachedConfiguration(rootOwner.dependencies.create(mixinSquaredForge))
             val squaredJar = rootOwner.layout.file(squared.elements.map { it.single().asFile })
             include("com.github.bawnorton.mixinsquared", "mixinsquared-forge", mixinSquaredVersion, squaredJar, squaredJar)
-            contents { manifest.attributes("FMLModType" to "GAMELIBRARY") }
+            contents {
+                manifest.attributes("FMLModType" to "GAMELIBRARY", "ClassTransformConfig" to "lazyyyyy.forge.classtransform.json")
+            }
         }
         val neoMod = mergeForgeTargets("neoforgeMerged") {
             members(neoforgeMinecraft211, neoforgeMinecraft261)
@@ -448,6 +451,7 @@ cloche {
         }
         finalJar {
             parts(fabricBundle, forgeBundle, neoBundle)
+            contents { manifest.attributes("ClassTransformConfig" to "lazyyyyy.forge.classtransform.json") }
             files { part ->
                 if (part === neoBundle) excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet)
             }
