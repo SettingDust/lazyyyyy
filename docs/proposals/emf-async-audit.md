@@ -35,7 +35,7 @@ JBR 25 下分别加载 Fabric 和 NeoForge 1.21.1 的生产 Kotlin 类，使用�
 
 对象：Fabric EMF 3.3.16、ETF 7.2.9。下列偏移仅对被审查版本有效。
 
-- [xplat EMF](../../xplat/src/main/java/settingdust/lazyyyyy/mixin/lazy_entity_renderers/entity_model_features/EMFManagerMixin.java) 同步 amountOfLayerAttempts、改用 CopyOnWriteArrayList 储存 loadingExceptions。新版计数已在 EMFModelHandler，类型为 ConcurrentHashMap。旧 [ETF 补丁](../../xplat/src/main/java/settingdust/lazyyyyy/mixin/entity_sound_features/async_sound_events/entity_texture_features/ETFManagerMixin.java) 位于异步音效路径，只处理目录缓存。不能照搬字段注入。
+- 旧版 EMF 补丁同步访问 `amountOfLayerAttempts`，并用 `CopyOnWriteArrayList` 存储 `loadingExceptions`。新版计数已移至 `EMFModelHandler`，类型为 `ConcurrentHashMap`。旧版 ETF 补丁只处理异步音效路径的目录缓存。两处字段注入都不能直接沿用。
 - EMF 3.3.16（1.20.1 Fabric/Forge、1.21.1 Fabric/NeoForge）：EntityModelSet.bakeLayer 返回时，MixinEntityModelLoader.emf$injectModelLoad 在字节码位置 19 调用 EMFModelHandler.injectIntoModelRootGetter。它在 187 清空静态 EMFManager.lastCreatedRootModelPart，747 创建根，754 检查 containsCustomModel，成立时在 762 写入根。之后 Model 构造尾部的 MixinModel.emf$discoverEMFModel 在 8 读取、11 存入实例 emf$thisEMFModelRoot、15 清空静态字段。没有检查根的归属。
 - 可达交错：A 写入根 A，B 写入根 B，A 构造尾取走 B 并清空，B 构造尾读到 null。B 仅清空也可能让 A 漏绑。错误的是 EMF 元数据，不是 bakeLayer 返回值。1.21.1 Fabric 的 MixinLivingEntityRenderer.emf$getTextureRedirect 据此取顶层 JEM 纹理，emf$grabEntity 据此设置 isMainModel。只锁 bakeLayer 或添加 volatile 不能覆盖消费窗口。这里是静态分析，未在游戏中复现。
 - 26.1 Fabric/NeoForge 的同版 EMF 仍写该字段，但构造尾直接从 ModelPart 实参或 EMFModelPart.getRoot() 绑定（23/48），52 仅清空。检查这两份 JAR 未发现该字段读取；不代表其他共享状态安全。

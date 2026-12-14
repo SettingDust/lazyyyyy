@@ -22,7 +22,7 @@
 | Project metadata, Gradle flags | `gradle.properties` |
 | User-facing feature overview | `README.md` |
 | CI build command and Java version | `.github/workflows/build.yml` |
-| Source layout | `src/`, `xplat/`, `lexforge/` |
+| Source layout | `src/` |
 
 ## Project Overview
 
@@ -49,8 +49,6 @@
 | `src/neoforge/` | NeoForge `bootstrap`, `minecraft`, and `service` source sets |
 | `src/faster-mixin/` | Faster Mixin support code/resources |
 | `src/faster-module-resolver/` | Faster module resolver support code |
-| `xplat/` | Separate cross-platform Gradle project and sources |
-| `lexforge/` | Separate LexForge Gradle project |
 | `run/` | Local Minecraft run data; do not treat as source |
 | `build/`, `bin/` | Generated output; do not edit by hand |
 
@@ -91,14 +89,13 @@
 | Keep loader-specific code under its loader directory | Fabric, Forge, NeoForge source sets have separate dependencies and metadata |
 | Keep version-specific code under matching `20.1`, `21.1`, or `26.1` directories | Version targets map to different Minecraft versions |
 | Do not edit generated `build/` or `bin/` output | Generated artifacts are rebuilt by Gradle |
-| Treat `xplat/` and `lexforge/` as separate Gradle projects | Each has its own `build.gradle.kts` |
 | Prefer full `build` for validation over ad-hoc target guesses | Root build wires containers and target dependencies |
 
 ## Code Patterns
 
 | Pattern | Location |
 | --- | --- |
-| Mixin configs | `src/**/resources/*.mixins.json`, `xplat/src/main/resources/*.mixins.json`, `lexforge/lexforge-mod/src/main/resources/*.mixins.json` |
+| Mixin configs | `src/**/resources/*.mixins.json` |
 | Class transform configs | `src/**/resources/*.classtransform.json` |
 | Loader services | `src/**/resources/META-INF/services/` |
 | Fabric entrypoints | Configured in `build.gradle.kts` metadata for Fabric targets |

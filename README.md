@@ -10,21 +10,6 @@ Lazyyyyy is a Minecraft mod that reduces the work the game does at startup. For 
 - **Entity renderers.** The client can create renderers for entities, block entities, and players on first use. Each renderer category has its own setting.
 - **Java module resolution.** JDK 22 includes [OpenJDK #16818](https://github.com/openjdk/jdk/pull/16818), which skips a redundant dependency check for automatic modules. Lazyyyyy backports this change to Java 17 and 21 on JVMs that support runtime agents. It is enabled by default on Forge and NeoForge and disabled by default on Fabric. To turn it off, set `faster_module_resolver=false` in `config/lazyyyyy/early.properties`.
 
-### Mod integrations
-
-The separate [xplat and LexForge projects](docs/specs/legacy-integrations.md) include the following changes:
-
-- **[YACL](https://github.com/isXander/YetAnotherConfigLib/issues/218)** loads animated images asynchronously when the UI first needs to draw them.
-- **Kiwi** looks for its annotation manifest in the mod JAR that owns it. **Ice and Fire** reads its Tabula models directly from its own JAR.
-- **Entity Sound Features** defers sound loading until playback is requested.
-- **MoreMcmeta** avoids queuing the same sprite more than once while preparing a texture atlas.
-- **WeaponMaster** uses a dedicated count when calculating weapon combinations. **Puzzles Lib** changes how it registers model baking events.
-
-### World loading
-
-- **Simply Swords** caches configuration lookups.
-- **Every Compat: Wood Good** skips further configuration lookups when the type map is empty and treats the type as enabled.
-
 ## Benchmarks
 
 ### Entity renderer loading
