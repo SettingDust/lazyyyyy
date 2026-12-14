@@ -346,8 +346,8 @@ cloche {
 
     for (target in listOf(fabric201, fabric211, fabric261)) with(target) {
         metadata {
-            entrypoint("main") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::init") }
-            entrypoint("client") { adapter.set("kotlin"); value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::clientInit") }
+            entrypoint("main") { value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::init") }
+            entrypoint("client") { value.set("settingdust.lazyyyyy.fabric.LazyyyyyFabric::clientInit") }
         }
         // Only javac needs the boot ABI. A target dependency also feeds Cloche's
         // access-widening and common API stub tasks back into the boot JAR build.
