@@ -412,18 +412,22 @@ cloche {
         sourceSet.resources.exclude("$modId.neoforge.mixins.json")
     }
 
-    val neoforgeMinecraft211 = neoforge("neoforge:minecraft:21.1") {
-        dependsOn(neoforgeMinecraftCommon, *minecraftSources.forVersion(Game.MC211.mc).toTypedArray())
-        configureRow("1.21.1")
-        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
-    }
-
     val neoforgeMinecraft26 = common("neoforge:minecraft:26") {
         bytecode(25)
         dependsOn(neoforgeMinecraftCommon)
     }
+    val neoAdapters = variantsOf("1.21" to neoforgeMinecraftCommon, "26.1" to neoforgeMinecraft26)
+    val neoSources = neoAdapters + minecraftSources
+    val neoSelected = neoGames.associate { it.mc to neoSources.forVersion(it.mc) }
+
+    val neoforgeMinecraft211 = neoforge("neoforge:minecraft:21.1") {
+        dependsOn(*neoSelected.getValue(Game.MC211.mc).toTypedArray())
+        configureRow("1.21.1")
+        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
+    }
+
     val neoforgeMinecraft261 = neoforge("neoforge:minecraft:26.1") {
-        dependsOn(neoforgeMinecraft26, *minecraftSources.forVersion(Game.MC261.mc).toTypedArray())
+        dependsOn(*neoSelected.getValue(Game.MC261.mc).toTypedArray())
         configureRow("26.1.2")
         tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
     }
@@ -444,7 +448,7 @@ cloche {
             tasks.named(generateModsTomlTaskName) { enabled = false }
         }
         val mod = neoforge("neoforge:minecraft:$mc") {
-            dependsOn(neoforgeMinecraft26, *minecraftSources.forVersion(mc).toTypedArray())
+            dependsOn(*neoSelected.getValue(mc).toTypedArray())
             configureRow(mc)
             tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
         }
@@ -566,8 +570,13 @@ cloche {
         val neoLower = neoRanges.first().start
         val neoUpper = neoRanges.last().end
         val neoUnion = neoRanges.joinToString(",") { "[${it.start},${it.end})" }
+        val neoMembers = listOf(neoforgeMinecraft211, neoforgeMinecraft261) + neo26.map { it.first }
+        val sharedByVersion = sharedSourcesByVersion(
+            neoSelected.mapValues { (_, sources) -> (sources + listOf(commonMain, minecraft, neoforgeMinecraftCommon)).distinct() },
+            neoMembers.map { it.minecraftVersion.get() },
+        )
         val neoMod = mergeForgeTargets("neoforgeMerged") {
-            members(neoforgeMinecraft211, neoforgeMinecraft261, *neo26.map { it.first }.toTypedArray())
+            members(*neoMembers.toTypedArray())
             metadataSource = neoforgeMinecraft211
             compatibility = MinecraftRange(neoLower, neoUpper, endExclusive = true)
             minimumLoader = "1"
@@ -584,15 +593,8 @@ cloche {
             }
             contents { from(rootOwner.file("icon.png")) { into("assets/$modId") } }
             files { member ->
-                // Each source set contributes classes from its earliest compatible target.
-                if (member !== neoforgeMinecraft211) {
-                    excludeClassesFrom(commonMain.sourceSet, minecraft.sourceSet, neoforgeMinecraftCommon.sourceSet)
-                    val game = rows.getValue(MinecraftModLoader.neoforge to member.minecraftVersion.get()).game
-                    val earlier = neoGames.takeWhile { it != game }
-                    val shared = earlier.flatMap { minecraftSources.forVersion(it.mc) }.distinct()
-                    excludeClassesFrom(*shared.map { it.sourceSet }.toTypedArray())
-                    if (minecraft26 in shared) excludeClassesFrom(neoforgeMinecraft26.sourceSet)
-                }
+                val shared = sharedByVersion.getValue(member.minecraftVersion.get())
+                if (shared.isNotEmpty()) excludeClassesFrom(*shared.map { it.sourceSet }.toTypedArray())
             }
         }
         rootOwner.tasks.matching { it.name == "neoforgeMergedGenerateModsToml" }.configureEach {

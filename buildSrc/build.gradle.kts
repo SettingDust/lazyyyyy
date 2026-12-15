@@ -19,6 +19,7 @@ val checkoutClasspath = providers.gradleProperty("clocheClasspathMetadata")
 sourceSets.main { java.srcDir("src/checkout/java") }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     if (checkoutClasspath.isPresent) {
         val metadata = Properties().apply { file(checkoutClasspath.get()).inputStream().use { load(it) } }
         implementation(files(requireNotNull(metadata.getProperty("implementation-classpath")).split(File.pathSeparator)))

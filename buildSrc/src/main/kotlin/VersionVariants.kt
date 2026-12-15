@@ -25,3 +25,19 @@ fun <T : Any> variantsOf(vararg changes: Pair<String, T>): VersionVariants<T> {
     }
     return VersionVariants(listOf(group))
 }
+
+/** Only sources also selected by an older member of this archive are redundant. */
+fun <T : Any> sharedSourcesByVersion(
+    selected: Map<String, List<T>>,
+    members: Iterable<String>,
+): Map<String, List<T>> {
+    val supplied = mutableSetOf<T>()
+    val shared = linkedMapOf<String, List<T>>()
+    for (mc in members.sortedBy { Version.parse(it) }) {
+        require(mc !in shared) { "Duplicate archive member: $mc" }
+        val current = selected.getValue(mc)
+        shared[mc] = current.filter { it in supplied }
+        supplied.addAll(current)
+    }
+    return shared
+}
