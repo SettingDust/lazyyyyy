@@ -15,8 +15,8 @@ abstract class ConditionalMixinPlugin : IMixinConfigPlugin {
     override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {
         if (requiredVersions?.none { it.isCurrent } == true) return false
 
-        // Read metadata without defining the mixin or resolving its version-specific target.
-        val node = MixinService.getService().bytecodeProvider.getClassNode(mixinClassName, false)
+        // Use the loader’s normal Mixin bytecode path. FML rejects untransformed class requests.
+        val node = MixinService.getService().bytecodeProvider.getClassNode(mixinClassName)
         val requirement = Annotations.getVisible(node, RequiresMinecraft::class.java) ?: return true
         // ASM stores each enum as [descriptor, name]. Avoid mutating the provider’s annotation list.
         val versions = Annotations.getValue<List<Array<String>>>(requirement, "value")
