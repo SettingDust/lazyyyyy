@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.0] - 2026-12-15
+### :bug: Bug Fixes
+- [`366e6db`](https://github.com/SettingDust/lazyyyyy/commit/366e6dbd07dcdebdec7683c036efa3a6bd7ffa08) - **mixin**: use loader-supported bytecode lookup *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :recycle: Refactors
+- [`0cfa76b`](https://github.com/SettingDust/lazyyyyy/commit/0cfa76bcdca702d3e6e6d661d2d45f2965351688) - select Minecraft sources by API version *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.15.0] - 2026-12-14
 ### :sparkles: New Features
 - [`d0ef1d9`](https://github.com/SettingDust/lazyyyyy/commit/d0ef1d9f7e3a9ddb0443c2a9c49c0f6ed4e89137) - **faster-module-resolver**: implement *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -750,3 +758,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.14.18]: https://github.com/SettingDust/lazyyyyy/compare/0.14.17...0.14.18
 [0.14.19]: https://github.com/SettingDust/lazyyyyy/compare/0.14.18...0.14.19
 [0.15.0]: https://github.com/SettingDust/lazyyyyy/compare/0.14.19...0.15.0
+[0.16.0]: https://github.com/SettingDust/lazyyyyy/compare/0.15.0...0.16.0
