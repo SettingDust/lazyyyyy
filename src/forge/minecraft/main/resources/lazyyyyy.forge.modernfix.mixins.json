@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "settingdust.lazyyyyy.forge.minecraft.mixin.compat.modernfix",
-  "plugin": "settingdust.lazyyyyy.forge.minecraft.ModernFixRendererPlugin",
+  "plugin": "settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererPlugin20",
   "compatibilityLevel": "JAVA_17",
   "client": ["LivingEntityRendererMixin"],
   "injectors": { "defaultRequire": 1 }

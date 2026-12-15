@@ -1,5 +1,8 @@
 package settingdust.lazyyyyy.mixin.minecraft.v26.lazy_entity_renderers.async;
 
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion;
+import settingdust.lazyyyyy.minecraft.RequiresMinecraft;
+
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -13,6 +16,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererQueue;
 
+@RequiresMinecraft(MinecraftVersion.V26_1)
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin {
     @Shadow
