@@ -15,7 +15,6 @@ import org.spongepowered.asm.launch.MixinLaunchPlugin;
 import settingdust.lazyyyyy.bootstrap.Lazyyyyy;
 import settingdust.preloading_tricks.modlauncher.module_injector.ModuleReplacer;
 
-import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -24,16 +23,8 @@ import java.util.Set;
 public class LazyyyyyTransformationService implements ITransformationService {
     private static final Logger LOGGER = LogManager.getLogger("Lazyyyyy");
 
-    private final Path rootPath;
-
-    public LazyyyyyTransformationService() {
-        try {
-            var codeSource = getClass().getProtectionDomain().getCodeSource();
-            rootPath = Path.of(codeSource.getLocation().toURI());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    // The PT entrypoint runs during service discovery, before ModLauncher calls onLoad.
+    static Path mixinReplacement;
 
     @NotNull
     @Override
@@ -47,13 +38,14 @@ public class LazyyyyyTransformationService implements ITransformationService {
 
     @Override
     public void onLoad(IEnvironment environment, Set<String> otherServices) {
-        replaceMixin();
+        if (mixinReplacement != null) {
+            replaceMixin();
+        }
     }
 
     private void replaceMixin() {
         LOGGER.info("Replacing mixin in BOOT layer");
-        var mixinJar = rootPath.resolve("sponge-mixin.jar");
-        ModuleReplacer.replace("org.spongepowered.mixin", mixinJar, IModuleLayerManager.Layer.BOOT);
+        ModuleReplacer.replace("org.spongepowered.mixin", mixinReplacement, IModuleLayerManager.Layer.BOOT);
 
         LOGGER.info("Replacing mixin service launch plugin");
         var launchPluginHandler = RStream.of(Launcher.class)

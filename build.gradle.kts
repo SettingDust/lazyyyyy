@@ -240,7 +240,7 @@ cloche {
         metadata {
             modLoader.set("klf")
             loaderVersion("1")
-            dependency { modId.set("preloading_tricks"); type.set(CommonMetadata.Dependency.Type.Recommended) }
+            dependency { modId.set("preloading_tricks"); type.set(CommonMetadata.Dependency.Type.Required) }
         }
     }
 
@@ -371,6 +371,10 @@ cloche {
 
     val forgeBootstrap = forge("forge:bootstrap") {
         dependsOn(common201, fasterMixin, fasterModuleResolver)
+        sourceSet.java.srcDir("src/forge/service/main/java")
+        sourceSet.java.srcDir("src/forgelike/service/main/java")
+        sourceSet.java.exclude("settingdust/lazyyyyy/forge/service/util/**")
+        sourceSet.resources.srcDir("src/forge/service/main/resources")
         configureRow("1.20.1")
         klfMetadata()
         tasks.named(generateModsTomlTaskName) { enabled = false }
@@ -378,15 +382,15 @@ cloche {
     val forgeMinecraft = forge("forge:minecraft") {
         dependsOn(*minecraftSources.forVersion(Game.MC201.mc).toTypedArray())
         configureRow("1.20.1")
-        mixins.from(file("src/forge/minecraft/main/resources/$modId.forge.modernfix.mixins.json"))
-        sourceSet.resources.exclude("$modId.forge.modernfix.mixins.json")
-        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "LexForge") }
-    }
         dependencies { compileOnly.add("com.ldtteam:structurize:1.20.1-1.0.816@jar") }
         // Codev 0.1.10 loads EMF with a null MixinEnvironment during the build-time preview.
         mixinPreapplication.set(false)
         mixins.from(file("src/forge/minecraft/main/resources/$modId.forge.mixins.json"))
         sourceSet.resources.exclude("$modId.forge.mixins.json")
+        mixins.from(file("src/forge/minecraft/main/resources/$modId.forge.modernfix.mixins.json"))
+        sourceSet.resources.exclude("$modId.forge.modernfix.mixins.json")
+        tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "LexForge") }
+    }
 
     val neoforgeBootstrapCommon = common("neoforge:bootstrap:common") {
         bytecode(21)
@@ -395,6 +399,9 @@ cloche {
 
     val neoforgeBootstrap211 = neoforge("neoforge:bootstrap:21.1") {
         dependsOn(common211, neoforgeBootstrapCommon)
+        sourceSet.java.srcDirs("src/neoforge/service/main/java", "src/forgelike/service/main/java")
+        sourceSet.java.exclude("settingdust/lazyyyyy/neoforge/service/util/**")
+        sourceSet.resources.srcDir("src/neoforge/service/main/resources")
         configureRow("1.21.1")
         klfMetadata()
         tasks.named(generateModsTomlTaskName) { enabled = false }
@@ -493,6 +500,7 @@ cloche {
     }
     forgeBootstrap.dependencies {
         compileOnly.add(forgeBootstrap.preloading())
+        compileOnly.add("net.lenni0451:Reflect:1.6.3")
         compileOnly.add("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT")
         compileOnly.add("net.minecraftforge:eventbus:6.2.33") { isTransitive = false }
         compileOnly.add(mixin)
@@ -542,8 +550,6 @@ cloche {
         // Keep Forge-only libraries under the Forge mod, not in the universal JarJar index.
         val forgeMod = container("forgeMod", MinecraftModLoader.forge) {
             embedTarget(forgeMinecraft)
-            // Only LexForge should discover the ListenerList transformer.
-            contents { manifest.attributes("ClassTransformConfig" to "lazyyyyy.forge.classtransform.json") }
             // These libraries contain no mapped Minecraft references.
             fun includeLibrary(coordinate: String) {
                 val (group, artifact, version) = coordinate.split(':')
@@ -558,10 +564,27 @@ cloche {
             includeLibrary(mixinSquaredForge)
             includeLibrary(mixinExtrasForge)
         }
+        val forgeLikeBoot = rootOwner.tasks.register<Jar>("forgeLikeBootJar") {
+            archiveFileName.set("lazyyyyy-mixin-boot.jar")
+            destinationDirectory.set(rootOwner.layout.buildDirectory.dir("libs/intermediates"))
+            from(forgeBootstrap.sourceSet.output) {
+                include("settingdust/lazyyyyy/bootstrap/faster_mixin/**", "lazyyyyy.faster_mixin.classtransform.json")
+            }
+            manifest.attributes("Automatic-Module-Name" to "$modId.faster.mixin")
+        }
         val forgeBundle = container("forge", MinecraftModLoader.forge) {
+            val replacement = rootOwner.configurations.detachedConfiguration(
+                rootOwner.dependencies.create("net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7")
+            ).apply { isTransitive = false }
             includePart(forgeMod, project.group.toString(), "${project.name}-forge-minecraft", project.version.toString())
-            embedTarget(forgeBootstrap)
+            embedTarget(forgeBootstrap) {
+                exclude("settingdust/lazyyyyy/bootstrap/faster_mixin/**", "lazyyyyy.faster_mixin.classtransform.json")
+            }
             contents {
+                into("boot/forge") {
+                    from(forgeLikeBoot)
+                    from(replacement) { rename { "sponge-mixin.jar" } }
+                }
                 manifest.attributes(
                     "FMLModType" to "GAMELIBRARY",
                     "Automatic-Module-Name" to "$modId.bootstrap",
@@ -611,17 +634,24 @@ cloche {
         val neoBundle = container("neoforge", MinecraftModLoader.neoforge) {
             developmentMinecraftVersions(*neoGames.map { it.mc }.toTypedArray())
             includePart(neoMod, project.group.toString(), "${project.name}-neoforge-merged", project.version.toString())
-            embedTarget(neoforgeBootstrap211)
+            embedTarget(neoforgeBootstrap211) {
+                exclude("settingdust/lazyyyyy/bootstrap/faster_mixin/**", "lazyyyyy.faster_mixin.classtransform.json")
+            }
             embedTarget(neoforgeBootstrap261) {
+                exclude("lazyyyyy.faster_mixin.classtransform.json")
                 excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet, neoforgeBootstrapCommon.sourceSet)
             }
             // The release filename would otherwise give the outer library the inner mod ID.
+            contents { into("boot/neoforge") { from(forgeLikeBoot) } }
             contents { manifest.attributes("FMLModType" to "GAMELIBRARY", "Automatic-Module-Name" to "$modId.bootstrap") }
         }
         finalJar {
             parts(fabricBundle, forgeBundle, neoBundle)
             files { part ->
-                if (part === neoBundle) excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet)
+                if (part === neoBundle) {
+                    excludeClassesFrom(commonMain.sourceSet, fasterMixin.sourceSet, fasterModuleResolver.sourceSet)
+                    exclude("settingdust/lazyyyyy/bootstrap/service/**")
+                }
             }
         }
     }

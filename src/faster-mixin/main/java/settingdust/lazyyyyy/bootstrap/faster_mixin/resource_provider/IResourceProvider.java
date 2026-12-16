@@ -7,6 +7,7 @@ import org.spongepowered.asm.service.IMixinService;
 import org.spongepowered.asm.service.MixinService;
 
 import java.io.IOException;
+import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.nio.file.NoSuchFileException;
 
@@ -39,7 +40,7 @@ public interface IResourceProvider {
         try {
             InputStream stream = provider.lazyyyyy$getResourceAsStream(resource);
             if (stream != null) return stream;
-        } catch (NoSuchFileException missing) {
+        } catch (NoSuchFileException | FileNotFoundException missing) {
             // Path-based providers report a miss by exception; Fabric returns null.
         } catch (IOException failure) {
             LOGGER.warn("Cannot read refmap {} from source {}; using Mixin service: {}", resource, source, failure.toString());

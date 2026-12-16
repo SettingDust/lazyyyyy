@@ -29,21 +29,57 @@ def check_forge_variants(parent, path):
                 check_forge_variants(jar, nested)
 
 
+def check_universal(bundle):
+    release = bundle.with_name(bundle.name.removesuffix("-forge.jar") + ".jar")
+    dev = release.parent / "intermediates" / (release.stem + "-dev.jar")
+    for archive in (release, dev):
+        with ZipFile(archive) as jar:
+            assert "META-INF/jarjar/forge-metadata.json" not in jar.namelist(), archive
+            entries = json.loads(jar.read("META-INF/jarjar/metadata.json"))["jars"]
+            variants = {"-forge-minecraft": b"LexForge", "-neoforge-merged": b"NeoForge"}
+            assert len(entries) == len(variants), archive
+            for suffix, variant in variants.items():
+                entry, = (e for e in entries if e["identifier"]["artifact"].endswith(suffix))
+                with ZipFile(BytesIO(jar.read(entry["path"]))) as mod:
+                    assert b"ForgeVariant: " + variant in mod.read("META-INF/MANIFEST.MF"), archive
+            for service in ("net.minecraftforge.forgespi.locating.IModLocator",
+                            "net.neoforged.neoforgespi.locating.IModFileCandidateLocator"):
+                assert "META-INF/services/" + service not in jar.namelist(), archive
+            services = jar.read("META-INF/services/settingdust.preloading_tricks.api.PreloadingEntrypoint")
+            assert sorted(services.decode().split()) == [
+                "settingdust.lazyyyyy.forge.service.LazyyyyyForgeEntrypoint",
+                "settingdust.lazyyyyy.neoforge.service.LazyyyyyNeoForgeEntrypoint",
+            ], archive
+            direct = [n for n in jar.namelist() if n.startswith("boot/") and n.count("/") == 1 and n.endswith(".jar")]
+            assert direct == ["boot/lazyyyyy-fabric-boot.jar"], archive
+            assert jar.read("boot/forge/lazyyyyy-mixin-boot.jar") == jar.read("boot/neoforge/lazyyyyy-mixin-boot.jar")
+            assert "boot/neoforge/sponge-mixin.jar" not in jar.namelist(), archive
+
+
 def packaged(java):
     bundle = max((ROOT / "build/libs").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
+    check_universal(bundle)
     with ZipFile(bundle) as z:
         assert b"ClassTransformConfig:" not in z.read("META-INF/MANIFEST.MF")
         assert b"Automatic-Module-Name: lazyyyyy.bootstrap" in z.read("META-INF/MANIFEST.MF")
         prefix = "settingdust/lazyyyyy/bootstrap/"
         outer = [n for n in z.namelist() if n.startswith("settingdust/lazyyyyy/") and n.endswith(".class")]
-        assert outer and all(n.startswith(prefix) for n in outer), outer
+        assert outer and all(n.startswith((prefix, "settingdust/lazyyyyy/forge/service/")) for n in outer), outer
+        assert "lazyyyyy.listener_lists.classtransform.json" in z.namelist()
+        assert "boot/forge/sponge-mixin.jar" in z.namelist()
+        assert not any(n.startswith(prefix + "faster_mixin/") for n in outer)
+        with ZipFile(BytesIO(z.read("boot/forge/lazyyyyy-mixin-boot.jar"))) as boot:
+            assert prefix + "faster_mixin/FasterMixinEntrypoint.class" in boot.namelist()
         index = "META-INF/jarjar/metadata.json"
         mod, = json.loads(z.read(index))["jars"]
         assert mod["identifier"]["artifact"].endswith("-forge-minecraft")
         minecraft = mod["path"]
         mod_bytes = z.read(minecraft)
         with ZipFile(BytesIO(mod_bytes)) as inner:
-            assert "lazyyyyy.forge.classtransform.json" in inner.namelist()
+            assert "lazyyyyy.forge.classtransform.json" not in inner.namelist()
+            plugin = json.loads(inner.read("lazyyyyy.forge.mixins.json"))["plugin"]
+            assert plugin == "settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin"
+            assert plugin.replace(".", "/") + ".class" in inner.namelist()
             assert not any(n.startswith(prefix) and n.endswith(".class") for n in inner.namelist())
             assert b"ForgeVariant: LexForge" in inner.read("META-INF/MANIFEST.MF")
             libraries = json.loads(inner.read(index))["jars"]

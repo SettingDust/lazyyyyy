@@ -21,11 +21,16 @@ public final class Packaged {
         manager.hookInstrumentation(instrumentation);
         var jar = SecureJar.from(Path.of(args[1]));
         var manifest = jar.moduleDataProvider().getManifest().getMainAttributes();
-        assert "lazyyyyy.forge.classtransform.json".equals(manifest.getValue("ClassTransformConfig"));
+        assert manifest.getValue("ClassTransformConfig") == null;
         var plugin = new ClassTransformLaunchPlugin();
         plugin.addResources(List.of(jar));
-        System.out.println("Manifest scan: " + manager.getRegisteredTransformer());
-        assert manager.getRegisteredTransformer().equals(java.util.Set.of(
+        assert manager.getRegisteredTransformer().isEmpty();
+        var config = settingdust.lazyyyyy.bootstrap.config.LazyyyyyEarlyConfig.instance();
+        config.load();
+        settingdust.lazyyyyy.bootstrap.forge.lazy_event_listener_lists.ListenerListRegistration.register(config);
+        var registered = manager.getRegisteredTransformer();
+        System.out.println("SERVICE registration: " + registered);
+        assert args[0].equals("vanilla") ? registered.isEmpty() : registered.equals(java.util.Set.of(
                 "settingdust.lazyyyyy.bootstrap.forge.lazy_event_listener_lists.ListenerListGate"));
         ListenerListTest.main(args);
     }

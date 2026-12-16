@@ -2,11 +2,17 @@
 
 ## 入口及有效范围
 
-启动层的类统一放在 `settingdust.lazyyyyy.bootstrap` 及其子包。Forge 和 NeoForge 的外层 `GAMELIBRARY` 持有共享启动类，内嵌 Minecraft 模组只引用这些类，不再打包第二份。开发包和发行包遵守同一规则，避免两个模块导出同一个包。
+Forge 和 NeoForge 的外层 `GAMELIBRARY` 持有共享启动类和平台服务。内嵌 Minecraft 模组只引用这些类。开发包和发行包遵守同一规则，避免两个模块导出同一个包。
 
 Fabric 的预加载 SPI 指向 `LazyyyyyFabricEntrypoint`。入口读取早期配置后，只有 `faster_mixin` 开启时才从容器的 `boot/` 注入启动 JAR，显式用系统类加载器初始化共享 Faster Mixin，并登记 Fabric 专属的配置来源转换器。关闭主开关时不访问 `boot/`，仍执行与 Faster Mixin 无关的入口逻辑。[Fabric SPI](../../src/fabric/common/main/resources/META-INF/services/settingdust.preloading_tricks.api.PreloadingEntrypoint) · [入口](../../src/fabric/common/main/kotlin/settingdust/lazyyyyy/fabric/LazyyyyyFabricEntrypoint.kt) · [Fabric 来源转换清单](../../src/fabric/common/main/resources/lazyyyyy.fabric.faster_mixin.classtransform.json)
 
-Forge、NeoForge 的 `service` 源目录各保存预加载 SPI、加载器桥接和 SecureJar 资源转换。根构建嵌入的是 `bootstrap` target，未声明这两个 `service` 源目录为输入。服务目录里的注册只描述该目录被装载时的行为。[Forge SPI](../../src/forge/service/main/resources/META-INF/services/settingdust.preloading_tricks.api.PreloadingEntrypoint) · [NeoForge SPI](../../src/neoforge/service/main/resources/META-INF/services/settingdust.preloading_tricks.api.PreloadingEntrypoint) · [根构建](../../build.gradle.kts)
+[根构建](../../build.gradle.kts) 将平台 `service` 源目录接入对应的 bootstrap 目标。Forge 和 NeoForge 需要 Preloading Tricks。通用包的标准 JarJar 索引包含两个平台的内嵌模组，Preloading Tricks 根据 `ForgeVariant` 过滤不兼容的变体。
+
+Forge 和 NeoForge 21.1 通过 [ModLauncherBoot](../../src/forgelike/service/main/java/settingdust/lazyyyyy/bootstrap/service/ModLauncherBoot.java) 向 `ModLauncherPreloadingCallbacks.COLLECT_ADDITIONAL_DEPENDENCY_SOURCES` 注册外层服务包，让加载器发现内嵌模组。关闭早期优化时仍注册该来源。NeoForge 26 系列由 FML 直接发现，不调用 ModLauncher 回调。
+
+[Forge 入口](../../src/forge/service/main/java/settingdust/lazyyyyy/forge/service/LazyyyyyForgeEntrypoint.java) 和 [NeoForge 入口](../../src/neoforge/service/main/java/settingdust/lazyyyyy/neoforge/service/LazyyyyyNeoForgeEntrypoint.java) 先判断加载器。Forge 和 NeoForge 21.1 在 Java 17 或 21 上按配置注册 Faster Module Resolver。Forge 单独按 `lazy_event_listener_lists` 注册监听器转换，关闭 `faster_mixin` 不会关闭监听器转换。
+
+开启 `faster_mixin` 时，Forge 与 NeoForge 21.1 将各自 `boot/forge/` 或 `boot/neoforge/` 下的 `lazyyyyy-mixin-boot.jar` 注入 BOOT。仅 Forge 在成功注册后替换原有 Mixin 和启动插件。[NeoForge 26 入口](../../src/neoforge/bootstrap/26/main/java/settingdust/lazyyyyy/bootstrap/neoforge/service/FancyEntrypoint.java) 将辅助类注入 FML 所用的类加载器。所有 NeoForge 版本保留加载器自带的 Mixin。关闭该功能时不注入辅助类，也不替换 Mixin。
 
 ## 早期配置
 
