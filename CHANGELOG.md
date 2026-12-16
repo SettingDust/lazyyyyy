@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.1] - 2026-12-16
+### :bug: Bug Fixes
+- [`f69b7ef`](https://github.com/SettingDust/lazyyyyy/commit/f69b7efeaa10da55b5615b29764ed410951abf53) - **forge**: refresh lazy Structurize renderers *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`85d13f8`](https://github.com/SettingDust/lazyyyyy/commit/85d13f8062b9e5719695702eb41a384a2db30c49) - **startup**: restore Forge and NeoForge services *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :recycle: Refactors
+- [`ccfc64c`](https://github.com/SettingDust/lazyyyyy/commit/ccfc64cf4b60cdb1c54320cbe815e4992d3cf746) - **build**: reuse NeoForge source selections *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.0] - 2026-12-15
 ### :bug: Bug Fixes
 - [`366e6db`](https://github.com/SettingDust/lazyyyyy/commit/366e6dbd07dcdebdec7683c036efa3a6bd7ffa08) - **mixin**: use loader-supported bytecode lookup *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -759,3 +768,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.14.19]: https://github.com/SettingDust/lazyyyyy/compare/0.14.18...0.14.19
 [0.15.0]: https://github.com/SettingDust/lazyyyyy/compare/0.14.19...0.15.0
 [0.16.0]: https://github.com/SettingDust/lazyyyyy/compare/0.15.0...0.16.0
+[0.16.1]: https://github.com/SettingDust/lazyyyyy/compare/0.16.0...0.16.1
