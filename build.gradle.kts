@@ -32,6 +32,9 @@ group = "settingdust.lazyyyyy"
 base { archivesName.set(providers.gradleProperty("archive_name")) }
 
 repositories {
+    maven("https://ldtteam.jfrog.io/artifactory/modding/") {
+        content { includeModule("com.ldtteam", "structurize") }
+    }
     maven("https://maven.fzzyhmstrs.me/") { content { includeGroup("me.fzzyhmstrs") } }
     maven("https://maven.bawnorton.com/releases/") { content { includeGroup("com.github.bawnorton.mixinsquared") } }
     maven("https://maven.lenni0451.net/snapshots/") { content { includeGroupAndSubgroups("net.lenni0451") } }
@@ -379,6 +382,11 @@ cloche {
         sourceSet.resources.exclude("$modId.forge.modernfix.mixins.json")
         tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "LexForge") }
     }
+        dependencies { compileOnly.add("com.ldtteam:structurize:1.20.1-1.0.816@jar") }
+        // Codev 0.1.10 loads EMF with a null MixinEnvironment during the build-time preview.
+        mixinPreapplication.set(false)
+        mixins.from(file("src/forge/minecraft/main/resources/$modId.forge.mixins.json"))
+        sourceSet.resources.exclude("$modId.forge.mixins.json")
 
     val neoforgeBootstrapCommon = common("neoforge:bootstrap:common") {
         bytecode(21)

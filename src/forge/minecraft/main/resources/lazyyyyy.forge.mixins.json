@@ -12,6 +12,9 @@
     "redundant_list_resources.DelegatingPackResourcesMixin"
   ],
   "client": [
+    "lazy_entity_renderers.block_entities.compat.structurize.BlockEntityRenderDispatcherAccessor",
+    "lazy_entity_renderers.block_entities.compat.structurize.BlockEntityRenderDispatcherMixin",
+    "lazy_entity_renderers.block_entities.compat.structurize.TagSubstitutionRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

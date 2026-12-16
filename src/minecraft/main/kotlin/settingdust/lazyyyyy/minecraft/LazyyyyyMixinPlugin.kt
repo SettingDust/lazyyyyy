@@ -13,6 +13,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         private val PLATFORM_PREFIXES = setOf("fabric", "forge", "neoforge")
         private val MOD_REQUIRED_MIXINS = mapOf(
             "dynamic_trees" to "dynamictrees",
+            "compat.structurize." to "structurize",
             "entity_model_features" to "entity_model_features"
         )
     }
