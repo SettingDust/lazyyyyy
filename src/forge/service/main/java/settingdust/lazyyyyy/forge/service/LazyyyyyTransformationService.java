@@ -25,6 +25,7 @@ public class LazyyyyyTransformationService implements ITransformationService {
 
     // The PT entrypoint runs during service discovery, before ModLauncher calls onLoad.
     static Path mixinReplacement;
+    private boolean replaceAfterLoad;
 
     @NotNull
     @Override
@@ -38,7 +39,19 @@ public class LazyyyyyTransformationService implements ITransformationService {
 
     @Override
     public void onLoad(IEnvironment environment, Set<String> otherServices) {
-        if (mixinReplacement != null) {
+        if (mixinReplacement == null) return;
+
+        // Connector replaces Mixin during construction. MixinBooster can still replace it
+        // in onLoad, whose service order is unspecified. Wait for the next phase in that case.
+        replaceAfterLoad = otherServices.stream().anyMatch(name -> name.startsWith("mixin-booster-"));
+        if (!replaceAfterLoad) replaceMixin();
+    }
+
+    @Override
+    public void argumentValues(OptionResult option) {
+        // ModLauncher 10 dispatches this after all onLoad calls and before initialize.
+        if (replaceAfterLoad) {
+            replaceAfterLoad = false;
             replaceMixin();
         }
     }
