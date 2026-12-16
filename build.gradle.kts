@@ -111,6 +111,10 @@ val fzzyConfig = multiversionDependencies.create("fzzyConfig") {
     group = "me.fzzyhmstrs"; artifact = "fzzy_config"
     resolve(version = { loader, mc -> rows[loader to mc]?.fzzySuffix?.let { "0.7.7$it" } })
 }
+val botania = multiversionDependencies.create("botania") {
+    group = "maven.modrinth"; artifact = "botania"
+    resolve(version = { loader, mc -> if (mc == "1.20.1") "1.20.1-456-${loader.name}" else null })
+}
 val entityModelFeatures = multiversionDependencies.create("entityModelFeatures") {
     group = "maven.modrinth"; artifact = "entity-model-features"
     resolve(version = { loader, mc ->
@@ -491,6 +495,7 @@ cloche {
             modCompileOnly(target, rootOwner, fzzyConfig)
             modCompileOnly(target, rootOwner, entityModelFeatures)
             modCompileOnly(target, rootOwner, entityTextureFeatures)
+            if (target == fabric201) modCompileOnly(target, rootOwner, botania)
             implementation.add(target.preloading())
             implementation.add(betterLog4j.resolve(rootOwner))
             implementation.add(coroutinesDebug.resolve(rootOwner))
@@ -526,6 +531,7 @@ cloche {
             modCompileOnly(target, rootOwner, fzzyConfig)
             modCompileOnly(target, rootOwner, entityModelFeatures)
             modCompileOnly(target, rootOwner, entityTextureFeatures)
+            if (target == forgeMinecraft) modCompileOnly(target, rootOwner, botania)
             modImplementation(target, rootOwner, klf)
             implementation.add(coroutinesDebug.resolve(rootOwner))
             implementation.add(coroutinesCore.resolve(rootOwner))

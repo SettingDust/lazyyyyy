@@ -14,6 +14,7 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
         private val MOD_REQUIRED_MIXINS = mapOf(
             "dynamic_trees" to "dynamictrees",
             "compat.structurize." to "structurize",
+            "compat.botania." to "botania",
             "entity_model_features" to "entity_model_features"
         )
     }

@@ -10,6 +10,8 @@
   "client": [
     "lazy_entity_renderers.async.DispatcherAccessor",
     "lazy_entity_renderers.async.LevelRendererMixin",
+    "lazy_entity_renderers.entities.compat.botania.ArmorModelsMixin",
+    "lazy_entity_renderers.entities.compat.botania.GaiaGuardianRendererMixin",
     "lazy_entity_renderers.EntityRenderersMixin"
   ]
 }
