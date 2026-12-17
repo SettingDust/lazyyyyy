@@ -293,6 +293,11 @@ cloche {
             dependsOn(*neoSelected.getValue(game.mc).toTypedArray())
             configureRow(game.mc)
             tasks.named<Jar>(jarTaskName) { manifest.attributes("ForgeVariant" to "NeoForge") }
+            // The merged NeoForge mod carries one named copy for 1.21.1 and 26.1.x.
+            if (game == Game.MC211) {
+                mixins.from(file("src/neoforge/minecraft/21.1/main/resources/$modId.neoforge.modernfix.mixins.json"))
+                sourceSet.resources.exclude("$modId.neoforge.modernfix.mixins.json")
+            }
         }
     }
 
@@ -344,10 +349,13 @@ cloche {
     forgeMinecraft.dependencies {
         implementation.add(mods.mixin)
         implementation.add(mods.mixinExtrasForge)
-        compileOnly.add(mods.mixinSquaredCommon)
         runtimeOnly.add(mods.mixinSquaredForge)
     }
-    rootOwner.dependencies.add(forgeMinecraft.sourceSet.annotationProcessorConfigurationName, mods.mixinSquaredCommon)
+    for (target in listOf(forgeMinecraft, neoMods.getValue(Game.MC211))) {
+        target.sourceSet.java.srcDir("src/forgelike/minecraft/main/java")
+        target.dependencies { compileOnly.add(mods.mixinSquaredCommon) }
+        rootOwner.dependencies.add(target.sourceSet.annotationProcessorConfigurationName, mods.mixinSquaredCommon)
+    }
     for (target in neoBootstraps.values) {
         target.dependencies { implementation.add(mods.preloading(target)) }
     }
@@ -468,6 +476,15 @@ cloche {
                 val shared = sharedByVersion.getValue(member.minecraftVersion.get())
                 if (shared.isNotEmpty()) excludeClassesFrom(*shared.map { it.sourceSet }.toTypedArray())
             }
+        }.apply {
+            // Keep the adapter under the NeoForge parent, outside the universal JarJar index.
+            // No game symbols: use the same unremapped library in both archives.
+            val coordinate = mods.mixinSquaredNeoForge
+            val (group, artifact, version) = coordinate.split(':')
+            val library = rootOwner.configurations.detachedConfiguration(rootOwner.dependencies.create(coordinate))
+            library.isTransitive = false
+            val jar = rootOwner.layout.file(library.elements.map { it.single().asFile })
+            include(group, artifact, version, jar, jar)
         }
         rootOwner.tasks.matching { it.name == "neoforgeMergedGenerateModsToml" }.configureEach {
             inputs.property("minecraftVersionUnion", neoUnion)

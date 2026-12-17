@@ -34,9 +34,34 @@ def registrations(jar, target):
     return manifest.split("MixinConfigs: ")[1].splitlines()[0].split(",")
 
 
+def check_modernfix(jar, target, configs):
+    mixin = "settingdust/lazyyyyy/forgelike/minecraft/mixin/compat/modernfix/LivingEntityRendererMixin.class"
+    if target.startswith("fabric-"):
+        assert not any("modernfix" in c for c in configs), target
+        assert mixin not in jar.namelist(), target
+        return
+    forge = target == "forgeMod"
+    loader = "forge" if forge else "neoforge"
+    config = f"lazyyyyy.{loader}.modernfix.mixins.json"
+    assert [c for c in configs if "modernfix" in c] == [config], target
+    plugin = json.loads(jar.read(config))["plugin"]
+    assert plugin.endswith(".ModernFixPlugin20" if forge else ".ModernFixPluginNeoForge"), plugin
+    assert plugin.replace(".", "/") + ".class" in jar.namelist(), plugin
+    assert jar.namelist().count(mixin) == 1 and b"handleOffThreadLayerAdd" in jar.read(mixin), target
+    index = "META-INF/jarjar/metadata.json"
+    adapter, = [lib for lib in json.loads(jar.read(index))["jars"]
+                if lib["identifier"]["artifact"] == f"mixinsquared-{loader}"]
+    with ZipFile(BytesIO(jar.read(adapter["path"]))) as wrapper:
+        core, = json.loads(wrapper.read(index))["jars"]
+        with ZipFile(BytesIO(wrapper.read(core["path"]))) as api:
+            assert "com/bawnorton/mixinsquared/TargetHandler.class" in api.namelist()
+            assert "com/bawnorton/mixinsquared/api/MixinCanceller.class" in api.namelist()
+
+
 def check(jar, target):
     files = set(jar.namelist())
     configs = registrations(jar, target)
+    check_modernfix(jar, target, configs)
     if target == "fabric-26":
         metadata = json.loads(jar.read("fabric.mod.json"))
         assert metadata["depends"]["minecraft"] == [f">=26.{i} <26.{i+1}" for i in range(1, 5)]

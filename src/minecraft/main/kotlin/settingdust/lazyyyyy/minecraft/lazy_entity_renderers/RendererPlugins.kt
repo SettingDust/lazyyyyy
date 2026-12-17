@@ -22,14 +22,20 @@ abstract class RendererPlugin : LazyyyyyMixinPlugin() {
 }
 
 @RequiresMinecraft(MinecraftVersion.V1_20_1)
-class RendererPlugin20 : RendererPlugin() {
-    override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean {
-        // Newer NeoForge also discovers the nested Forge manifest in its plugin layer.
-        if (!super.shouldApplyMixin(targetClassName, mixinClassName)) return false
-        return mixinPackage != "settingdust.lazyyyyy.forge.minecraft.mixin.compat.modernfix" ||
-            (LoaderAdapter.getInstance().isModLoaded("modernfix") && asyncEnabled)
-    }
+class RendererPlugin20 : RendererPlugin()
+
+abstract class ModernFixPlugin : RendererPlugin() {
+    override fun shouldApplyMixin(targetClassName: String, mixinClassName: String): Boolean =
+        asyncEnabled && LoaderAdapter.getInstance().isModLoaded("modernfix") &&
+            super.shouldApplyMixin(targetClassName, mixinClassName)
 }
+
+// NeoForge may also discover the Forge manifest in the plugin layer.
+@RequiresMinecraft(MinecraftVersion.V1_20_1)
+class ModernFixPlugin20 : ModernFixPlugin()
+
+@RequiresMinecraft(MinecraftVersion.V1_21, MinecraftVersion.V26_1)
+class ModernFixPluginNeoForge : ModernFixPlugin()
 
 @RequiresMinecraft(MinecraftVersion.V1_21)
 class RendererPlugin21 : RendererPlugin()

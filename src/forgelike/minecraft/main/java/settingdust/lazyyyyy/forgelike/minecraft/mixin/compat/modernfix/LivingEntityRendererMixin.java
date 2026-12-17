@@ -1,4 +1,4 @@
-package settingdust.lazyyyyy.forge.minecraft.mixin.compat.modernfix;
+package settingdust.lazyyyyy.forgelike.minecraft.mixin.compat.modernfix;
 
 import com.bawnorton.mixinsquared.TargetHandler;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;

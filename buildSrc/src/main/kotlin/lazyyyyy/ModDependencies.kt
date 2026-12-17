@@ -52,7 +52,7 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
     }
     private val preloadingTricks = multiversionDependencies.create("preloadingTricks") {
         group = "settingdust.preloading_tricks"; artifact = "PreloadingTricks"
-        resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.8.1" } })
+        resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.8.2" } })
     }
 
     val mixin = "org.spongepowered:mixin:0.8.7"
@@ -62,6 +62,7 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
     val mixinSquaredVersion = "0.3.9"
     val mixinSquaredCommon = "com.github.bawnorton.mixinsquared:mixinsquared-common:$mixinSquaredVersion"
     val mixinSquaredForge = "com.github.bawnorton.mixinsquared:mixinsquared-forge:$mixinSquaredVersion"
+    val mixinSquaredNeoForge = "com.github.bawnorton.mixinsquared:mixinsquared-neoforge:$mixinSquaredVersion"
     val hash4j = multiversionDependencies.create("hash4j") {
         group = "com.dynatrace.hash4j"; version = "0.31.0"
     }
@@ -81,7 +82,7 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
         val capability = "$group:$name-platform-$variant"
         capabilities { requireCapability(capability) }
         // Match the Cloche ABI published by Preloading Tricks.
-        attributes { attribute(Attribute.of("earth.terrarium.cloche.version", String::class.java), "0.2.7+terrarium.0.19.13") }
+        attributes { attribute(Attribute.of("earth.terrarium.cloche.version", String::class.java), "0.2.14+terrarium.0.19.16") }
         // The single Fabric publication targets the 1.20.1 ABI across all Fabric rows.
         if (variant == "fabric") {
             // The producer's runtime POM also brings the entire 1.20.1 Fabric API into every row.
