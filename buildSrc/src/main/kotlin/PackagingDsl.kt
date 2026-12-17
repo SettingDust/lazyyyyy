@@ -37,8 +37,21 @@ class PackagingScope internal constructor(internal val project: Project, val dev
         }
         return container(name, MinecraftModLoader.fabric) {
             project.fabricPartMetadata(this, spec, members)
-            members.forEach(::includeTarget)
+            spec.ownership?.let { (group, target) ->
+                require(target in members) { "$name: shared provider must be a Fabric member" }
+                provide(group, target)
+            }
+            members.forEach { includeTarget(it) }
             spec.content.forEach { contents(it) }
+        }
+    }
+    /** Merge only unmapped targets whose version-specific mixins and services are gated by the mod. */
+    fun mergeFabricTargets(name: String, configure: MembersSpec.() -> Unit): ContainerScope {
+        checkName(name)
+        val spec = MembersSpec(project, name).apply(configure)
+        val members = project.metadataMembers(name, spec.selected, FabricTarget::class.java)
+        return container(name, MinecraftModLoader.fabric) {
+            project.fabricMergeContents(this, members)
         }
     }
     fun mergeForgeTargets(name: String, configure: ForgeMergeSpec.() -> Unit): ContainerScope {
@@ -58,6 +71,7 @@ class PackagingScope internal constructor(internal val project: Project, val dev
         require(!NativeProducerAccess.hasSingle(cloche)) { "${project.path}: singleTarget already owns the root JAR tasks/output; finalJar requires a named graph" }
         val spec = FinalJarSpec(this).apply(configure)
         require(spec.selected.isNotEmpty()) { "${project.path}: finalJar needs parts" }
+        require(spec.providers.values.all { it in spec.selected }) { "Shared provider must be a final part" }
         finalParts.addAll(spec.selected)
         return project.createFinalJar(spec, devEnabled).also { finalOutput = it }
     }
@@ -70,6 +84,11 @@ open class MembersSpec internal constructor(protected val project: Project, val 
 class FabricContainerSpec internal constructor(project: Project, name: String) : MembersSpec(project, name) {
     var id: String = ""
     var minimumLoader: String = ""
+    internal var ownership: Pair<SharedClasses, Any>? = null
+    fun provide(group: SharedClasses, from: Any) {
+        require(ownership == null) { "$name already has a shared provider" }
+        ownership = group to project.namedProducers.target(from)
+    }
     internal val content = mutableListOf<ShadowJar.() -> Unit>()
     fun contents(configure: ShadowJar.() -> Unit) { content.add(configure) }
 }
@@ -86,6 +105,10 @@ class ForgeMergeSpec internal constructor(project: Project, name: String) : Memb
 }
 class FinalJarSpec internal constructor(private val owner: PackagingScope) {
     internal val selected = linkedSetOf<ContainerScope>()
+    internal val providers = mutableMapOf<SharedClasses, ContainerScope>()
+    fun provide(group: SharedClasses, from: ContainerScope) {
+        require(providers.putIfAbsent(group, from) == null) { "Duplicate final shared provider" }
+    }
     internal val fileEdits = mutableListOf<CopySpec.(ContainerScope) -> Unit>()
     internal val content = mutableListOf<ShadowJar.() -> Unit>()
     fun parts(vararg references: Any) {

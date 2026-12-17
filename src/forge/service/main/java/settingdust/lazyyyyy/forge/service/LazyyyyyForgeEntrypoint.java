@@ -28,7 +28,7 @@ public class LazyyyyyForgeEntrypoint implements PreloadingEntrypoint {
         var loader = getClass().getClassLoader();
         ListenerListRegistration.register(config);
         if (config.isFeatureEnabled(LazyyyyyEarlyConfig.FASTER_MIXIN)) {
-            ModLauncherBoot.inject(root.resolve("boot/forge/lazyyyyy-mixin-boot.jar"));
+            ModLauncherBoot.inject(root.resolve("boot/forge-like/lazyyyyy-mixin-boot.jar"));
             FasterMixinEntrypoint.init(loader, LOGGER::info);
             ClassTransformBootstrap.INSTANCE.addConfig("lazyyyyy.forge.classtransform.json", loader);
             LazyyyyyTransformationService.mixinReplacement = root.resolve("boot/forge/sponge-mixin.jar");

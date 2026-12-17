@@ -30,7 +30,7 @@ public class LazyyyyyNeoForgeEntrypoint implements PreloadingEntrypoint {
         ModLauncherBoot.registerDependencySource(root);
         var loader = getClass().getClassLoader();
         if (config.isFeatureEnabled(LazyyyyyEarlyConfig.FASTER_MIXIN)) {
-            ModLauncherBoot.inject(root.resolve("boot/neoforge/lazyyyyy-mixin-boot.jar"));
+            ModLauncherBoot.inject(root.resolve("boot/forge-like/lazyyyyy-mixin-boot.jar"));
             FasterMixinEntrypoint.init(loader, LOGGER::info);
             ClassTransformBootstrap.INSTANCE.addConfig("lazyyyyy.neoforge.classtransform.json", loader);
         }

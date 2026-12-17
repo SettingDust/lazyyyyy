@@ -18,25 +18,17 @@ import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.*
 import org.gradle.kotlin.dsl.support.serviceOf
-import java.io.File
 import java.util.IdentityHashMap
 
 /** Private packaging inputs; never changes a native outgoing artifact or include entry. */
 internal class NamedProducers(private val project: Project) {
     private val cloche = project.extensions.getByType<ClocheExtension>()
-    private class Role(val target: MinecraftTarget, val compilation: NativeProducerAccess.Compilation) {
-        val name get() = compilation.sourceSet().name
-        val release = compilation.packaged().flatMap { it.archiveFile }
-        var edges: List<Edge>? = null
-        lateinit var full: Provider<RegularFile>
-    }
-    private class Edge(val info: IncludedJarInfo, val role: Role?, val external: Provider<RegularFile>?)
     private class Request(val target: MinecraftTarget, val mainOnly: Boolean, val output: RegularFileProperty)
     private class Pairing(
         val info: IncludedJarInfo, val named: Provider<RegularFile>,
         val minecraft: String, val loader: String, val side: ModDistribution,
     )
-    private val targets = IdentityHashMap<MinecraftTarget, MutableList<Role>>()
+    private val targets = IdentityHashMap<MinecraftTarget, MutableList<ProductionRole>>()
     private val requests = mutableListOf<Request>()
     private val releaseRequests = mutableListOf<Request>()
     private val pairings = mutableListOf<Pairing>()
@@ -51,12 +43,12 @@ internal class NamedProducers(private val project: Project) {
 
     private fun register(target: MinecraftTarget) {
         if (targets.containsKey(target)) return
-        val roles = mutableListOf<Role>()
+        val roles = mutableListOf<ProductionRole>()
         targets[target] = roles
         NativeProducerAccess.production(target) {
             val compilation = this
             if (roles.none { it.compilation.sourceSet() === compilation.sourceSet() }) {
-                roles.add(Role(target, compilation))
+                roles.add(ProductionRole(target, compilation))
             }
         }
     }
@@ -136,15 +128,10 @@ internal class NamedProducers(private val project: Project) {
             return
         }
         val roles = targets.values.flatten()
-        val outputs = mutableMapOf<File, MutableSet<Role>>()
-        roles.forEach { role ->
-            listOf(role.compilation.raw(), role.compilation.packaged()).forEach { task ->
-                outputs.getOrPut(task.get().archiveFile.get().asFile) { linkedSetOf() }.add(role)
-            }
-        }
+        project.assignArtifactLayout(packaging, roles, development)
         val explicit = pairings.associateBy { it.info.file.get().asFile }
         require(explicit.size == pairings.size) { "${project.path}: multiple complete named pairings select the same release artifact" }
-        fun select(request: Request): Role {
+        fun select(request: Request): ProductionRole {
             val available = targets.getValue(request.target)
             if (request.mainOnly) return available.single { it.compilation.sourceSet() === request.target.sourceSet }
             val file = request.target.finalJar.get().archiveFile.get().asFile
@@ -153,71 +140,10 @@ internal class NamedProducers(private val project: Project) {
         }
         val releaseRoots = releaseRequests.associateWith(::select)
         releaseRoots.forEach { (request, role) -> request.output.set(role.release) }
-        val parts = packaging?.parts?.values.orEmpty()
-        val partOutputs = parts.associateBy { it.release.get().asFile }
-        val finalFile = packaging?.finalOutput?.jar?.get()?.archiveFile?.get()?.asFile
-        val releaseOrder = linkedSetOf<Role>()
-        val releaseDependencies = mutableMapOf<Role, List<Any>>()
-        val releaseMembers = mutableMapOf<Role, Set<Role>>()
-        val partRoles = mutableMapOf<ContainerScope, Set<Role>>()
-        val visitingRelease = mutableListOf<Any>()
-        fun label(node: Any): String = when (node) { is Role -> node.name; is ContainerScope -> "part '${node.name}'"; else -> "finalJar" }
-        fun enter(node: Any) {
-            check(node !in visitingRelease) { "${project.path}: release/runtime cycle: ${(visitingRelease + node).joinToString(" -> ", transform = ::label)}" }
-            visitingRelease.add(node)
-        }
-        lateinit var visitFile: (File) -> Set<Role>
-        fun releaseVisit(role: Role): Set<Role> {
-            development.requireRelease(role.target, visitingRelease.joinToString(" -> ", transform = ::label).ifEmpty { "release" })
-            enter(role)
-            if (role !in releaseOrder) {
-                val configuration = role.compilation.includes()
-                val dependencies = mutableListOf<Any>(configuration)
-                val members = linkedSetOf(role)
-                val files = configuration.incoming.artifacts.artifacts.map { it.file } +
-                    role.compilation.packaged().get().includedJarInfo.get().map { it.file.get().asFile }
-                files.distinct().forEach { file ->
-                    members.addAll(visitFile(file))
-                    outputs[file].orEmpty().forEach { child ->
-                        dependencies.add(if (child.compilation.packaged().get().archiveFile.get().asFile == file) child.compilation.packaged() else child.compilation.raw())
-                    }
-                }
-                releaseDependencies[role] = dependencies
-                releaseMembers[role] = members
-                releaseOrder.add(role)
-            }
-            visitingRelease.removeAt(visitingRelease.lastIndex)
-            return releaseMembers.getValue(role)
-        }
-        fun partVisit(part: ContainerScope): Set<Role> {
-            enter(part)
-            val selected = partRoles.getOrPut(part) {
-                val files = project.files(part.releaseInputs).files + part.include.get().incoming.artifacts.artifactFiles.files
-                files.flatMap { visitFile(it) }.toSet()
-            }
-            visitingRelease.removeAt(visitingRelease.lastIndex)
-            return selected
-        }
-        visitFile = { file ->
-            val matches = outputs[file].orEmpty()
-            require(matches.size <= 1) { "${project.path}: release input '$file' matches multiple native roles" }
-            when {
-                matches.isNotEmpty() -> releaseVisit(matches.single())
-                file in partOutputs -> partVisit(partOutputs.getValue(file))
-                file == finalFile -> {
-                    enter("finalJar")
-                    val selected = packaging!!.finalParts.flatMap { partVisit(it) }.toSet()
-                    visitingRelease.removeAt(visitingRelease.lastIndex)
-                    selected
-                }
-                else -> emptySet()
-            }
-        }
-        parts.forEach { partVisit(it) }
-        releaseRoots.values.forEach { releaseVisit(it) }
-        // Non-packaged native release targets are also forbidden from depending on a development row.
-        if (!development.isEmpty) roles.filterNot { development.contains(it.target) }.forEach { releaseVisit(it) }
-        fun edges(role: Role): List<Edge> {
+        val graph = PackagingGraph(project, packaging, development, roles)
+        graph.resolve(releaseRoots.values)
+        val outputs = graph.outputs
+        fun edges(role: ProductionRole): List<NamedEdge> {
             role.edges?.let { return it }
             val configuration = role.compilation.includes()
             check(!configuration.isTransitive) { "${project.path}: ${role.name} native include resolution must be non-transitive" }
@@ -231,7 +157,7 @@ internal class NamedProducers(private val project: Project) {
                 val pair = explicit[artifact.file]
                 val info = nativeInfo.singleOrNull { it.file.get().asFile == artifact.file } ?: pair?.info
                     ?: error("${project.path}: ${role.name} -> ${artifact.id} has no native include identity; supply an explicit complete named pairing with IncludedJarInfo")
-                if (child != null) Edge(info, child, null) else {
+                if (child != null) NamedEdge(info, child, null) else {
                     requireNotNull(pair) {
                         "${project.path}: ${role.name} -> ${artifact.id} (${artifact.file}) has no registered local native producer; supply an explicit complete named pairing (MC/loader/side, include closure and production dependencies)"
                     }
@@ -240,7 +166,7 @@ internal class NamedProducers(private val project: Project) {
                         (pair.side == ModDistribution.common || pair.side == side)) {
                         "${project.path}: ${role.name} -> ${artifact.id} named pairing is incompatible: ${pair.minecraft}/${pair.loader}/${pair.side}, consumer ${role.target.minecraftVersion.get()}/${role.target.loaderName}/$side"
                     }
-                    Edge(info, null, pair.named)
+                    NamedEdge(info, null, pair.named)
                 }
             }
             // Custom IncludedJarInfo entries have no resolution artifact; they still require explicit pairing.
@@ -252,16 +178,16 @@ internal class NamedProducers(private val project: Project) {
                     (pair.side == ModDistribution.common || pair.side == configuration.attributes.getAttribute(CompilationAttributes.DISTRIBUTION))) {
                     "${project.path}: ${role.name} opaque named pairing has incompatible MC/loader/side"
                 }
-                Edge(info, null, pair.named)
+                NamedEdge(info, null, pair.named)
             }
             return (result + extra).also { role.edges = it }
         }
-        val ordered = linkedSetOf<Role>()
-        val visiting = mutableListOf<Role>()
-        fun visit(role: Role) {
+        val ordered = linkedSetOf<ProductionRole>()
+        val visiting = mutableListOf<ProductionRole>()
+        fun visit(role: ProductionRole) {
             if (role in ordered) return
             if (isUnobfuscatedVersion(role.target.minecraftVersion.get())) {
-                releaseVisit(role)
+                graph.releaseVisit(role)
                 role.full = role.release
                 ordered.add(role)
                 return
@@ -274,49 +200,15 @@ internal class NamedProducers(private val project: Project) {
             visiting.removeAt(visiting.lastIndex)
             ordered.add(role)
         }
-        fun sharesOutput(part: ContainerScope): Boolean =
-            partRoles.getValue(part).let { members -> members.isNotEmpty() && members.all { isUnobfuscatedVersion(it.target.minecraftVersion.get()) } } &&
-            part.includedParts.all(::sharesOutput)
-        parts.forEach { it.connectDev(sharesOutput(it)) }
+        val selection = DevelopmentSelection(project, graph)
+        selection.connect()
         val roots = requests.associateWith(::select)
         roots.values.forEach(::visit)
-        fun compatible(consumer: MinecraftTarget, selected: List<ContainerScope>) {
-            val matching = selected.filter { it.loader.name == consumer.loaderName }
-            require(matching.isNotEmpty()) { "${project.path}: development target '${consumer.name}' loader ${consumer.loaderName} is incompatible with ${selected.map { it.loader }}" }
-            val runtime = NativeProducerAccess.runtime(consumer)
-            matching.forEach { part ->
-                val inputs = partRoles.getValue(part).filter { it.target.loaderName == consumer.loaderName }
-                val mc = consumer.minecraftVersion.get()
-                val range = part.compatibility
-                val declared = part.developmentVersions
-                if (declared.isNotEmpty()) {
-                    val produced = inputs.map { it.target.minecraftVersion.get() }.toSet()
-                    require(mc in declared && produced.containsAll(declared)) {
-                        "${project.path}: development target '${consumer.name}' MC $mc cannot consume '${part.name}': declared $declared, produced $produced"
-                    }
-                }
-                if (range != null) {
-                    val version = org.gradle.util.internal.VersionNumber.parse(mc)
-                    val start = version.compareTo(org.gradle.util.internal.VersionNumber.parse(range.start))
-                    val end = version.compareTo(org.gradle.util.internal.VersionNumber.parse(range.end))
-                    require((start > 0 || start == 0 && range.startInclusive) && (end < 0 || end == 0 && !range.endExclusive)) {
-                        "${project.path}: development target '${consumer.name}' MC $mc is incompatible with part '${part.name}' $range"
-                    }
-                } else if (declared.isEmpty()) require(inputs.all { it.target.minecraftVersion.get() == mc }) {
-                    "${project.path}: development target '${consumer.name}' MC $mc is incompatible with part '${part.name}': ${inputs.map { it.target.minecraftVersion.get() }}"
-                }
-                require(inputs.all { it.compilation.side() == ModDistribution.common || it.compilation.side() == runtime.side() }) {
-                    "${project.path}: development target '${consumer.name}' side ${runtime.side()} is incompatible with part '${part.name}' ${inputs.map { it.compilation.side() }}"
-                }
-            }
-        }
-        // Validate all role/closure/compatibility checks before native pruning or publication attachment.
-        development.finish(::compatible)
+        development.finish(selection::compatible)
         // Both closures are checked before connecting any task edges; native artifacts and entries stay intact.
-        releaseOrder.forEach { role ->
-            role.compilation.packaged().configure { dependsOn(releaseDependencies.getValue(role)) }
+        graph.releaseOrder.forEach { role ->
+            role.compilation.packaged().configure { dependsOn(graph.releaseDependencies.getValue(role)) }
         }
-        releaseRoots.forEach { (request, role) -> request.output.set(role.release) }
         ordered.forEach { role ->
             if (isUnobfuscatedVersion(role.target.minecraftVersion.get())) return@forEach
             val raw = role.compilation.raw().flatMap { it.archiveFile }

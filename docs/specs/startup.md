@@ -12,7 +12,7 @@ Forge 和 NeoForge 21.1 通过 [ModLauncherBoot](../../src/forgelike/service/mai
 
 [Forge 入口](../../src/forge/service/main/java/settingdust/lazyyyyy/forge/service/LazyyyyyForgeEntrypoint.java) 和 [NeoForge 入口](../../src/neoforge/service/main/java/settingdust/lazyyyyy/neoforge/service/LazyyyyyNeoForgeEntrypoint.java) 先判断加载器。Forge 和 NeoForge 21.1 在 Java 17 或 21 上按配置注册 Faster Module Resolver。Forge 单独按 `lazy_event_listener_lists` 注册监听器转换，关闭 `faster_mixin` 不会关闭监听器转换。
 
-开启 `faster_mixin` 时，Forge 与 NeoForge 21.1 将各自 `boot/forge/` 或 `boot/neoforge/` 下的 `lazyyyyy-mixin-boot.jar` 注入 BOOT。仅 Forge 在成功注册后替换原有 Mixin 和启动插件。[NeoForge 26 入口](../../src/neoforge/bootstrap/26/main/java/settingdust/lazyyyyy/bootstrap/neoforge/service/FancyEntrypoint.java) 将辅助类注入 FML 所用的类加载器。所有 NeoForge 版本保留加载器自带的 Mixin。关闭该功能时不注入辅助类，也不替换 Mixin。
+开启 `faster_mixin` 时，Forge 与 NeoForge 21.1 将共享的 `boot/forge-like/lazyyyyy-mixin-boot.jar` 注入 BOOT。仅 Forge 在成功注册后替换原有 Mixin 和启动插件。[NeoForge 26 入口](../../src/neoforge/bootstrap/26/main/java/settingdust/lazyyyyy/bootstrap/neoforge/service/FancyEntrypoint.java) 将辅助类注入 FML 所用的类加载器。所有 NeoForge 版本保留加载器自带的 Mixin。关闭该功能时不注入辅助类，也不替换 Mixin。
 
 Forge 1.20.1 上，Connector 在服务构造时替换 Mixin，Lazyyyyy 在 `onLoad` 接管。若服务列表含 `mixin-booster-` 前缀，MixinBooster 也可能在 `onLoad` 替换 Mixin。此时 Lazyyyyy 等到 ModLauncher 10 的 `argumentValues` 再替换 BOOT 模块与启动插件，确保所有服务的 `onLoad` 已结束且 `initialize` 尚未开始。该顺序不保证第三方注入符合 Mixin 0.8.7 的校验规则。
 

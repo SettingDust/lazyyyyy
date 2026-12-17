@@ -30,7 +30,7 @@ def check_forge_variants(parent, path):
 
 
 def check_universal(bundle):
-    release = bundle.with_name(bundle.name.removesuffix("-forge.jar") + ".jar")
+    release = bundle.parent.parent / (bundle.name.removesuffix("-forge.jar") + ".jar")
     dev = release.parent / "intermediates" / (release.stem + "-dev.jar")
     for archive in (release, dev):
         with ZipFile(archive) as jar:
@@ -52,12 +52,12 @@ def check_universal(bundle):
             ], archive
             direct = [n for n in jar.namelist() if n.startswith("boot/") and n.count("/") == 1 and n.endswith(".jar")]
             assert direct == ["boot/lazyyyyy-fabric-boot.jar"], archive
-            assert jar.read("boot/forge/lazyyyyy-mixin-boot.jar") == jar.read("boot/neoforge/lazyyyyy-mixin-boot.jar")
+            assert [n for n in jar.namelist() if n.endswith("/lazyyyyy-mixin-boot.jar")] == ["boot/forge-like/lazyyyyy-mixin-boot.jar"]
             assert "boot/neoforge/sponge-mixin.jar" not in jar.namelist(), archive
 
 
 def packaged(java):
-    bundle = max((ROOT / "build/libs").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
+    bundle = max((ROOT / "build/libs/intermediates").glob("*-forge.jar"), key=lambda p: p.stat().st_mtime)
     check_universal(bundle)
     with ZipFile(bundle) as z:
         assert b"ClassTransformConfig:" not in z.read("META-INF/MANIFEST.MF")
@@ -68,7 +68,7 @@ def packaged(java):
         assert "lazyyyyy.listener_lists.classtransform.json" in z.namelist()
         assert "boot/forge/sponge-mixin.jar" in z.namelist()
         assert not any(n.startswith(prefix + "faster_mixin/") for n in outer)
-        with ZipFile(BytesIO(z.read("boot/forge/lazyyyyy-mixin-boot.jar"))) as boot:
+        with ZipFile(BytesIO(z.read("boot/forge-like/lazyyyyy-mixin-boot.jar"))) as boot:
             assert prefix + "faster_mixin/FasterMixinEntrypoint.class" in boot.namelist()
         index = "META-INF/jarjar/metadata.json"
         mod, = json.loads(z.read(index))["jars"]

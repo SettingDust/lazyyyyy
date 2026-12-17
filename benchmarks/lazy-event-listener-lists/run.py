@@ -43,7 +43,7 @@ def prepare(modes):
     deps.extend(jar("org.ow2.asm", name, "9.7.1") for name in ("asm", "asm-tree", "asm-commons"))
     sources = [HERE / "Bench.java", HERE / "Transform.java"]
     if "capacity" in modes:
-        libs = HERE.parents[1] / "build/libs"
+        libs = HERE.parents[1] / "build/libs/intermediates"
         deps.append(max(libs.glob("*-forge.jar"), key=lambda p: p.stat().st_mtime))
         deps.append(jar("net.lenni0451.classtransform", "core", "1.15.1-SNAPSHOT"))
     for name, digest in PIN.items():

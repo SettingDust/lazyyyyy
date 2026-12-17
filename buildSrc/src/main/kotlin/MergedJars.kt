@@ -147,8 +147,28 @@ internal fun Project.createFinalJar(spec: FinalJarSpec, devEnabled: Boolean): Me
         checkedMerge()
         spec.selected.forEach { part ->
             val output = if (dev) requireNotNull(part.dev) { "$path: finalJar part '${part.name}' is missing its dev input" } else part.release
-            from(zipTree(output)) { spec.fileEdits.forEach { it(part) } }
+            val shared = part.ownership?.first
+            if (shared != null) {
+                inputs.file(output).withPropertyName("sharedInput.${part.name}")
+                inputs.property("sharedOwner.${part.name}", spec.providers[shared]?.name ?: part.name)
+                inputs.property("sharedSources.${part.name}", shared.sources)
+                doLast { checkDeliveredClasses(archiveFile.get().asFile, output.get().asFile, shared) }
+            }
+            val provider = shared?.let { spec.providers[it] }
+            if (shared != null && provider != null && provider !== part) {
+                val owner = if (dev) requireNotNull(provider.dev) else provider.release
+                inputs.file(owner).withPropertyName("providerInput.${part.name}")
+                doFirst { checkSharedClasses(owner.get().asFile, output.get().asFile, shared) }
+                from(zipTree(output)) { exclude(org.gradle.api.specs.Spec<org.gradle.api.file.FileTreeElement>(shared::matches)); spec.fileEdits.forEach { it(part) } }
+            } else {
+                from(zipTree(output)) { spec.fileEdits.forEach { it(part) } }
+            }
             manifest.fromJars(serviceOf(), output)
+        }
+        // CopySpec callbacks can capture project properties Gradle cannot fingerprint.
+        if (spec.selected.any { it.ownership != null } && (spec.fileEdits.isNotEmpty() || spec.content.isNotEmpty())) {
+            outputs.upToDateWhen { false }
+            outputs.doNotCacheIf("Project filters can change the shared provider") { true }
         }
         spec.content.forEach { it() }
     }

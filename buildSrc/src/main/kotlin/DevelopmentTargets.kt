@@ -63,6 +63,8 @@ class DevelopmentTargetScope internal constructor(
 internal class DevelopmentRoles(internal val project: Project) {
     private val roles = IdentityHashMap<MinecraftTarget, DevelopmentTargetScope>()
     private val publicationActions = mutableListOf<() -> Unit>()
+    private val published = mutableSetOf<MinecraftTarget>()
+    fun isPublished(target: MinecraftTarget) = target in published
     private var connected = false
     val isEmpty get() = roles.isEmpty()
     fun contains(target: MinecraftTarget) = roles.containsKey(target)
@@ -83,6 +85,7 @@ internal class DevelopmentRoles(internal val project: Project) {
     fun publication(name: String, target: Any, attach: () -> Unit) {
         val selected = project.namedProducers.target(target)
         requireRelease(selected, "publication '$name'")
+        published.add(selected)
         val action = { requireRelease(selected, "publication '$name'"); attach() }
         if (connected) action() else publicationActions.add(action)
     }
@@ -102,7 +105,7 @@ internal class DevelopmentRoles(internal val project: Project) {
                 dependency.attributes {
                     ClocheAbi.packagingAttributes(this, true, true)
                     attribute(IncludeTransformationStateAttribute.ATTRIBUTE, IncludeTransformationStateAttribute.None)
-                    // Consume the already packaged development JAR, not a compilation-scoped remap.
+                    // The packaged dev JAR is already named; do not remap it for a compilation.
                     attribute(org.gradle.api.attributes.Attribute.of("earth.terrarium.cloche.remap-scope", String::class.java), "raw")
                 }
                 runtime.runtime(dependency)

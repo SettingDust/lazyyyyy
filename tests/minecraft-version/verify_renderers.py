@@ -11,10 +11,7 @@ MAP = "renderer_providers"
 EXPECTED = {
     "fabric-20.1": {MAP},
     "fabric-21.1": {MAP},
-    "fabric-26.1": {MAP, "26", "26.1"},
-    "fabric-26.2": {MAP, "26", "26.2"},
-    "fabric-26.3": {MAP, "26", "26.2"},
-    "fabric-26.4": {"26", "26.2", "26.4"},
+    "fabric-26": {MAP, "26", "26.1", "26.2", "26.4"},
     "forgeMod": {MAP},
     "neoforgeMerged": {MAP, "26", "26.1", "26.2", "26.4"},
 }
@@ -40,6 +37,12 @@ def registrations(jar, target):
 def check(jar, target):
     files = set(jar.namelist())
     configs = registrations(jar, target)
+    if target == "fabric-26":
+        metadata = json.loads(jar.read("fabric.mod.json"))
+        assert metadata["depends"]["minecraft"] == [f">=26.{i} <26.{i+1}" for i in range(1, 5)]
+        assert len(configs) == len(set(configs))
+        assert len([n for n in files if n.endswith(".kotlin_module")]) == 1
+        assert len(files) == len(jar.namelist())
     applied = []
     for config in configs:
         data = json.loads(jar.read(config))
@@ -66,10 +69,14 @@ def check(jar, target):
 
 def verify(path):
     with ZipFile(path) as root:
+        nested = [entry["file"] for entry in json.loads(root.read("fabric.mod.json"))["jars"]]
+        assert len(nested) == 3 and all(name in root.namelist() for name in nested), nested
         for target in EXPECTED:
             names = [p for p in root.namelist() if p.startswith("META-INF/jars/")
                      and p.endswith((f"-{target}.jar", f"-{target}-dev.jar"))]
             assert len(names) == 1, (target, names)
+            if target.startswith("fabric-"):
+                assert names[0] in nested, names
             with ZipFile(BytesIO(root.read(names[0]))) as jar:
                 check(jar, target)
     print(f"PASS {path}: {len(EXPECTED)} renderer targets")

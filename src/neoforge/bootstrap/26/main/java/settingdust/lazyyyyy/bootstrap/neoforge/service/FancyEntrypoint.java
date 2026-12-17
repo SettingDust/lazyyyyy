@@ -19,8 +19,8 @@ public final class FancyEntrypoint {
         if (!config.isFeatureEnabled(LazyyyyyEarlyConfig.FASTER_MIXIN)) return;
 
         var root = Path.of(FancyEntrypoint.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        String entry = "boot/neoforge/lazyyyyy-mixin-boot.jar";
-        UcpClassLoaderInjector.inject(root, "boot/neoforge", entry,
+        String entry = "boot/forge-like/lazyyyyy-mixin-boot.jar";
+        UcpClassLoaderInjector.inject(root, "boot/forge-like", entry,
                 () -> Objects.requireNonNull(FancyEntrypoint.class.getResourceAsStream("/" + entry)),
                 FMLLoader.class.getClassLoader());
         FasterMixinEntrypoint.init(FancyEntrypoint.class.getClassLoader(), Lazyyyyy.LOGGER::info);

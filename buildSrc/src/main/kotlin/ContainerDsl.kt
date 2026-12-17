@@ -15,6 +15,8 @@ import org.gradle.api.artifacts.ModuleDependency
 import org.gradle.api.artifacts.type.ArtifactTypeDefinition
 import org.gradle.api.attributes.*
 import org.gradle.api.file.CopySpec
+import org.gradle.api.file.FileTreeElement
+import org.gradle.api.specs.Spec
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
@@ -50,12 +52,15 @@ class ContainerScope internal constructor(
     private var devConnected = false
     private var sharedOutput = false
     internal val includedParts = mutableListOf<ContainerScope>()
+    internal val memberTargets = linkedSetOf<earth.terrarium.cloche.api.target.MinecraftTarget>()
+    private var separateContent = false
+    internal fun requiresSeparateDev() = devEnabled &&
+        (separateContent || includeDev!!.get().allDependencies.isNotEmpty())
     var devJarTask: TaskProvider<ShadowJar>? = null
         private set
     val includeJarTask = packageTask("${name}IncludeJar", false, jarTask, include)
     var includeDevJarTask: TaskProvider<out IncludesJar>? = null
         private set
-    val sources = project.packagingSources("${name}SourcesJar", "$name-sources")
     val release: Provider<RegularFile> = includeJarTask.flatMap { it.archiveFile }
     val dev: Provider<RegularFile>? get() = if (sharedOutput) release else devOutput
 
@@ -85,7 +90,7 @@ class ContainerScope internal constructor(
     init {
         runtimeVariant(false)
         if (devEnabled) runtimeVariant(true)
-        project.tasks.named("assemble") { dependsOn(includeJarTask, sources) }
+        project.tasks.named("assemble") { dependsOn(includeJarTask) }
         project.afterEvaluate { project.afterEvaluate {
             if (devEnabled && !sharedOutput) {
                 require(include.get().allDependencies.size == includeDev!!.get().allDependencies.size) {
@@ -148,11 +153,59 @@ class ContainerScope internal constructor(
         jarTask.configure(configure)
         configureDev { devJarTask!!.configure(configure) }
     }
-    fun releaseContents(configure: ShadowJar.() -> Unit) = jarTask.configure(configure)
-    fun devContents(configure: ShadowJar.() -> Unit) { configureDev { devJarTask!!.configure(configure) } }
+    fun releaseContents(configure: ShadowJar.() -> Unit) {
+        separateContent = true
+        jarTask.configure(configure)
+    }
+    fun devContents(configure: ShadowJar.() -> Unit) {
+        separateContent = true
+        configureDev { devJarTask!!.configure(configure) }
+    }
 
-    fun includeTarget(reference: Any) {
+    internal var ownership: Pair<SharedClasses, Any>? = null
+
+    internal fun provide(group: SharedClasses, target: Any) {
+        ownership = group to target
+        fun supply(task: ShadowJar, input: Provider<RegularFile>) {
+            task.inputs.property("sharedSources", group.sources)
+            task.from(project.zipTree(input)) { include(Spec<FileTreeElement>(group::matches)) }
+        }
+        val releaseInput = project.namedProducers.release(target)
+        val devInput = if (devEnabled) project.namedProducers.named(target) else null
+        fun verify(task: TaskProvider<out IncludesJar>, input: Provider<RegularFile>) {
+            task.configure {
+                inputs.file(input).withPropertyName("sharedProvider")
+                inputs.property("sharedSources", group.sources)
+                doLast { checkDeliveredClasses(archiveFile.get().asFile, input.get().asFile, group) }
+            }
+        }
+        jarTask.configure { supply(this, releaseInput) }
+        verify(includeJarTask, releaseInput)
+        configureDev { verify(includeDevJarTask!!, requireNotNull(devInput)) }
+        configureDev { devJarTask!!.configure { supply(this, requireNotNull(devInput)) } }
+    }
+
+    // Keep native targets and standalone parts intact: only trim the copies nested here.
+    private fun nested(input: Provider<RegularFile>, index: Int, dev: Boolean): Provider<RegularFile> {
+        val (group, target) = ownership ?: return input
+        val owner = if (dev) project.namedProducers.named(target) else project.namedProducers.release(target)
+        val suffix = if (dev) "Dev" else "Release"
+        val id = "${name}Nested$index$suffix"
+        val tree = project.zipTree(input)
+        val dir = project.layout.buildDirectory.dir("packaging/$id")
+        return project.tasks.register<org.gradle.api.tasks.bundling.Zip>(id) {
+            archiveFileName.set(input.map { it.asFile.name })
+            destinationDirectory.set(dir)
+            inputs.file(owner)
+            inputs.property("sharedSources", group.sources)
+            from(tree) { exclude(Spec<FileTreeElement>(group::matches)) }
+            doFirst { checkSharedClasses(owner.get().asFile, input.get().asFile, group) }
+        }.flatMap { it.archiveFile }
+    }
+
+    fun includeTarget(reference: Any, trimShared: Boolean = true) {
         val target = project.namedProducers.target(reference)
+        memberTargets.add(target)
         val release = project.namedProducers.release(target)
         val dev = if (devEnabled) project.namedProducers.named(target) else null
         val identity = project.provider {
@@ -160,42 +213,55 @@ class ContainerScope internal constructor(
             val cap = caps.firstOrNull { it.name != project.name } ?: caps.singleOrNull()
             Triple(cap?.group ?: project.group.toString(), cap?.name ?: project.name, cap?.version ?: project.version.toString())
         }
-        includePair(identity.map { it.first }, identity.map { it.second }, identity.map { it.third }, release, dev)
+        includePair(identity.map { it.first }, identity.map { it.second }, identity.map { it.third }, release, dev, trimShared = trimShared)
     }
 
     fun embedTarget(reference: Any, files: CopySpec.() -> Unit = {}) {
         val target = project.namedProducers.target(reference)
+        memberTargets.add(target)
         val release = project.namedProducers.release(target)
         val dev = if (devEnabled) project.namedProducers.named(target) else null
-        embed(target.name, release, dev, files)
+        embedPair(target.name, release, dev, files)
         jarTask.configure { manifest.fromJars(project.serviceOf(), release) }
         configureDev { devJarTask!!.configure { manifest.fromJars(project.serviceOf(), dev!!) } }
     }
 
     fun include(group: String, module: String, version: String, release: Provider<RegularFile>, dev: Provider<RegularFile>? = null) {
         require(group.isNotBlank() && module.isNotBlank() && version.isNotBlank()) { "${project.path}: part '$name' include requires group/module/version" }
-        includePair(project.provider { group }, project.provider { module }, project.provider { version }, release, dev, project.provider { "[$version]" })
+        if (release !== dev) separateContent = true
+        includePair(project.provider { group }, project.provider { module }, project.provider { version }, release, dev, project.provider { "[$version]" }, trimShared = false)
     }
 
-    private fun includePair(group: Provider<String>, module: Provider<String>, version: Provider<String>, release: Provider<RegularFile>, dev: Provider<RegularFile>?, range: Provider<String> = version.map { "[$it,)" }) {
+    private fun includePair(group: Provider<String>, module: Provider<String>, version: Provider<String>, release: Provider<RegularFile>, dev: Provider<RegularFile>?, range: Provider<String> = version.map { "[$it,)" }, trimShared: Boolean = true) {
         require(!devEnabled || dev != null) { "${project.path}: part '$name' include is missing its dev input" }
         releaseInputs.add(release)
         fun info(file: Provider<RegularFile>) = project.objects.newInstance<IncludedJarInfo>().apply {
             this.group.set(group); moduleName.set(module); artifactVersion.set(version)
             versionRange.set(range); this.file.set(file)
         }
-        includeJarTask.configure { includedJarInfo.add(info(release)) }
-        configureDev { includeDevJarTask!!.configure { includedJarInfo.add(info(dev!!)) } }
+        val index = releaseInputs.size
+        val nestedRelease = if (trimShared) nested(release, index, false) else release
+        val nestedDev = if (trimShared && devEnabled && ownership != null) nested(dev!!, index, true) else dev
+        includeJarTask.configure { includedJarInfo.add(info(nestedRelease)) }
+        configureDev { includeDevJarTask!!.configure { includedJarInfo.add(info(nestedDev!!)) } }
     }
+    fun includePart(part: ContainerScope, trimShared: Boolean = true) =
+        includePart(part, project.group.toString(), "${project.name}-${part.name}", project.version.toString(), trimShared)
 
-    fun includePart(part: ContainerScope, group: String, module: String, version: String) {
+
+    fun includePart(part: ContainerScope, group: String, module: String, version: String, trimShared: Boolean = true) {
         require(part.project === project && part !== this) { "${project.path}: part '$name' must include a different local part" }
         require(group.isNotBlank() && module.isNotBlank() && version.isNotBlank()) { "${project.path}: part '$name' include requires group/module/version" }
         includedParts.add(part)
-        includePair(project.provider { group }, project.provider { module }, project.provider { version }, part.release, part.dev, project.provider { "[$version]" })
+        includePair(project.provider { group }, project.provider { module }, project.provider { version }, part.release, part.dev, project.provider { "[$version]" }, trimShared)
     }
 
     fun embed(name: String, release: Any, dev: Any? = null, files: CopySpec.() -> Unit = {}) {
+        if (release !== dev) separateContent = true
+        embedPair(name, release, dev, files)
+    }
+
+    private fun embedPair(name: String, release: Any, dev: Any?, files: CopySpec.() -> Unit) {
         require(!devEnabled || dev != null) { "${project.path}: part '${this.name}' embed '$name' is missing its dev input" }
         releaseInputs.add(release)
         fun wire(task: TaskProvider<ShadowJar>, input: Any) {
