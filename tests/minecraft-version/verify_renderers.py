@@ -114,7 +114,15 @@ def verify(path):
                         assert container[field] and container[field] == member[field], (target, field)
                 else:
                     prefix = "neoforge." if target == "neoforgeMerged" else ""
-                    mod = tomllib.loads(jar.read(f"META-INF/{prefix}mods.toml").decode())["mods"][0]
+                    metadata = tomllib.loads(jar.read(f"META-INF/{prefix}mods.toml").decode())
+                    mod = metadata["mods"][0]
+                    preloading, = [dep for dep in metadata["dependencies"][mod["modId"]]
+                                   if dep["modId"] == "preloading_tricks"]
+                    assert preloading["versionRange"] == "[3.8.2,)", (target, preloading)
+                    if target == "forgeMod":
+                        assert preloading["mandatory"] is True, target
+                    else:
+                        assert preloading["type"] == "required", target
                     assert mod["displayName"] == container["name"], target
                     assert mod["description"] == container["description"], target
                 check(jar, target)

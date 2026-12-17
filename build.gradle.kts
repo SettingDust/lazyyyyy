@@ -99,7 +99,15 @@ cloche {
         metadata {
             modLoader.set("klf")
             loaderVersion("1")
-            dependency { modId.set("preloading_tricks"); type.set(CommonMetadata.Dependency.Type.Required) }
+            dependency {
+                modId.set("preloading_tricks")
+                type.set(CommonMetadata.Dependency.Type.Required)
+                // JarJar must filter the other platform before selecting nested libraries.
+                version {
+                    start.set("3.8.2")
+                    startInclusive.set(true)
+                }
+            }
         }
     }
 
