@@ -69,7 +69,12 @@ def check(jar, target):
 
 def verify(path):
     with ZipFile(path) as root:
-        nested = [entry["file"] for entry in json.loads(root.read("fabric.mod.json"))["jars"]]
+        container = json.loads(root.read("fabric.mod.json"))
+        assert container["id"] == "lazyyyyy_container"
+        assert set(container["depends"]) == {"fabricloader"}
+        assert not {"mixins", "entrypoints"}.intersection(container)
+        assert root.read(container["icon"]).startswith(b"\x89PNG\r\n\x1a\n")
+        nested = [entry["file"] for entry in container["jars"]]
         assert len(nested) == 3 and all(name in root.namelist() for name in nested), nested
         for target in EXPECTED:
             names = [p for p in root.namelist() if p.startswith("META-INF/jars/")
@@ -78,6 +83,15 @@ def verify(path):
             if target.startswith("fabric-"):
                 assert names[0] in nested, names
             with ZipFile(BytesIO(root.read(names[0]))) as jar:
+                if target.startswith("fabric-"):
+                    member = json.loads(jar.read("fabric.mod.json"))
+                    for field in ("name", "description", "authors", "contact", "license", "icon"):
+                        assert container[field] and container[field] == member[field], (target, field)
+                else:
+                    prefix = "neoforge." if target == "neoforgeMerged" else ""
+                    mod = tomllib.loads(jar.read(f"META-INF/{prefix}mods.toml").decode())["mods"][0]
+                    assert mod["displayName"] == container["name"], target
+                    assert mod["description"] == container["description"], target
                 check(jar, target)
     print(f"PASS {path}: {len(EXPECTED)} renderer targets")
 

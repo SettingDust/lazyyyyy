@@ -97,7 +97,17 @@ internal fun Project.fabricPartMetadata(part: ContainerScope, spec: FabricContai
     }
     afterEvaluate { afterEvaluate {
         val output = objects.newInstance(FabricMetadata::class.java, members.first()).apply {
-            license.set(members.first().metadata.license.orNull)
+            // Launchers read the outer descriptor. Keep member dependencies and entrypoints nested.
+            val source = members.first().metadata
+            name.set(source.name.orNull)
+            description.set(source.description.orNull)
+            license.set(source.license.orNull)
+            icon.set(source.icon.orNull)
+            authors.set(source.authors)
+            contributors.set(source.contributors)
+            url.set(source.url.orNull)
+            sources.set(source.sources.orNull)
+            issues.set(source.issues.orNull)
         }
         metadataTask.configure { metadata.set(output) }
     } }

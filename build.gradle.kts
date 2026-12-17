@@ -383,6 +383,7 @@ cloche {
             members(*fabricStandalone.reversed().toTypedArray())
             provide(bootstrapClasses, from = fabricStandalone.first())
             contents {
+                from(rootOwner.file("icon.png")) { into("assets/$modId") }
                 into("boot") {
                     from(fabricBootJar)
                 }
