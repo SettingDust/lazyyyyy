@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.2] - 2026-12-17
+### :bug: Bug Fixes
+- [`39aae4c`](https://github.com/SettingDust/lazyyyyy/commit/39aae4c18b45f7073fdc4eade04fc18ca56e7368) - **forge**: replace Mixin after MixinBooster *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`cddc0b9`](https://github.com/SettingDust/lazyyyyy/commit/cddc0b9978fb01edeab6e7ef1dce68fd5f5712ec) - **botania**: load armor models on first use *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`d8acdb5`](https://github.com/SettingDust/lazyyyyy/commit/d8acdb52a82742cf81e9d475ac3cb84e2a5b565a) - expose mod metadata to launchers *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`4e5aaf0`](https://github.com/SettingDust/lazyyyyy/commit/4e5aaf03ae46720a326fe5a3ac5d96de18186eaa) - **neoforge**: support ModernFix async rendering layers *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`83ebe6c`](https://github.com/SettingDust/lazyyyyy/commit/83ebe6c700de07d8416b8aca286934aae8664240) - require Preloading Tricks 3.8.2 on Forge-like loaders *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.1] - 2026-12-16
 ### :bug: Bug Fixes
 - [`f69b7ef`](https://github.com/SettingDust/lazyyyyy/commit/f69b7efeaa10da55b5615b29764ed410951abf53) - **forge**: refresh lazy Structurize renderers *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -769,3 +778,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.15.0]: https://github.com/SettingDust/lazyyyyy/compare/0.14.19...0.15.0
 [0.16.0]: https://github.com/SettingDust/lazyyyyy/compare/0.15.0...0.16.0
 [0.16.1]: https://github.com/SettingDust/lazyyyyy/compare/0.16.0...0.16.1
+[0.16.2]: https://github.com/SettingDust/lazyyyyy/compare/0.16.1...0.16.2
