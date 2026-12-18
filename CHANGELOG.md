@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.3] - 2026-12-18
+### :bug: Bug Fixes
+- [`f52cebe`](https://github.com/SettingDust/lazyyyyy/commit/f52cebe59d4883d201b9038deca6d555cb625512) - require Preloading Tricks 4.0.0 *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`259e526`](https://github.com/SettingDust/lazyyyyy/commit/259e52691fc2d34926b19ad3c639a0e1b5b3ea09) - **forge**: allow cancellable constructor returns *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`22d0696`](https://github.com/SettingDust/lazyyyyy/commit/22d069639806eb4a09f9cefcdc9c338321899721) - **mixin**: limit bytecode redirects to Forge *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.2] - 2026-12-17
 ### :bug: Bug Fixes
 - [`39aae4c`](https://github.com/SettingDust/lazyyyyy/commit/39aae4c18b45f7073fdc4eade04fc18ca56e7368) - **forge**: replace Mixin after MixinBooster *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -779,3 +786,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.16.0]: https://github.com/SettingDust/lazyyyyy/compare/0.15.0...0.16.0
 [0.16.1]: https://github.com/SettingDust/lazyyyyy/compare/0.16.0...0.16.1
 [0.16.2]: https://github.com/SettingDust/lazyyyyy/compare/0.16.1...0.16.2
+[0.16.3]: https://github.com/SettingDust/lazyyyyy/compare/0.16.2...0.16.3
