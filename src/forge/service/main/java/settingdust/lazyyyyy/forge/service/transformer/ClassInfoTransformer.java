@@ -1,25 +1,26 @@
-package settingdust.lazyyyyy.bootstrap.faster_mixin.transformer;
+package settingdust.lazyyyyy.forge.service.transformer;
 
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.Dynamic;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.transformer.ClassInfo;
 import org.spongepowered.asm.service.IClassBytecodeProvider;
 import settingdust.lazyyyyy.bootstrap.faster_mixin.util.ClassNodeReader;
 
 import java.io.IOException;
 
-@Mixin(targets = "org.spongepowered.asm.mixin.transformer.MixinInfo")
-public class MixinInfoTransformer {
+@Mixin(ClassInfo.class)
+public class ClassInfoTransformer {
     @Dynamic
     @Redirect(
-            method = "loadMixinClass",
+            method = "forName",
             require = 0,
             at = @At(
                     value = "INVOKE",
                     target = "Lorg/spongepowered/asm/service/IClassBytecodeProvider;getClassNode(Ljava/lang/String;ZI)Lorg/objectweb/asm/tree/ClassNode;"))
-    private ClassNode lazyyyyy$backport(
+    private static ClassNode lazyyyyy$backport(
             IClassBytecodeProvider instance,
             String name,
             boolean runTransformers,

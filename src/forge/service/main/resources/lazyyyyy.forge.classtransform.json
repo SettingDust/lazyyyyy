@@ -1,6 +1,8 @@
 {
   "package": "settingdust.lazyyyyy.forge.service.transformer",
   "transformers": [
+    "MixinInfoTransformer",
+    "ClassInfoTransformer",
     "ContainerHandleModLauncherEx$SecureJarResourceTransformer",
     "ConstructorCallbackTransformer"
   ]

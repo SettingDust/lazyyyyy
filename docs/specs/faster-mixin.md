@@ -6,6 +6,8 @@
 
 `config/lazyyyyy/early.properties` 中的 `faster_mixin` 默认开启。关闭时，共享入口直接返回，不注册 Faster Mixin 转换。
 
+Forge 1.20.1 替换 Mixin 时，[构造器兼容转换](../../src/forge/service/main/java/settingdust/lazyyyyy/forge/service/transformer/ConstructorCallbackTransformer.java) 允许可取消的 `@Inject` 命中构造器的 `RETURN` 指令（包括 `TAIL`），记录 ERROR 后继续原有的注入点检查。其他指令仍会触发原异常。Fabric 和 NeoForge 不注册此转换。
+
 Fabric 转换清单还将配置名和提供它的模组容器一起传给 Mixin。这避免对配置资源做无来源的全局查找，不会跳过 Mixin 对目标类的字节码分析。[容器来源](../../src/fabric/common/main/java/settingdust/lazyyyyy/fabric/transformer/faster_mixin/FabricMixinBootstrapTransformer.java) · [共享清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.classtransform.json)
 
 普通 Mixin 配置仍沿用原查找规则：向来源读取；来源不支持定向读取或抛出 `IOException` 时交给 Mixin 服务；来源直接返回空值时，不做第二次查找。
@@ -22,7 +24,9 @@ faster_mixin.refmap_global_search_allowlist=example.mixins.json,compat/client.mi
 
 ## 字节码读取兼容
 
-`MixinInfo.loadMixinClass` 和 `ClassInfo.forName` 在现代 provider 上保留 Mixin 指定的 `readerFlags`，包括不展开帧的 `0` 和 `EXPAND_FRAMES`。只有 provider 没有具体的三参数 `getClassNode` 实现时才调用旧的两参数接口；能力判断按 provider 实现类复用。这是接口兼容修正，不是另一种资源搜索或缓存。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java)
+Fabric 和 NeoForge 由 Mixin 直接调用 `getClassNode`，保留原始 `readerFlags`。Lazyyyyy 不反射检查这些平台的 provider，避免解析第三方包装类中依赖其他 Mixin 版本的无关方法签名。
+
+Forge 1.20.1 的 ModLauncher 在替换 BOOT 模块前已加载启动插件。只有 [Forge 转换配置](../../src/forge/service/main/resources/lazyyyyy.forge.classtransform.json) 重定向 `MixinInfo.loadMixinClass` 和 `ClassInfo.forName`。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java) 按实现类缓存判断结果。有具体三参数实现时透传 `readerFlags`，否则调用旧的双参数方法。
 
 此前的三组 refmap 基准只测资源查找、解析和关闭，不测字节码转换或整包启动。
 

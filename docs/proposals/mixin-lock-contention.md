@@ -28,7 +28,7 @@ Processor 的配置选择、pendingConfigs、重入计数和错误状态会跨�
 
 先定位 CPU 与 I/O 热点，再选择改动范围。一个最小候选是 `ClassInfo.forName` 在 get 命中后仍调用 containsKey；可将缺失判断改为 `info == null && !cache.containsKey(name)`。成功命中可少做一次查找，原有空值负缓存继续生效。该候选收益未知。
 
-资源读取已采用来源定向查找，见[资源提供者](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/resource_provider/IResourceProvider.java)。[ClassNodeReader](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java)也已透传 readerFlags。后续优化应从实际重复工作入手；随意增加 SKIP_CODE 或 SKIP_DEBUG 可能丢失元数据消费者使用的信息。
+资源读取已采用来源定向查找，见[资源提供者](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/resource_provider/IResourceProvider.java)。[字节码读取兼容](../specs/faster-mixin.md#字节码读取兼容)仅在 Forge 上启用。后续优化应从实际重复工作入手，随意增加 SKIP_CODE 或 SKIP_DEBUG 可能丢失元数据消费者使用的信息。
 
 调试导出已有 debug/force 门控。只有导出开启且记录显示它占用显著时间时，再评估序列化或文件写入；异步写入须接收已生成的不可变字节，并保持文件完成和错误处理约定。整个 ClassNode 或 extensions.export 仍可能访问共享状态。
 
