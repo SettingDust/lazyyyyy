@@ -104,7 +104,7 @@ cloche {
                 type.set(CommonMetadata.Dependency.Type.Required)
                 // JarJar must filter the other platform before selecting nested libraries.
                 version {
-                    start.set("3.8.2")
+                    start.set("4.0.0")
                     startInclusive.set(true)
                 }
             }

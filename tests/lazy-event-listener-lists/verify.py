@@ -88,7 +88,7 @@ def packaged(java):
                 check_forge_variants(inner, lib["path"])
         assert not any(n.endswith(("ListenerListService.class", "ListenerListEntrypoint.class",
                                    "ListenerListPatch.class")) for n in z.namelist())
-    pt, = (CACHE / "settingdust.preloading_tricks/PreloadingTricks/3.8.2").glob("*/PreloadingTricks-3.8.2-platform-forge-modlauncher.jar")
+    pt, = (CACHE / "settingdust.preloading_tricks/PreloadingTricks/4.0.0").glob("*/PreloadingTricks-4.0.0-platform-forge-modlauncher.jar")
     deps = [
         artifact("net.minecraftforge", "eventbus", "6.2.33"),
         artifact("net.minecraftforge", "fmlloader", "1.20.1-47.4.29"),

@@ -52,7 +52,7 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
     }
     private val preloadingTricks = multiversionDependencies.create("preloadingTricks") {
         group = "settingdust.preloading_tricks"; artifact = "PreloadingTricks"
-        resolve(version = { loader, mc -> rows[loader to mc]?.let { "3.8.2" } })
+        resolve(version = { loader, mc -> rows[loader to mc]?.let { "4.0.0" } })
     }
 
     val mixin = "org.spongepowered:mixin:0.8.7"

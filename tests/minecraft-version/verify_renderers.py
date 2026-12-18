@@ -118,7 +118,7 @@ def verify(path):
                     mod = metadata["mods"][0]
                     preloading, = [dep for dep in metadata["dependencies"][mod["modId"]]
                                    if dep["modId"] == "preloading_tricks"]
-                    assert preloading["versionRange"] == "[3.8.2,)", (target, preloading)
+                    assert preloading["versionRange"] == "[4.0.0,)", (target, preloading)
                     if target == "forgeMod":
                         assert preloading["mandatory"] is True, target
                     else:
