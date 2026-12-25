@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.4] - 2026-12-25
+### :bug: Bug Fixes
+- [`efb6e17`](https://github.com/SettingDust/lazyyyyy/commit/efb6e17588bdd697f2c23d2c3bd38fb8b60884e3) - **forge**: remove missing refmap reference *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`85e141d`](https://github.com/SettingDust/lazyyyyy/commit/85e141d1f3236e5e7c298f88feacf897c22b8fb8) - **forge**: default Mixin compatibility to 0.14.0 *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`e5513d8`](https://github.com/SettingDust/lazyyyyy/commit/e5513d80f3f9e008ef5b3fcf4792f729e2189ad4) - **mixin**: skip legacy MixinConfig layouts *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :recycle: Refactors
+- [`9c74c87`](https://github.com/SettingDust/lazyyyyy/commit/9c74c875cdebfa31c6705ad79a98af3ac2a4a1e2) - **mixin**: reuse annotated resource redirects *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :white_check_mark: Tests
+- [`7cde5c0`](https://github.com/SettingDust/lazyyyyy/commit/7cde5c03ad20f75b4fe7aa9a48c42b6ac2bb17fd) - **forge**: cover Mixin compatibility fixes together *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`f49f87d`](https://github.com/SettingDust/lazyyyyy/commit/f49f87dcb53c7b1c9c9c0ab702536a5f7f493f78) - **mixin**: focus Forge regression on missing targets *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.3] - 2026-12-18
 ### :bug: Bug Fixes
 - [`f52cebe`](https://github.com/SettingDust/lazyyyyy/commit/f52cebe59d4883d201b9038deca6d555cb625512) - require Preloading Tricks 4.0.0 *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -787,3 +801,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.16.1]: https://github.com/SettingDust/lazyyyyy/compare/0.16.0...0.16.1
 [0.16.2]: https://github.com/SettingDust/lazyyyyy/compare/0.16.1...0.16.2
 [0.16.3]: https://github.com/SettingDust/lazyyyyy/compare/0.16.2...0.16.3
+[0.16.4]: https://github.com/SettingDust/lazyyyyy/compare/0.16.3...0.16.4
