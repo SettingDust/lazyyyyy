@@ -20,6 +20,16 @@ def dependency(group, name, version):
     return jar
 
 
+def transform_libraries():
+    return [
+        dependency("net.lenni0451.classtransform", name, "1.15.1-SNAPSHOT")
+        for name in ("core", "mixinstranslator")
+    ] + [
+        dependency("org.ow2.asm", name, "9.9.1")
+        for name in ("asm", "asm-tree", "asm-commons", "asm-util", "asm-analysis")
+    ]
+
+
 def verify(path):
     with TemporaryDirectory() as tmp, ZipFile(path) as jar:
         boot = jar.extract("boot/forge-like/lazyyyyy-mixin-boot.jar", tmp)
@@ -33,13 +43,7 @@ def verify(path):
             shared.getinfo(gate.replace(".", "/") + ".class")
             shared.getinfo(config["package"].replace(".", "/") + "/resource_provider/MixinConfigTransformer.class")
 
-        libraries = [
-            dependency("net.lenni0451.classtransform", name, "1.15.1-SNAPSHOT")
-            for name in ("core", "mixinstranslator")
-        ] + [
-            dependency("org.ow2.asm", name, "9.9.1")
-            for name in ("asm", "asm-tree", "asm-commons", "asm-util", "asm-analysis")
-        ]
+        libraries = transform_libraries()
         original = dependency("org.spongepowered", "mixin", "0.8.5")
         probe = Path(__file__).with_name("VerifyMixinConfig.java")
         for version, mixin in (("0.8.5", original), ("0.8.7", replacement)):

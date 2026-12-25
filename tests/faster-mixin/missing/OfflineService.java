@@ -8,6 +8,10 @@ import java.io.*;
 /** Classpath-only Mixin host. No launcher or game required. */
 public final class OfflineService extends MixinServiceAbstract
         implements IClassProvider, IClassBytecodeProvider, IGlobalPropertyService {
+    protected org.spongepowered.asm.logging.ILogger createLogger(String name) {
+        return new org.spongepowered.asm.logging.LoggerAdapterConsole(name);
+    }
+
     public String getName() { return "Test"; }
     public boolean isValid() { return true; }
     public IClassProvider getClassProvider() { return this; }
