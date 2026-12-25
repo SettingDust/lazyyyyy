@@ -138,6 +138,7 @@ cloche {
 
         dependencies {
             compileOnly(mods.mixin)
+            compileOnly("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT") { isTransitive = false }
         }
     }
 

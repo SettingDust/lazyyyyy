@@ -14,6 +14,8 @@ Fabric 转换清单还将配置名和提供它的模组容器一起传给 Mixin�
 
 普通 Mixin 配置仍沿用原查找规则：向来源读取；来源不支持定向读取或抛出 `IOException` 时交给 Mixin 服务；来源直接返回空值时，不做第二次查找。
 
+[资源查找转换](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/transformer/resource_provider/MixinConfigGate.java) 检查实际加载的 `MixinConfig`。Forge 旧版副本只有双参数 `create` 且没有 `source` 字段，保持原有资源查找行为。新版的 `source` 字段与三参数 `create` 必须同时存在，结构不匹配时报告转换失败。
+
 同包命中时直接使用该 refmap。来源返回空值或报告文件不存在时，默认使用 Mixin 的默认映射，不再搜索其他模组。少数配置引用另一个 JAR 中的 refmap，可在 `config/lazyyyyy/early.properties` 填入声明方的配置名（不是 refmap 名或 mod ID）：
 
 ```properties

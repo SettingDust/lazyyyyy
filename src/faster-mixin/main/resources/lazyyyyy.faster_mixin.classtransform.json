@@ -2,6 +2,6 @@
   "package": "settingdust.lazyyyyy.bootstrap.faster_mixin.transformer",
   "transformers": [
     "resource_provider.ContainerHandleModLauncher$ResourceTransformer",
-    "resource_provider.MixinConfigTransformer"
+    "resource_provider.MixinConfigGate"
   ]
 }
