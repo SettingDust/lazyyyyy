@@ -8,6 +8,8 @@
 
 Forge 1.20.1 替换 Mixin 时，[构造器兼容转换](../../src/forge/service/main/java/settingdust/lazyyyyy/forge/service/transformer/ConstructorCallbackTransformer.java) 允许可取消的 `@Inject` 命中构造器的 `RETURN` 指令（包括 `TAIL`），记录 ERROR 后继续原有的注入点检查。其他指令仍会触发原异常。Fabric 和 NeoForge 不注册此转换。
 
+Forge 1.20.1 使用替换后的 Mixin 时，[兼容等级转换](../../src/forge/service/main/java/settingdust/lazyyyyy/forge/service/transformer/FabricUtilTransformer.java) 将未设置 `fabric-compat` 的配置按 Fabric Mixin 0.14.0 处理。显式等级和严格目标检查仍然生效。默认情况下，缺少目标类只会产生警告，即使配置声明了 `required: true`。该等级也会使用旧版初始化和注入顺序。
+
 Fabric 转换清单还将配置名和提供它的模组容器一起传给 Mixin。这避免对配置资源做无来源的全局查找，不会跳过 Mixin 对目标类的字节码分析。[容器来源](../../src/fabric/common/main/java/settingdust/lazyyyyy/fabric/transformer/faster_mixin/FabricMixinBootstrapTransformer.java) · [共享清单](../../src/faster-mixin/main/resources/lazyyyyy.faster_mixin.classtransform.json)
 
 普通 Mixin 配置仍沿用原查找规则：向来源读取；来源不支持定向读取或抛出 `IOException` 时交给 Mixin 服务；来源直接返回空值时，不做第二次查找。

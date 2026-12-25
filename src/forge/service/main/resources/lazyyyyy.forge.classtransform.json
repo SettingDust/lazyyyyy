@@ -3,6 +3,7 @@
   "transformers": [
     "MixinInfoTransformer",
     "ClassInfoTransformer",
+    "FabricUtilTransformer",
     "ContainerHandleModLauncherEx$SecureJarResourceTransformer",
     "ConstructorCallbackTransformer"
   ]
