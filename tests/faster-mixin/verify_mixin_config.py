@@ -31,6 +31,7 @@ def verify(path):
                 raise AssertionError(f"Unexpected MixinConfig transformers: {entries}")
             gate = config["package"] + "." + entries[0]
             shared.getinfo(gate.replace(".", "/") + ".class")
+            shared.getinfo(config["package"].replace(".", "/") + "/resource_provider/MixinConfigTransformer.class")
 
         libraries = [
             dependency("net.lenni0451.classtransform", name, "1.15.1-SNAPSHOT")

@@ -132,6 +132,7 @@ cloche {
         dependsOn(commonMain)
     }
 
+    val mixinsTranslator = "net.lenni0451.classtransform:mixinstranslator:1.15.1-SNAPSHOT"
     val fasterMixin = common("faster-mixin") {
         bytecode(17)
         dependsOn(commonMain)
@@ -139,6 +140,7 @@ cloche {
         dependencies {
             compileOnly(mods.mixin)
             compileOnly("net.lenni0451.classtransform:core:1.15.1-SNAPSHOT") { isTransitive = false }
+            compileOnly(mixinsTranslator) { isTransitive = false }
         }
     }
 
@@ -212,6 +214,7 @@ cloche {
         sourceSet.resources.srcDirs(fasterMixin.sourceSet.resources.srcDirs)
         dependencies {
             compileOnly.add(mods.preloading(this@fabric))
+            compileOnly.add(mixinsTranslator) { isTransitive = false }
             compileOnly.add(mods.mixin)
             compileOnly.add(mods.mixinExtrasCommon)
         }

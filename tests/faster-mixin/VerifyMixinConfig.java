@@ -43,8 +43,20 @@ public class VerifyMixinConfig {
         for (var method : target.methods) {
             for (var insn : method.instructions) {
                 if (!(insn instanceof MethodInsnNode call)) continue;
-                if (call.owner.startsWith(HELPERS) && call.getOpcode() == Opcodes.INVOKESTATIC)
-                    calls.add(method.name + " -> " + call.owner.substring(HELPERS.length()) + "." + call.name);
+                if (call.owner.equals(target.name) && call.name.startsWith("lazyyyyy$")) {
+                    var handler = target.methods.stream()
+                            .filter(m -> m.name.equals(call.name) && m.desc.equals(call.desc))
+                            .findFirst().orElseThrow(() -> new AssertionError("Missing handler " + call.name));
+                    for (var body : handler.instructions) {
+                        if (body instanceof MethodInsnNode helper && helper.getOpcode() == Opcodes.INVOKESTATIC
+                                && helper.owner.startsWith(HELPERS)) {
+                            // ClassTransform appends the target method and a unique redirect suffix.
+                            var name = handler.name.split("[$]", 3)[1];
+                            calls.add(method.name + " -> " + name + " -> "
+                                    + helper.owner.substring(HELPERS.length()) + "." + helper.name);
+                        }
+                    }
+                }
                 if ((method.name.equals("create") && call.owner.equals("org/spongepowered/asm/service/IMixinService")
                         && call.name.equals("getResourceAsStream"))
                         || (method.name.equals("onSelect") && call.owner.equals("org/spongepowered/asm/mixin/refmap/ReferenceMapper")
@@ -53,7 +65,9 @@ public class VerifyMixinConfig {
             }
         }
         calls.sort(null);
-        if (!calls.equals(List.of("create -> IResourceProvider.getResourceAsStream", "onSelect -> ReferenceMapperCreator.read")))
+        if (!calls.equals(List.of(
+                "create -> getResourceFromSource -> IResourceProvider.getResourceAsStream",
+                "onSelect -> readFromSource -> ReferenceMapperCreator.read")))
             throw new AssertionError("Unexpected Mixin 0.8.7 redirects: " + calls);
         System.out.println("Mixin 0.8.7 redirects: " + calls);
     }

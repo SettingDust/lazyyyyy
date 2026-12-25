@@ -1,16 +1,21 @@
 package settingdust.lazyyyyy.bootstrap.faster_mixin.transformer.resource_provider;
 
+import net.lenni0451.classtransform.TransformerManager;
 import net.lenni0451.classtransform.annotations.CTransformer;
 import net.lenni0451.classtransform.annotations.injection.CASM;
+import net.lenni0451.classtransform.mixinstranslator.MixinsTranslator;
 import net.lenni0451.classtransform.utils.ASMUtils;
-import org.objectweb.asm.tree.*;
+import net.lenni0451.classtransform.utils.FailStrategy;
+import net.lenni0451.classtransform.utils.mappings.Remapper;
+import net.lenni0451.classtransform.utils.tree.BasicClassProvider;
+import org.objectweb.asm.tree.ClassNode;
 
-import static org.objectweb.asm.Opcodes.*;
+import static org.objectweb.asm.Opcodes.ACC_STATIC;
 
 @CTransformer(name = "org.spongepowered.asm.mixin.transformer.MixinConfig")
 public final class MixinConfigGate {
     @CASM
-    public static void transform(ClassNode target) {
+    public static void transform(ClassNode target) throws ClassNotFoundException {
         final String source = "Lorg/spongepowered/asm/mixin/extensibility/IMixinConfigSource;";
         final String args = "(Ljava/lang/String;Lorg/spongepowered/asm/mixin/MixinEnvironment;";
         final String result = ")Lorg/spongepowered/asm/mixin/transformer/Config;";
@@ -27,37 +32,15 @@ public final class MixinConfigGate {
             throw new IllegalStateException("Unsupported MixinConfig resource source layout");
         }
 
-        final String helpers = "settingdust/lazyyyyy/bootstrap/faster_mixin/resource_provider/";
-        final String service = "org/spongepowered/asm/service/IMixinService";
-        final String mapper = "org/spongepowered/asm/mixin/refmap/ReferenceMapper";
-        MethodInsnNode configCall = null;
-        MethodInsnNode refmapCall = null;
-        for (var insn : create.instructions) {
-            if (insn instanceof MethodInsnNode call && call.getOpcode() == INVOKEINTERFACE
-                    && call.owner.equals(service) && call.name.equals("getResourceAsStream")
-                    && call.desc.equals("(Ljava/lang/String;)Ljava/io/InputStream;")) configCall = call;
-        }
-        for (var insn : select.instructions) {
-            if (insn instanceof MethodInsnNode call && call.getOpcode() == INVOKESTATIC
-                    && call.owner.equals(mapper) && call.name.equals("read")
-                    && call.desc.equals("(Ljava/lang/String;)L" + mapper + ";")) refmapCall = call;
-        }
-        if (configCall == null || refmapCall == null) {
-            throw new IllegalStateException("Missing MixinConfig resource lookup");
-        }
+        // CASM runs in an isolated class. Resolve the annotations through the bootstrap jar’s loader.
+        var loader = Class.forName("settingdust.lazyyyyy.bootstrap.faster_mixin.transformer.resource_provider.MixinConfigGate",
+                false, Thread.currentThread().getContextClassLoader()).getClassLoader();
+        var manager = new TransformerManager(new BasicClassProvider(loader));
+        manager.setFailStrategy(FailStrategy.THROW);
+        manager.addTransformerPreprocessor(new MixinsTranslator());
+        manager.addTransformer("settingdust.lazyyyyy.bootstrap.faster_mixin.transformer.resource_provider.MixinConfigTransformer");
 
-        // (service, path) -> (path, source, service). Source is the third static argument.
-        create.instructions.insertBefore(configCall, new InsnNode(SWAP));
-        create.instructions.insertBefore(configCall, new VarInsnNode(ALOAD, 2));
-        create.instructions.insertBefore(configCall, new InsnNode(SWAP));
-        create.instructions.set(configCall, new MethodInsnNode(INVOKESTATIC, helpers + "IResourceProvider",
-                "getResourceAsStream", "(Ljava/lang/String;" + source + "L" + service + ";)Ljava/io/InputStream;", true));
-
-        select.instructions.insertBefore(refmapCall, new VarInsnNode(ALOAD, 0));
-        select.instructions.insertBefore(refmapCall, new FieldInsnNode(GETFIELD, target.name, "source", source));
-        select.instructions.insertBefore(refmapCall, new VarInsnNode(ALOAD, 0));
-        select.instructions.insertBefore(refmapCall, new MethodInsnNode(INVOKEVIRTUAL, target.name, "getName", "()Ljava/lang/String;"));
-        select.instructions.set(refmapCall, new MethodInsnNode(INVOKESTATIC, helpers + "ReferenceMapperCreator",
-                "read", "(Ljava/lang/String;" + source + "Ljava/lang/String;)L" + mapper + ";"));
+        var bytes = manager.transform(target.name.replace('/', '.'), ASMUtils.toStacklessBytes(target));
+        Remapper.merge(target, ASMUtils.fromBytes(bytes));
     }
 }
