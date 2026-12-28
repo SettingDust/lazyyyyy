@@ -1,4 +1,4 @@
-package settingdust.lazyyyyy.mixin.minecraft.lazy_entity_renderers.async;
+package settingdust.lazyyyyy.mixin.minecraft.lazy_entity_renderers;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.packs.resources.ReloadInstance;

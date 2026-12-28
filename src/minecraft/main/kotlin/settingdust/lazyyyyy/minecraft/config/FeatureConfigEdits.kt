@@ -2,14 +2,13 @@ package settingdust.lazyyyyy.minecraft.config
 
 import settingdust.lazyyyyy.bootstrap.api.config.FeatureConfig
 import settingdust.lazyyyyy.bootstrap.util.TriState
+import settingdust.lazyyyyy.bootstrap.util.config.ConfigIO
 import java.io.IOException
 import java.io.StringWriter
 import java.nio.file.Path
 import java.util.Properties
-import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /** Writes pending UI edits without changing the active early configuration. */
 object FeatureConfigEdits {
@@ -27,8 +26,7 @@ object FeatureConfigEdits {
         if (changes.isEmpty()) return
         val original = if (file.exists()) file.readText() else ""
         val updated = merge(original, changes)
-        file.parent?.createDirectories()
-        file.writeText(updated)
+        ConfigIO.replaceFile(file) { it.write(updated) }
     }
 
     @JvmStatic

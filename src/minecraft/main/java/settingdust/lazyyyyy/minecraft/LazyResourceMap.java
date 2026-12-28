@@ -1,12 +1,18 @@
 package settingdust.lazyyyyy.minecraft;
 
+import java.util.AbstractCollection;
 import java.util.AbstractMap;
 import java.util.AbstractSet;
+import java.util.Collection;
 import java.util.Iterator;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Spliterator;
+import java.util.Spliterators;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /** A resource generation. Loading one value never locks an unrelated key. */
@@ -63,6 +69,56 @@ public final class LazyResourceMap<K, V> extends AbstractMap<K, V> {
     @Override public V put(K key, V value) { return resolve(key, slots.put(key, new Slot<>(null, Objects.requireNonNull(value)))); }
     @Override public V remove(Object key) { return key == null ? null : resolve(key, slots.remove(key)); }
 
+    @Override public void forEach(BiConsumer<? super K, ? super V> action) {
+        Objects.requireNonNull(action);
+        slots.forEach((key, slot) -> {
+            V value = resolve(key, slot);
+            if (value != null) action.accept(key, value);
+        });
+    }
+
+    @Override public boolean containsValue(Object value) {
+        return value != null && values().contains(value);
+    }
+
+    @Override public Collection<V> values() {
+        return new AbstractCollection<>() {
+            @Override public void clear() { slots.clear(); }
+            // Metadata counts unresolved keys. Traversal drops null results and propagates cached exceptions.
+            @Override public int size() { return slots.size(); }
+            @Override public Spliterator<V> spliterator() {
+                return Spliterators.spliteratorUnknownSize(iterator(), Spliterator.NONNULL);
+            }
+            @Override public Iterator<V> iterator() {
+                var entries = slots.entrySet().iterator();
+                return new Iterator<>() {
+                    private Entry<K, Slot<V>> pending, last;
+
+                    @Override public boolean hasNext() {
+                        while (pending == null && entries.hasNext()) {
+                            var entry = entries.next();
+                            if (resolve(entry.getKey(), entry.getValue()) != null) pending = entry;
+                        }
+                        return pending != null;
+                    }
+                    @Override public V next() {
+                        if (!hasNext()) throw new NoSuchElementException();
+                        last = pending;
+                        pending = null;
+                        return last.getValue().value;
+                    }
+                    @Override public void remove() {
+                        // hasNext may already have advanced the backing iterator.
+                        if (last == null) throw new IllegalStateException();
+                        slots.remove(last.getKey(), last.getValue());
+                        last = null;
+                    }
+                };
+            }
+        };
+    }
+
+    // Key-only traversal must never resolve slots. A first getValue() can discover a missing resource.
     @Override public Set<Entry<K, V>> entrySet() {
         return new AbstractSet<>() {
             @Override public int size() { return slots.size(); }

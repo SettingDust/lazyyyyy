@@ -1,4 +1,7 @@
 """Verify that only Forge redirects Mixin bytecode reads in a merged jar."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 import json
 import sys
 from io import BytesIO

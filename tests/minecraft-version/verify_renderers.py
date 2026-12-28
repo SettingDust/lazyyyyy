@@ -1,4 +1,7 @@
 """Python 3.11+: pass one or more universal release/dev JAR paths."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 import argparse
 import json
 import tomllib
@@ -74,6 +77,8 @@ def check(jar, target):
         for name in data.get("client", []) + data.get("mixins", []):
             applied.append((data["package"] + "." + name).replace(".", "/") + ".class")
     assert not set(applied) - files, (target, set(applied) - files)
+    reload_hook = "settingdust/lazyyyyy/mixin/minecraft/lazy_entity_renderers/ReloadableResourceManagerMixin.class"
+    assert applied.count(reload_hook) == 1, (target, reload_hook)
     for tag in {"26", *MIXINS}:
         expected = tag in EXPECTED[target]
         config = f"lazyyyyy.minecraft.{tag}.mixins.json"

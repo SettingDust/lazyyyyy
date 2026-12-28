@@ -5,6 +5,7 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit.SECONDS
 import java.util.concurrent.atomic.AtomicInteger
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.LazyRendererMap
+import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.BatchRendererMap
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererGeneration
 import settingdust.lazyyyyy.minecraft.util.Event
 
@@ -118,6 +119,26 @@ private fun reloadTransition() {
     check(published == listOf("cached", "sync", "done"))
 }
 
+private fun reloadSynchronousTables() {
+    val published = mutableListOf<String>()
+    val event = Event<(String, String) -> Unit> { { _, value -> published += value } }
+    fun single(value: String) = LazyRendererMap.create(
+        "block entity", mapOf("block" to value), { true }, event, {}, { it }
+    )
+    fun batch(value: String) = BatchRendererMap(
+        "player", setOf("wide", "slim"), {}, { mapOf("wide" to value, "slim" to value) },
+        { published += it.values }
+    )
+    val oldBlock = single("old")
+    val oldPlayers = batch("old")
+    RendererGeneration.retire()
+    check(single("new").getValue("block") == "new")
+    check(batch("new").getValue("wide") == "new")
+    check(oldBlock.getValue("block") == "old")
+    check(oldPlayers.values.toList() == listOf("old", "old"))
+    check(published == listOf("new", "new", "new"))
+}
+
 private fun reloadDuringSync() {
     val pool = Executors.newFixedThreadPool(2)
     try {
@@ -159,6 +180,7 @@ private fun reloadDuringSync() {
 
 private fun concurrent() {
     reloadTransition()
+    reloadSynchronousTables()
     reloadDuringSync()
     val pool = Executors.newFixedThreadPool(5) { Thread(it).apply { isDaemon = true } }
     try {

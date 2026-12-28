@@ -9,7 +9,7 @@ import kotlin.concurrent.withLock
 internal class RendererSlot<R : Any>(
     private var factory: (() -> R)?,
     private var background: (() -> R)?,
-    private val generation: RendererGeneration? = null,
+    private val generation: RendererGeneration = RendererGeneration.current,
     private var onCreated: ((R) -> Unit)?
 ) {
     private val lock = ReentrantLock()
@@ -18,9 +18,6 @@ internal class RendererSlot<R : Any>(
 
     val value: R get() = ready ?: resolve()
 
-    private fun <T : Any> whileActive(action: () -> T): T? =
-        if (generation == null) action() else generation.whileActive(action)
-
     private fun resolve(): R {
         val attempt = lock.withLock {
             ready?.let { return it }
@@ -28,19 +25,19 @@ internal class RendererSlot<R : Any>(
         }
         // Claim queued work or wait for its owner without holding the slot lock.
         // Retirement stops workers. A direct lookup still owns the synchronous contract.
-        if (generation == null || generation.whileActive { attempt.run() } == null) attempt.run()
+        if (generation.whileActive { attempt.run() } == null) attempt.run()
         val result = attempt.awaitResult()
         val publication = lock.withLock {
             if (pending !== attempt) return result.getOrThrow()
             publish(result)
         }
-        whileActive { publication.notifyListener() }
+        generation.whileActive { publication.notifyListener() }
         return publication.renderer
     }
 
     fun request(scheduler: RendererTaskScheduler): Boolean {
         if (ready != null) return true
-        return whileActive {
+        return generation.whileActive {
             if (!lock.tryLock()) return@whileActive false
             val publication = try {
                 if (ready != null) return@whileActive true
@@ -48,7 +45,7 @@ internal class RendererSlot<R : Any>(
                 if (attempt == null) {
                     val next = Attempt(background ?: return@whileActive true)
                     // Check before claiming so a skipped task remains available to synchronous callers.
-                    if (scheduler.enqueue { whileActive { next.run(worker = true) } }) pending = next
+                    if (scheduler.enqueue { generation.whileActive { next.run(worker = true) } }) pending = next
                     return@whileActive false
                 }
                 publish(attempt.result.getNow(null) ?: return@whileActive false)

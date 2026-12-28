@@ -1,4 +1,7 @@
 """Recalculate Stellar View render-thread times (microseconds) from the fixed-frame capture."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 from collections import defaultdict
 from csv import DictReader
 import gzip

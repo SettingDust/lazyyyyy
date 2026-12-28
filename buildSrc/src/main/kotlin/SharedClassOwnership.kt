@@ -1,7 +1,9 @@
 package cloche.standard
 
+import java.io.File
 import java.lang.classfile.Attributes
 import java.lang.classfile.ClassFile
+import java.lang.classfile.ClassModel
 import org.gradle.api.file.CopySpec
 import org.gradle.api.file.FileTreeElement
 import org.gradle.api.specs.Spec
@@ -36,11 +38,16 @@ class SharedClasses internal constructor(internal val sources: Set<String>) {
     internal fun matches(entry: FileTreeElement): Boolean = entry.path.endsWith(".class") &&
         sourcePath(entry.path, ClassFile.of().parse(entry.file.toPath())) in sources
 
-    internal fun classes(file: java.io.File) = java.util.zip.ZipFile(file).use { jar ->
+    internal fun classes(file: File, expectedPaths: Set<String> = emptySet()) = java.util.zip.ZipFile(file).use { jar ->
+        val missing = expectedPaths.toMutableSet()
         val found = mutableSetOf<String>()
         val classes = buildMap {
             for (entry in jar.entries().asSequence()) {
                 if (!entry.name.endsWith(".class")) continue
+                // Count expected paths even when a duplicate has different SourceFile metadata.
+                if (entry.name in expectedPaths) {
+                    require(missing.remove(entry.name)) { "$file: duplicate ${entry.name}" }
+                }
                 val model = ClassFile.of().parse(jar.getInputStream(entry).use { it.readBytes() })
                 val source = sourcePath(entry.name, model) ?: continue
                 if (source !in sources) continue
@@ -48,6 +55,7 @@ class SharedClasses internal constructor(internal val sources: Set<String>) {
                 require(put(entry.name, model) == null) { "$file: duplicate ${entry.name}" }
             }
         }
+        require(missing.isEmpty()) { "$file: missing shared classes $missing" }
         require(found == sources) { "$file: missing shared sources ${sources - found}" }
         classes
     }
@@ -55,12 +63,12 @@ class SharedClasses internal constructor(internal val sources: Set<String>) {
 
 fun sharedClasses(vararg owners: SourceSet) = SharedClasses(owners)
 
-private fun sourcePath(path: String, model: java.lang.classfile.ClassModel): String? {
+private fun sourcePath(path: String, model: ClassModel): String? {
     val source = model.findAttribute(Attributes.sourceFile()).orElse(null)?.sourceFile()?.stringValue() ?: return null
     return path.substringBeforeLast('/', "").let { if (it.isEmpty()) source else "$it/$source" }
 }
 
-private fun java.lang.classfile.ClassModel.abi() = buildSet {
+private fun ClassModel.abi() = buildSet {
     add("${flags().flagsMask()} ${superclass().map { it.asInternalName() }} ${interfaces().map { it.asInternalName() }}")
     fields().filterNot { it.flags().has(java.lang.reflect.AccessFlag.PRIVATE) }.forEach {
         val constant = it.findAttribute(Attributes.constantValue()).orElse(null)?.constant()?.constantValue()
@@ -71,9 +79,18 @@ private fun java.lang.classfile.ClassModel.abi() = buildSet {
     }
 }
 
-internal fun checkSharedClasses(provider: java.io.File, consumer: java.io.File, group: SharedClasses) {
+internal fun checkSharedClasses(provider: File, consumer: File, group: SharedClasses) {
     val supplied = group.classes(provider)
     val required = group.classes(consumer)
+    compareSharedClasses(provider, consumer, supplied, required)
+}
+
+private fun compareSharedClasses(
+    provider: File,
+    consumer: File,
+    supplied: Map<String, ClassModel>,
+    required: Map<String, ClassModel>
+) {
     require(supplied.keys == required.keys) {
         "$provider vs $consumer: shared classes differ: ${supplied.keys - required.keys}, ${required.keys - supplied.keys}"
     }
@@ -85,12 +102,8 @@ internal fun checkSharedClasses(provider: java.io.File, consumer: java.io.File, 
 }
 
 /** Inspect the written outer archive, after project filters and relocations. */
-internal fun checkDeliveredClasses(archive: java.io.File, expected: java.io.File, group: SharedClasses) {
-    val paths = group.classes(expected).keys
-    java.util.zip.ZipFile(archive).use { jar ->
-        val counts = jar.entries().asSequence().map { it.name }.filter { it in paths }.groupingBy { it }.eachCount()
-        val invalid = paths.filter { counts[it] != 1 }
-        require(invalid.isEmpty()) { "$archive: expected exactly one shared class at each path: $invalid" }
-    }
-    checkSharedClasses(archive, expected, group)
+internal fun checkDeliveredClasses(archive: File, expected: File, group: SharedClasses) {
+    val required = group.classes(expected)
+    val supplied = group.classes(archive, required.keys)
+    compareSharedClasses(archive, expected, supplied, required)
 }

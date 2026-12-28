@@ -10,7 +10,7 @@ fun interface RendererTaskScheduler {
 class LazyRendererMap<K : Any, R : Any> private constructor(
     category: String,
     private val slots: Map<K, RendererSlot<R>>,
-    private val generation: RendererGeneration?,
+    private val generation: RendererGeneration,
     warn: (String) -> Unit
 ) : RendererMapView<K, R>(category, warn) {
     override val size get() = slots.size
@@ -22,14 +22,14 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
      * Unknown keys keep the normal dispatcher path. */
     fun requestForRendering(key: K, scheduler: RendererTaskScheduler): Boolean {
         val slot = slots[key] ?: return true
-        return generation?.retired != true && slot.request(scheduler)
+        return !generation.retired && slot.request(scheduler)
     }
 
     companion object {
         fun <K : Any, P, R : Any> create(
             category: String, providers: Map<K, P>, defer: (K) -> Boolean,
             event: Event<(K, R) -> Unit>, warn: (String) -> Unit, createRenderer: (P) -> R
-        ): Map<K, R> = assemble(category, providers, defer, event, warn, { null }, createRenderer, null)
+        ): Map<K, R> = assemble(category, providers, defer, event, warn, { null }, createRenderer, RendererGeneration.current)
 
         fun <K : Any, P, R : Any> createWithAsync(
             category: String,
@@ -45,7 +45,7 @@ class LazyRendererMap<K : Any, R : Any> private constructor(
             category: String, providers: Map<K, P>, defer: (K) -> Boolean,
             event: Event<(K, R) -> Unit>, warn: (String) -> Unit,
             prepare: (P) -> (() -> R)?, createRenderer: (P) -> R,
-            generation: RendererGeneration?
+            generation: RendererGeneration
         ): Map<K, R> {
             val slots = rendererSlots(providers, defer, prepare, createRenderer, generation) { key, renderer ->
                 event.invoker(key, renderer)

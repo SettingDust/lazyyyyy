@@ -9,10 +9,11 @@ import settingdust.lazyyyyy.bootstrap.config.LazyyyyyEarlyConfig
 import settingdust.lazyyyyy.bootstrap.util.LoaderAdapter
 import settingdust.lazyyyyy.bootstrap.util.ServiceLoaderUtil
 import settingdust.lazyyyyy.bootstrap.util.TriState
+import settingdust.lazyyyyy.bootstrap.util.config.ConfigIO
 import java.awt.HeadlessException
+import java.io.IOException
 import java.nio.file.NoSuchFileException
 import java.util.Properties
-import kotlin.io.path.bufferedReader
 import javax.swing.JOptionPane
 
 interface FeatureConfigUiFactory {
@@ -28,12 +29,14 @@ object FeatureConfigUi {
     private val factory by lazy { ServiceLoaderUtil.findService(FeatureConfigUiFactory::class.java) }
     private val config = LazyyyyyEarlyConfig.instance()
     private val initial: MutableMap<String, TriState> by lazy {
-        val properties = Properties()
         val path = config.filePath
-        try {
-            path.bufferedReader().use(properties::load)
+        val properties = try {
+            ConfigIO.readProperties(path)
         } catch (_: NoSuchFileException) {
-            // A missing file means all features use their defaults.
+            Properties()
+        } catch (e: IOException) {
+            Lazyyyyy.LOGGER.error("Failed to read early feature configuration from {}", path, e)
+            Properties()
         }
         config.definitions.associate { definition ->
             val value = when (properties.getProperty(definition.name())?.lowercase()) {

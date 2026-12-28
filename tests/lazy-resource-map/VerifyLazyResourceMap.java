@@ -20,6 +20,7 @@ public class VerifyLazyResourceMap {
                     return 42;
                 }, "other", () -> 17));
         assert map.size() == 3 && !map.isEmpty() && map.get("unknown") == null;
+        assert map.values().size() == 3 && !map.values().isEmpty();
         assert map.keySet().equals(Set.of("idle", "used", "other"));
         assert map.entrySet().stream().map(Map.Entry::getKey).count() == 3;
         for (var entry : map.entrySet()) assert map.containsKey(entry.getKey());
@@ -41,6 +42,24 @@ public class VerifyLazyResourceMap {
         assert map.isEmpty();
         var invalid = new LazyResourceMap<String, Integer>(Map.of("invalid", () -> null));
         assert invalid.containsKey("invalid") && invalid.get("invalid") == null && invalid.isEmpty();
+        var mixed = new LazyResourceMap<String, Integer>(Map.of(
+                "missing", () -> null, "one", () -> 1, "two", () -> 2));
+        assert !mixed.containsValue(null);
+        assert mixed.values().stream().sorted().toList().equals(java.util.List.of(1, 2));
+        assert !mixed.containsKey("missing");
+        var it = mixed.values().iterator();
+        int removed = it.next();
+        assert it.hasNext() && it.hasNext();
+        it.remove();
+        assert !mixed.containsValue(removed) && mixed.containsValue(it.next());
+        assert !it.hasNext();
+        var missing = new LazyResourceMap<String, Integer>(Map.of("missing", () -> null));
+        assert !missing.values().isEmpty() && missing.values().size() == 1;
+        assert missing.values().stream().count() == 0 && missing.isEmpty();
+        var visited = new java.util.HashMap<String, Integer>();
+        var resources = new LazyResourceMap<String, Integer>(Map.of("missing", () -> null, "ok", () -> 4));
+        resources.forEach(visited::put);
+        assert visited.equals(Map.of("ok", 4)) && resources.size() == 1;
         var error = new IllegalArgumentException("bad animation");
         var errors = new AtomicInteger();
         var bad = new LazyResourceMap<>(Map.of("bad", () -> { errors.incrementAndGet(); throw error; }));
@@ -48,6 +67,11 @@ public class VerifyLazyResourceMap {
             try { bad.get("bad"); throw new AssertionError("missing exception"); }
             catch (IllegalArgumentException actual) { assert actual == error; }
         }
+        try { bad.values().iterator().hasNext(); throw new AssertionError("missing exception"); }
+        catch (IllegalArgumentException actual) { assert actual == error; }
+        try { bad.forEach((key, value) -> { throw new AssertionError(); }); throw new AssertionError("missing exception"); }
+        catch (IllegalArgumentException actual) { assert actual == error; }
+        assert bad.containsKey("bad");
         assert errors.get() == 1;
         System.out.println("PASS lazy enumeration, concurrent reads, mutation and memoization");
     }

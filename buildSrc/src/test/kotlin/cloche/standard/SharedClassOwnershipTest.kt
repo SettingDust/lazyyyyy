@@ -31,6 +31,7 @@ class SharedClassOwnershipTest {
         val old = jar()
         val modern = jar(21)
         checkSharedClasses(old, modern, group)
+        checkDeliveredClasses(old, modern, group)
         assertThrows(IllegalArgumentException::class.java) { checkSharedClasses(modern, old, group) }
     }
 
@@ -39,9 +40,12 @@ class SharedClassOwnershipTest {
         assertThrows(IllegalArgumentException::class.java) {
             checkSharedClasses(full, full, SharedClasses(setOf("sample/Missing.java")))
         }
-        assertThrows(IllegalArgumentException::class.java) {
-            checkSharedClasses(jar(omit = "Core\$Nested.class"), full, group)
+        val incomplete = jar(omit = "Core\$Nested.class")
+        val changed = jar(value = 2)
+        for (verify in listOf(::checkSharedClasses, ::checkDeliveredClasses)) {
+            val missing = assertThrows(IllegalArgumentException::class.java) { verify(incomplete, full, group) }
+            assertTrue(missing.message.orEmpty().contains("sample/Core\$Nested.class"))
+            assertThrows(IllegalArgumentException::class.java) { verify(changed, full, group) }
         }
-        assertThrows(IllegalArgumentException::class.java) { checkSharedClasses(jar(value = 2), full, group) }
     }
 }

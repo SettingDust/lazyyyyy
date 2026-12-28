@@ -6,8 +6,10 @@ import settingdust.lazyyyyy.bootstrap.util.TriState;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -40,11 +42,18 @@ public final class ConfigIO {
         return loadFromFile(path, config);
     }
 
-    private static Map<String, TriState> loadFromFile(Path path, FeatureConfig config) throws IOException {
+    public static Properties readProperties(Path path) throws IOException {
         Properties properties = new Properties();
         try (var reader = Files.newBufferedReader(path)) {
             properties.load(reader);
+        } catch (IllegalArgumentException e) {
+            throw new IOException("Invalid properties syntax in " + path, e);
         }
+        return properties;
+    }
+
+    private static Map<String, TriState> loadFromFile(Path path, FeatureConfig config) throws IOException {
+        Properties properties = readProperties(path);
 
         Map<String, TriState> states = new HashMap<>();
         for (var option : config.getStringListOptions().entrySet()) {
@@ -73,10 +82,7 @@ public final class ConfigIO {
      * Save feature states to properties file with comments.
      */
     public static void save(FeatureConfig config, Map<String, TriState> states) throws IOException {
-        Path path = config.getFilePath();
-        Files.createDirectories(path.getParent());
-
-        try (BufferedWriter writer = Files.newBufferedWriter(path)) {
+        replaceFile(config.getFilePath(), writer -> {
             writeHeader(writer, config);
             writeFeatures(writer, config, states);
             for (var option : config.getStringListOptions().entrySet()) {
@@ -84,6 +90,30 @@ public final class ConfigIO {
                         .replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
                 writer.write("\n" + option.getKey() + "=" + value + "\n");
             }
+        });
+    }
+
+    @FunctionalInterface
+    public interface WriteAction {
+        void write(BufferedWriter writer) throws IOException;
+    }
+
+    /** Close the completed file before replacing the original, including on Windows. */
+    public static void replaceFile(Path path, WriteAction action) throws IOException {
+        Path target = path.toAbsolutePath();
+        Path directory = Files.createDirectories(target.getParent());
+        Path temp = Files.createTempFile(directory, ".config-", ".tmp");
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(temp)) {
+                action.write(writer);
+            }
+            try {
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 

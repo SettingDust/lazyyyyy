@@ -6,7 +6,7 @@ internal fun <K : Any, P, R : Any> rendererSlots(
     defer: (K) -> Boolean,
     prepare: (P) -> (() -> R)?,
     createRenderer: (P) -> R,
-    generation: RendererGeneration?,
+    generation: RendererGeneration,
     onCreated: (K, R) -> Unit
 ): Map<K, RendererSlot<R>> {
     val slots = LinkedHashMap<K, RendererSlot<R>>(providers.size)

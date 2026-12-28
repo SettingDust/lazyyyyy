@@ -1,4 +1,7 @@
 """Offline EventBus 6.2.33 checks. Run with Python 3.10+ and JAVA_HOME (JDK 17+)."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 import argparse
 import json
 from io import BytesIO

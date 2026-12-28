@@ -1,4 +1,7 @@
 """Usage: python bench.py wariumce-1.0.4.jar (or its javap -p -c dump)."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 import re
 import subprocess
 import sys

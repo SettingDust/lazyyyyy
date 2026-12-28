@@ -59,7 +59,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         registerFeature(
             "lazy_entity_renderers.async", true,
             "Experimental: construct lazy entity renderers asynchronously during world draws.",
-            "Requires lazy entities. Restart required."
+            "Requires lazy entities. A renderer waiting for the client thread can block reload. Restart required."
         )
         registerFeature(
             FEATURE_LAZY_ENTITY_RENDERERS_BLOCK_ENTITIES,

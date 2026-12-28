@@ -42,6 +42,7 @@ public final class ServiceLoaderUtil {
             try {
                 result.add(current.get());
             } catch (Throwable t) {
+                rethrowFatal(t);
                 IllegalStateException e = new IllegalStateException(prefix + "Loading " + providerName + " failed", t);
                 errors.add(e);
                 logger.debug("{}", e.getMessage(), e);
@@ -64,6 +65,19 @@ public final class ServiceLoaderUtil {
         throw exception;
     }
 
+    // ServiceLoader may wrap constructor failures in ServiceConfigurationError.
+    @SuppressWarnings("removal")
+    private static void rethrowFatal(Throwable failure) {
+        Set<Throwable> seen = null;
+        while (failure != null) {
+            if (failure instanceof VirtualMachineError fatal) throw fatal;
+            if (failure instanceof ThreadDeath death) throw death;
+            if (seen == null) seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            if (!seen.add(failure)) return;
+            failure = failure.getCause();
+        }
+    }
+
     private static <T> ServiceLoader.Provider<T> findNext(
             Iterator<ServiceLoader.Provider<T>> iterator,
             List<Throwable> errors) {
@@ -74,6 +88,7 @@ public final class ServiceLoaderUtil {
             } catch (NoSuchElementException e) {
                 return null;
             } catch (Throwable t) {
+                rethrowFatal(t);
                 errors.add(t);
             }
         } while (current == null);

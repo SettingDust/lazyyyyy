@@ -3,6 +3,7 @@
 import cloche.standard.*
 import earth.terrarium.cloche.api.attributes.MinecraftModLoader
 import lazyyyyy.*
+import java.time.Duration
 import earth.terrarium.cloche.api.metadata.CommonMetadata
 import earth.terrarium.cloche.api.target.*
 import earth.terrarium.cloche.api.target.compilation.Compilation
@@ -551,4 +552,44 @@ cloche {
     targets.filter { it.name.startsWith("version:") }.forEach { it.dependsOn.remove(rootCommon) }
 
     standardPublishing { merged("maven") }
+}
+
+// Compile against the shared classes from one target without starting Minecraft.
+val regression = sourceSets.create("regression") {
+    java.srcDirs("tests/lazy-resource-map", "tests/minecraft-version")
+    kotlin.srcDirs("tests/renderer-async", "tests/renderer-events", "src/minecraft/test/kotlin")
+    kotlin.exclude("ModernFixLayerTest.kt") // Requires external mod jars and a named client classpath.
+}
+dependencies {
+    add(regression.implementationConfigurationName, files(sourceSets.named("fabric201").map { it.output.classesDirs }))
+    add(regression.implementationConfigurationName, kotlin("stdlib"))
+    add(regression.implementationConfigurationName, "junit:junit:4.13.2")
+}
+val regressionTest = tasks.register<Test>("regressionTest") {
+    group = "verification"
+    testClassesDirs = regression.output.classesDirs
+    classpath = regression.runtimeClasspath
+    useJUnit()
+    enableAssertions = true
+    timeout.set(Duration.ofMinutes(2))
+}
+tasks.check { dependsOn(regressionTest) }
+
+// The Linux workflows provide Python 3.11+. Local JVM builds need no Python installation.
+val checkPython = providers.gradleProperty("checkPython").orElse(
+    providers.environmentVariable("GITHUB_ACTIONS").filter { it == "true" }.map { "python3" }
+)
+if (checkPython.isPresent) {
+    val archive = tasks.named<Jar>("finalJar").flatMap { it.archiveFile }
+    for (script in listOf("verify_bootstrap", "minecraft-version/verify_renderers", "faster-mixin/verify_reader")) {
+        val verify = tasks.register<Exec>(script.substringAfter('/')) {
+            group = "verification"
+            commandLine(checkPython.get(), "-B", "tests/$script.py")
+            if (script != "verify_bootstrap") {
+                inputs.file(archive)
+                args(archive.get().asFile)
+            }
+        }
+        tasks.check { dependsOn(verify) }
+    }
 }

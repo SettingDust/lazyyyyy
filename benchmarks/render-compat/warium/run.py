@@ -1,4 +1,7 @@
 """Offline Warium JVM benchmark. Python only prepares files and launches the JVM."""
+if not __debug__:
+    raise SystemExit("Verification requires Python assertions. Disable -O and PYTHONOPTIMIZE.")
+
 from pathlib import Path
 import hashlib, subprocess as sp, tempfile, os, sys
 here = Path(__file__).resolve().parent

@@ -14,16 +14,16 @@ import java.nio.file.NoSuchFileException;
 public interface IResourceProvider {
     ILogger LOGGER = MixinService.getService().getLogger("Lazyyyyy");
 
-    static InputStream getResourceAsStream(
+    static @Nullable InputStream getResourceAsStream(
             String resource,
             @Nullable IMixinConfigSource source,
             IMixinService service) {
         if (source instanceof IResourceProvider provider) {
             try {
-                return provider.lazyyyyy$getResourceAsStream(resource);
+                InputStream stream = provider.lazyyyyy$getResourceAsStream(resource);
+                if (stream != null) return stream;
             } catch (IOException e) {
                 LOGGER.warn("Resource {} not found in source {}. Fallback to slower method", resource, source);
-                return service.getResourceAsStream(resource);
             }
         } else {
             LOGGER.debug("Resource {} source {} is not IResourceProvider", resource, source);
