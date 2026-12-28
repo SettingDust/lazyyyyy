@@ -30,7 +30,7 @@ faster_mixin.refmap_global_search_allowlist=example.mixins.json,compat/client.mi
 
 Fabric 和 NeoForge 由 Mixin 直接调用 `getClassNode`，保留原始 `readerFlags`。Lazyyyyy 不反射检查这些平台的 provider，避免解析第三方包装类中依赖其他 Mixin 版本的无关方法签名。
 
-Forge 1.20.1 的 ModLauncher 在替换 BOOT 模块前已加载启动插件。只有 [Forge 转换配置](../../src/forge/service/main/resources/lazyyyyy.forge.classtransform.json) 重定向 `MixinInfo.loadMixinClass` 和 `ClassInfo.forName`。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java) 按实现类缓存判断结果。有具体三参数实现时透传 `readerFlags`，否则调用旧的双参数方法。
+Forge 1.20.1 的 ModLauncher 在替换 BOOT 模块前已加载启动插件。只有 [Forge 转换配置](../../src/forge/service/main/resources/lazyyyyy.forge.classtransform.json) 重定向 `MixinInfo.loadMixinClass` 和 `ClassInfo.forName`。[读取适配器](../../src/faster-mixin/main/java/settingdust/lazyyyyy/bootstrap/faster_mixin/util/ClassNodeReader.java) 在初始化时检查运行时 `IClassBytecodeProvider` 是否声明三参数 `getClassNode`。旧接口下，即使 AsyncParticles 等包装类提供三参数方法，JVM 也无法解析对应的接口调用，因此直接在原 provider 上调用双参数方法，保留包装类生成的字节码。新接口下再按实现类缓存检查结果，仅在存在具体三参数实现时透传 `readerFlags`，否则同样使用双参数方法。
 
 此前的三组 refmap 基准只测资源查找、解析和关闭，不测字节码转换或整包启动。
 
