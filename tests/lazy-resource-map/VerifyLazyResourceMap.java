@@ -39,6 +39,8 @@ public class VerifyLazyResourceMap {
         assert map.remove("used") == 2 && !map.containsKey("used");
         map.clear();
         assert map.isEmpty();
+        var invalid = new LazyResourceMap<String, Integer>(Map.of("invalid", () -> null));
+        assert invalid.containsKey("invalid") && invalid.get("invalid") == null && invalid.isEmpty();
         var error = new IllegalArgumentException("bad animation");
         var errors = new AtomicInteger();
         var bad = new LazyResourceMap<>(Map.of("bad", () -> { errors.incrementAndGet(); throw error; }));

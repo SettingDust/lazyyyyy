@@ -32,6 +32,9 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
         group = "me.fzzyhmstrs"; artifact = "fzzy_config"
         resolve(version = { loader, mc -> rows[loader to mc]?.fzzySuffix?.let { "0.7.7$it" } })
     }
+    val geckolib = multiversionDependencies.create("geckolib") {
+        group = "maven.modrinth"; artifact = "geckolib"; version = "l8N3pwg6" // Forge 1.20.1, 4.8.6
+    }
     val botania = multiversionDependencies.create("botania") {
         group = "maven.modrinth"; artifact = "botania"
         resolve(version = { loader, mc -> if (mc == "1.20.1") "1.20.1-456-${loader.name}" else null })

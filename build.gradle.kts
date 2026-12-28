@@ -381,7 +381,10 @@ cloche {
             modCompileOnly(target, rootOwner, mods.fzzyConfig)
             modCompileOnly(target, rootOwner, mods.entityModelFeatures)
             modCompileOnly(target, rootOwner, mods.entityTextureFeatures)
-            if (target == forgeMinecraft) modCompileOnly(target, rootOwner, mods.botania)
+            if (target == forgeMinecraft) {
+                modCompileOnly(target, rootOwner, mods.botania)
+                modCompileOnly(target, rootOwner, mods.geckolib)
+            }
             modImplementation(target, rootOwner, mods.klf)
             implementation.add(mods.coroutinesDebug.resolve(rootOwner))
             implementation.add(mods.coroutinesCore.resolve(rootOwner))

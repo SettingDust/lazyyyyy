@@ -37,6 +37,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
     )
 
     init {
+        registerFeature("geckolib.animations", true, "Bake GeckoLib animations on demand (Forge 1.20.1, GeckoLib 4.8.6).")
         registerFeature("entity_model_features.variables", true, "Reuse variable patterns in Entity Model Features.")
         registerFeature("entity_model_features.animation", true, "Skip absent animation tokens in Entity Model Features.")
         registerFeature("entity_model_features.arguments", true, "Scan nested function arguments directly in Entity Model Features.")

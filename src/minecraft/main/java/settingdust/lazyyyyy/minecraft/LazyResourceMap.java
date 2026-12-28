@@ -3,7 +3,7 @@ package settingdust.lazyyyyy.minecraft;
 import java.util.AbstractMap;
 import java.util.AbstractSet;
 import java.util.Iterator;
-import java.util.LinkedHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -11,7 +11,7 @@ import java.util.function.Supplier;
 
 /** A resource generation. Loading one value never locks an unrelated key. */
 public final class LazyResourceMap<K, V> extends AbstractMap<K, V> {
-    private final Map<K, Slot<V>> slots = new LinkedHashMap<>();
+    private final Map<K, Slot<V>> slots = new ConcurrentHashMap<>();
 
     public LazyResourceMap(Map<K, Supplier<V>> loaders) {
         loaders.forEach((key, loader) -> slots.put(key, new Slot<>(Objects.requireNonNull(loader), null)));
@@ -48,15 +48,20 @@ public final class LazyResourceMap<K, V> extends AbstractMap<K, V> {
         }
     }
 
-    private static <V> V resolve(Slot<V> slot) { return slot == null ? null : slot.get(); }
+    private V resolve(Object key, Slot<V> slot) {
+        if (slot == null) return null;
+        V value = slot.get();
+        if (value == null) slots.remove(key, slot);
+        return value;
+    }
 
     @Override public int size() { return slots.size(); }
-    @Override public boolean containsKey(Object key) { return slots.containsKey(key); }
-    @Override public V get(Object key) { return resolve(slots.get(key)); }
+    @Override public boolean containsKey(Object key) { return key != null && slots.containsKey(key); }
+    @Override public V get(Object key) { return key == null ? null : resolve(key, slots.get(key)); }
     @Override public Set<K> keySet() { return slots.keySet(); }
     @Override public void clear() { slots.clear(); }
-    @Override public V put(K key, V value) { return resolve(slots.put(key, new Slot<>(null, value))); }
-    @Override public V remove(Object key) { return resolve(slots.remove(key)); }
+    @Override public V put(K key, V value) { return resolve(key, slots.put(key, new Slot<>(null, Objects.requireNonNull(value)))); }
+    @Override public V remove(Object key) { return key == null ? null : resolve(key, slots.remove(key)); }
 
     @Override public Set<Entry<K, V>> entrySet() {
         return new AbstractSet<>() {
@@ -71,8 +76,8 @@ public final class LazyResourceMap<K, V> extends AbstractMap<K, V> {
                         var entry = entries.next();
                         return new Entry<>() {
                             @Override public K getKey() { return entry.getKey(); }
-                            @Override public V getValue() { return entry.getValue().get(); }
-                            @Override public V setValue(V v) { return entry.setValue(new Slot<>(null, v)).get(); }
+                            @Override public V getValue() { return resolve(entry.getKey(), entry.getValue()); }
+                            @Override public V setValue(V v) { return resolve(entry.getKey(), entry.setValue(new Slot<>(null, Objects.requireNonNull(v)))); }
                             @Override public boolean equals(Object other) {
                                 return other instanceof Entry<?, ?> e && Objects.equals(getKey(), e.getKey())
                                         && Objects.equals(getValue(), e.getValue());
