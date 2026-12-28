@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "settingdust.lazyyyyy.neoforge.mixin",
+  "plugin": "settingdust.lazyyyyy.neoforge.RenderCompatMixinPlugin211",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "render.wariumce.WariumTracerMixin",
+    "render.kubejs.KubeHighlightMixin",
+    "render.stellarview.StellarQuadMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

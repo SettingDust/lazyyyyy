@@ -309,6 +309,8 @@ cloche {
             if (game == Game.MC211) {
                 mixins.from(file("src/neoforge/minecraft/21.1/main/resources/$modId.neoforge.modernfix.mixins.json"))
                 sourceSet.resources.exclude("$modId.neoforge.modernfix.mixins.json")
+                mixins.from(file("src/neoforge/minecraft/21.1/main/resources/$modId.neoforge.1.21.1.render.mixins.json"))
+                sourceSet.resources.exclude("$modId.neoforge.1.21.1.render.mixins.json")
             }
         }
     }
