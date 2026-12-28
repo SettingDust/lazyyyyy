@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.6] - 2026-12-28
+### :sparkles: New Features
+- [`3ddb960`](https://github.com/SettingDust/lazyyyyy/commit/3ddb9603237f6bcbeaf37abc1728717d930accc0) - **cache**: resolve indexed resource values on demand *(commit by [@SettingDust](https://github.com/SettingDust))*
+- [`96d5fb5`](https://github.com/SettingDust/lazyyyyy/commit/96d5fb5edb441a6f8b6f1f35a58a6b773cd863cd) - **forge**: bake GeckoLib animation files on first access *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+### :white_check_mark: Tests
+- [`9cdf791`](https://github.com/SettingDust/lazyyyyy/commit/9cdf791d16a0fcf1e5b1739b702f0eae08af47cf) - probe GeckoLib animation baking across client reloads *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.5] - 2026-12-28
 ### :bug: Bug Fixes
 - [`8f2c287`](https://github.com/SettingDust/lazyyyyy/commit/8f2c287e2447344ece3d79cafe970a9644b8218a) - **forge**: check Mixin interface before passing reader flags *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -808,3 +817,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.16.3]: https://github.com/SettingDust/lazyyyyy/compare/0.16.2...0.16.3
 [0.16.4]: https://github.com/SettingDust/lazyyyyy/compare/0.16.3...0.16.4
 [0.16.5]: https://github.com/SettingDust/lazyyyyy/compare/0.16.4...0.16.5
+[0.16.6]: https://github.com/SettingDust/lazyyyyy/compare/0.16.5...0.16.6
