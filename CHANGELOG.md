@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.5] - 2026-12-28
+### :bug: Bug Fixes
+- [`8f2c287`](https://github.com/SettingDust/lazyyyyy/commit/8f2c287e2447344ece3d79cafe970a9644b8218a) - **forge**: check Mixin interface before passing reader flags *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.4] - 2026-12-25
 ### :bug: Bug Fixes
 - [`efb6e17`](https://github.com/SettingDust/lazyyyyy/commit/efb6e17588bdd697f2c23d2c3bd38fb8b60884e3) - **forge**: remove missing refmap reference *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -802,3 +807,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.16.2]: https://github.com/SettingDust/lazyyyyy/compare/0.16.1...0.16.2
 [0.16.3]: https://github.com/SettingDust/lazyyyyy/compare/0.16.2...0.16.3
 [0.16.4]: https://github.com/SettingDust/lazyyyyy/compare/0.16.3...0.16.4
+[0.16.5]: https://github.com/SettingDust/lazyyyyy/compare/0.16.4...0.16.5
