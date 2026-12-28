@@ -21,3 +21,13 @@ python tests/geckolib/client.py $profile $gecko --artifact $jar --eager --settin
 Each invocation creates a new `%TEMP%/geckoprobe-*` game directory, compiles and packages the tiny test mod, runs the client there, and stops it after the result or timeout. The directory printed at startup retains `console.log`, the generated probe jar, launch args and `probe.result`. Nothing is installed in the source profile.
 
 Expected before/after bake counts at startup and reload: eager `1→1`, `2→2`; deferred `0→1`, `1→2`.
+
+## Verified result
+
+On 2026-12-28, Minecraft 1.20.1 / Forge 47.4.32 / GeckoLib 4.8.6, the probe passed in all three configurations. The tested distribution was `lazyyyyy-0.16.5-1-gdf7ab77.dirty.jar` (SHA-256 `a1f24c916a4a858043998ca307869410916b2bb78c52141d1dd97431d5d08944`).
+
+| Configuration | Startup: before / after reads | Explicit reload: before / after reads |
+| --- | --- | --- |
+| Stock GeckoLib | 1 / 1 | 2 / 2 |
+| Distribution, defaults | 0 / 1 | 1 / 2 |
+| Distribution, `geckolib.animations=false` | 1 / 1 | 2 / 2 |
