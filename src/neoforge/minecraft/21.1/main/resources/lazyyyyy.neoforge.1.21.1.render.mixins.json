@@ -6,8 +6,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "render.wariumce.WariumTracerMixin",
-    "render.kubejs.KubeHighlightMixin",
-    "render.stellarview.StellarQuadMixin"
+    "render.kubejs.KubeHighlightMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

@@ -370,6 +370,11 @@ cloche {
         implementation.add(mods.mixinExtrasForge)
         runtimeOnly.add(mods.mixinSquaredForge)
     }
+    for (target in listOf(fabricTargets.getValue(Game.MC201), forgeMinecraft,
+        fabricTargets.getValue(Game.MC211), neoMods.getValue(Game.MC211))) {
+        target.sourceSet.java.srcDir("src/minecraft/stellar-view/main/java")
+        target.dependencies { modCompileOnly(target, rootOwner, mods.stellarView) }
+    }
     for (target in listOf(forgeMinecraft, neoMods.getValue(Game.MC211))) {
         target.sourceSet.java.srcDir("src/forgelike/minecraft/main/java")
         target.dependencies { compileOnly.add(mods.mixinSquaredCommon) }
@@ -394,7 +399,6 @@ cloche {
                 modCompileOnly(target, rootOwner, mods.warium)
             } else if (target == neoMods.getValue(Game.MC211)) {
                 modCompileOnly(target, rootOwner, mods.kubejs)
-                modCompileOnly(target, rootOwner, mods.stellarView)
                 modCompileOnly(target, rootOwner, mods.wariumCE)
             }
             modImplementation(target, rootOwner, mods.klf)
@@ -564,15 +568,22 @@ cloche {
 }
 
 // Compile against the shared classes from one target without starting Minecraft.
-val regression = sourceSets.create("regression") {
+val regression = sourceSets.create("regressionTest") {
     java.srcDirs("tests/lazy-resource-map", "tests/minecraft-version")
     kotlin.srcDirs("tests/renderer-async", "tests/renderer-events", "src/minecraft/test/kotlin")
     kotlin.exclude("ModernFixLayerTest.kt") // Requires external mod jars and a named client classpath.
+}
+// Compile just the standalone state machine, without adding another Minecraft target to the classpath.
+tasks.named<JavaCompile>(regression.compileJavaTaskName) {
+    source(sourceSets.named("neoforgeMinecraft211").map { it.java.matching {
+        include("settingdust/lazyyyyy/neoforge/render/HighlightFrames.java")
+    } })
 }
 dependencies {
     add(regression.implementationConfigurationName, files(sourceSets.named("fabric201").map { it.output.classesDirs }))
     add(regression.implementationConfigurationName, kotlin("stdlib"))
     add(regression.implementationConfigurationName, "junit:junit:4.13.2")
+    add(regression.implementationConfigurationName, "org.joml:joml:1.10.5")
 }
 val regressionTest = tasks.register<Test>("regressionTest") {
     group = "verification"

@@ -8,7 +8,8 @@ Lazyyyyy reduces work during Minecraft startup, resource reloads and rendering.
 - **Entity renderers** — Creates entity, block entity and player renderers on first use. Ordinary entity renderers load in the background by default.
 - **Entity Model Features (EMF)** — Reuses patterns and simplifies animation parsing during resource reloads.
 - **Forge 1.20.1** — Allocates event listener lists on demand, defers GeckoLib animation parsing and filters Warium tracer candidates.
-- **NeoForge 1.21.1** — Filters Warium CE tracer candidates, skips idle KubeJS highlight updates and culls invisible Stellar View sky layers.
+- **NeoForge 1.21.1** — Filters Warium CE tracer candidates and skips idle KubeJS highlight updates.
+- **Stellar View** — Skips off-screen sky layers on Fabric and Forge 1.20.1, and on Fabric and NeoForge 1.21.1. Culling pauses while an Iris or Oculus shader pack is active.
 
 ## Configuration
 

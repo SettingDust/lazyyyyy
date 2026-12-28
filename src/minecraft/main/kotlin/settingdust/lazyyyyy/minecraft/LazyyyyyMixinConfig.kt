@@ -40,7 +40,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         registerFeature("render.warium", true, "Filter Warium tracer candidates on Forge 1.20.1.")
         registerFeature("render.wariumce", true, "Optimize Warium CE tracer rendering on NeoForge 1.21.1.")
         registerFeature("render.kubejs", true, "Optimize KubeJS highlight rendering on NeoForge 1.21.1.")
-        registerFeature("render.stellarview", true, "Cull off-screen Stellar View texture layers synchronously on NeoForge 1.21.1.")
+        registerFeature("render.stellarview", true, "Cull off-screen Stellar View texture layers on Minecraft 1.20.1 and 1.21.1.")
         registerFeature("geckolib.animations", true, "Bake GeckoLib animations on demand (Forge 1.20.1).")
         registerFeature("entity_model_features.variables", true, "Reuse variable patterns in Entity Model Features.")
         registerFeature("entity_model_features.animation", true, "Skip absent animation tokens in Entity Model Features.")
@@ -72,6 +72,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
             true,
             "Enable lazy on-demand loading for player renderers where supported."
         )
+        readStates()
     }
 
     /**
@@ -105,10 +106,7 @@ object LazyyyyyMixinConfig : FeatureConfig {
         defaults[name] = defaultEnabled
     }
 
-    /**
-     * Load configuration from file and apply conflict detection.
-     */
-    fun load(): Map<String, Boolean> {
+    private fun readStates() {
         try {
             val loadedStates = ConfigIO.load(this)
             states.clear()
@@ -117,46 +115,23 @@ object LazyyyyyMixinConfig : FeatureConfig {
         } catch (e: IOException) {
             logger.error("Failed to load config from {}", configPath, e)
         }
-
-        // Build and cache config map
-        config = states.mapValues { (name, state) ->
-            FeatureEvaluator.isEnabled(name, states, defaults, conditions)
-        }
-
-        return config
     }
 
-    /**
-     * Check if a feature should be applied based on its name prefix.
-     * Returns true if the feature is enabled, false otherwise.
-     * Logs the disable reason if feature is disabled.
-     */
-    fun shouldApplyFeature(featureName: String): Boolean {
-        if (config.isEmpty()) load()
+    fun load(): Map<String, Boolean> {
+        readStates()
+        return states.mapValues { isFeatureEnabled(it.key) }
+    }
 
-        // Check the most specific feature first, then each enclosing package.
+    /** Use the most specific configured feature, including enclosing packages. */
+    fun shouldApplyFeature(featureName: String): Boolean {
         var configKey = featureName
-        while (configKey !in config) {
+        while (configKey !in states) {
             val separator = configKey.lastIndexOf('.')
             if (separator < 0) return true
             configKey = configKey.substring(0, separator)
         }
-        val enabled = config.getValue(configKey)
-        if (!enabled) {
-            // Check if there's a disable condition with reason
-            val condition = conditions[configKey]
-            if (condition != null && condition.condition.asBoolean) {
-                logger.info("Disabled '$featureName': ${condition.reason}")
-            } else {
-                logger.info("Disabled '$featureName' due to config")
-            }
-            return false
-        }
-
-        return true
+        return isFeatureEnabled(configKey)
     }
-
-    private var config: Map<String, Boolean> = emptyMap()
 
     override fun getDefinitions(): List<FeatureDefinition> = features
 

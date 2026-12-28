@@ -7,9 +7,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import com.google.common.collect.Iterables;
-import settingdust.lazyyyyy.neoforge.render.TracerCandidates;
+import settingdust.lazyyyyy.forgelike.minecraft.WariumTracers;
 
 public class Elapsed implements Opcodes {
+    private static final WariumTracers CANDIDATES =
+        new WariumTracers(name -> ResourceLocation.fromNamespaceAndPath("wariumce", name));
+
     public interface Decision { boolean tracer(Entity e); }
     // Lift PCs 72..161 verbatim except local slot and branch destinations.
     static Decision decision() throws Exception {
@@ -35,7 +38,7 @@ public class Elapsed implements Opcodes {
     }
     static final List<Entity> entities=new ArrayList<>(); static Decision decision; static volatile int sink;
     static double sample(boolean filter){int hits=0;long start=System.nanoTime();for(int frame=0;frame<200;frame++){
-        Iterable<Entity> input=filter?Iterables.filter(entities,TracerCandidates::matches):entities;
+        Iterable<Entity> input=filter?Iterables.filter(entities,CANDIDATES):entities;
         for(Entity e:input)if(decision.tracer(e))hits++;
     } long elapsed=System.nanoTime()-start;sink=hits;if(hits!=2000)throw new AssertionError(hits);return elapsed/200_000.;}
     public static void main(String[] args)throws Exception{decision=decision();var red=TagKey.create(Registries.ENTITY_TYPE,ResourceLocation.parse("wariumce:redtracersmall"));

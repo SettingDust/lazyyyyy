@@ -45,7 +45,17 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
         group = "maven.modrinth"; artifact = "kubejs"; version = "GDXCpKlp" // NeoForge 1.21.1, 2101.7.2-build.381
     }
     val stellarView = multiversionDependencies.create("stellarView") {
-        group = "maven.modrinth"; artifact = "stellarview"; version = "g6rSPP7e" // NeoForge 1.21.1, 0.5.3
+        group = "maven.modrinth"; artifact = "stellarview"
+        // Stellar View 0.5.3 publishes a separate artifact per loader and game version.
+        resolve(version = { loader, mc ->
+            when (loader to mc) {
+                MinecraftModLoader.fabric to Game.MC201.mc -> "Eoc7OhvS"
+                MinecraftModLoader.forge to Game.MC201.mc -> "TeocbE6L"
+                MinecraftModLoader.fabric to Game.MC211.mc -> "KXBFkVRh"
+                MinecraftModLoader.neoforge to Game.MC211.mc -> "g6rSPP7e"
+                else -> null
+            }
+        })
     }
     val botania = multiversionDependencies.create("botania") {
         group = "maven.modrinth"; artifact = "botania"

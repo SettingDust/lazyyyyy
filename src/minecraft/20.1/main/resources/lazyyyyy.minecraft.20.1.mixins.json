@@ -8,6 +8,7 @@
     "ResourceLocationMixin"
   ],
   "client": [
+    "render.stellarview.StellarQuadMixin",
     "lazy_entity_renderers.async.DispatcherAccessor",
     "lazy_entity_renderers.async.LevelRendererMixin",
     "lazy_entity_renderers.entities.compat.botania.ArmorModelsMixin",

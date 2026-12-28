@@ -16,7 +16,6 @@ import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion;
 import settingdust.lazyyyyy.minecraft.RequiresMinecraft;
 import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.neoforge.render.HighlightFrames;
-import settingdust.lazyyyyy.neoforge.render.RenderOptimizations;
 
 @RequiresMinecraft(MinecraftVersion.V1_21)
 @RequiresMod("kubejs")
@@ -37,7 +36,6 @@ abstract class KubeHighlightMixin {
 
     @Inject(method = "clearBuffers", at = @At("HEAD"), cancellable = true)
     private void lazyyyyy$begin(Minecraft mc, CallbackInfo ci) {
-        if (!RenderOptimizations.KUBEJS) return;
         // worldRender still restores the main framebuffer after this callback.
         if (lazyyyyy$frames.skipClear(lazyyyyy$active(mc))) ci.cancel();
     }
@@ -45,7 +43,7 @@ abstract class KubeHighlightMixin {
     @Inject(method = {"renderAfterEntities", "screen"}, at = @At("HEAD"))
     private void lazyyyyy$beforeDraw(CallbackInfo ci) {
         // The selection or screen may have changed after AFTER_SKY.
-        if (RenderOptimizations.KUBEJS && lazyyyyy$active(Minecraft.getInstance())) lazyyyyy$frames.invalidate();
+        if (lazyyyyy$active(Minecraft.getInstance())) lazyyyyy$frames.invalidate();
     }
 
     @Inject(method = "updateDepth", at = @At("HEAD"), cancellable = true)

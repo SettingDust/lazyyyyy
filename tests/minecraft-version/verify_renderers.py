@@ -4,6 +4,8 @@ if not __debug__:
 
 import argparse
 import json
+import subprocess
+import sys
 import tomllib
 from io import BytesIO
 from pathlib import Path
@@ -31,7 +33,6 @@ OPTIONAL_MIXINS = {
     ],
     "neoforgeMerged": [
         ("KubeHighlightMixin", "kubejs", "dev/latvian/mods/kubejs/client/highlight/HighlightRenderer"),
-        ("StellarQuadMixin", "stellarview", "net/povstalec/stellarview/client/render/space_objects/TexturedObjectRenderer"),
         ("WariumTracerMixin", "wariumce", "com/wariumce/procedures/ProjectilesTracersProcedure"),
     ],
 }
@@ -97,6 +98,16 @@ def check(jar, target):
     assert (shared in files) == (target in OPTIONAL_MIXINS), target
     if target.startswith("fabric-"):
         assert not any(name.endswith("/WariumTracerMixin.class") for name in applied), target
+    stellar = []
+    if target != "fabric-26":
+        version = "v20" if target in ("fabric-20.1", "forgeMod") else "v21"
+        stellar.append(f"settingdust/lazyyyyy/mixin/minecraft/{version}/render/stellarview/StellarQuadMixin.class")
+        stellar.extend(f"settingdust/lazyyyyy/minecraft/render/{name}.class" for name in ("SkyClip", "StellarVisibility"))
+        assert "net/povstalec/stellarview/client/render/space_objects/TexturedObjectRenderer.class" not in files, target
+    suffixes = ("/StellarQuadMixin.class", "/SkyClip.class", "/StellarVisibility.class")
+    for entries, expected in ((jar.namelist(), stellar), (applied, stellar[:1])):
+        actual = [name for name in entries if name.endswith(suffixes)]
+        assert sorted(actual) == sorted(expected), (target, actual, expected)
     for mixin, mod_id, upstream in OPTIONAL_MIXINS.get(target, []):
         matches = [name for name in applied if name.endswith(f"/{mixin}.class")]
         assert len(matches) == 1, (target, mixin, matches)
@@ -161,6 +172,8 @@ def verify(path):
                     assert mod["displayName"] == container["name"], target
                     assert mod["description"] == container["description"], target
                 check(jar, target)
+    stellar = Path(__file__).resolve().parents[1] / "stellar-view" / "verify.py"
+    subprocess.run([sys.executable, "-B", str(stellar), "--artifact", str(path), "--offline"], check=True)
     print(f"PASS {path}: {len(EXPECTED)} renderer targets")
 
 

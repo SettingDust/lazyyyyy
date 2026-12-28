@@ -1,10 +1,10 @@
-package settingdust.lazyyyyy.neoforge.render;
+package settingdust.lazyyyyy.minecraft.render;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-/** One scratch vector per render thread. Require a common outside plane. */
+/** Reuses one vector per instance. Rejects only quads entirely outside the same side plane. */
 public final class SkyClip {
     private final Vector4f point = new Vector4f();
 

@@ -13,7 +13,6 @@ assert (render/'Runner.java').exists()
 cpfile = Path('E:/Projects/Minecraft/KeepRollingCore/build/kr-bench-cp.txt')
 paths = [p for p in cpfile.read_text('utf-8-sig').strip().split(';') if Path(p).is_file()]
 shared = next((here.parents[2]/'src/forgelike').rglob('WariumTracers.java'))
-prod = next((here.parents[2]/'src/neoforge').rglob('TracerCandidates.java'))
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     out = Path(tmp)
     import zipfile
@@ -29,4 +28,4 @@ public class Registries {public static final ResourceLocation ROOT_REGISTRY_NAME
     cp=os.pathsep.join(map(str,[out,render,jar,*paths])); argfile=out/'args'
     def launch(tool,args):
         argfile.write_text('\n'.join('"'+str(a).replace('\\','/')+'"' for a in args), encoding='utf-8'); sp.run([tool,'@'+str(argfile)],cwd=out,check=True)
-    launch('javac',['-proc:none','-cp',cp,'-d',out,*sources,shared,prod,here/'Elapsed.java']); launch('java',['-Xms512m','-Xmx512m','-cp',cp,'Elapsed'])
+    launch('javac',['-proc:none','-cp',cp,'-d',out,*sources,shared,here/'Elapsed.java']); launch('java',['-Xms512m','-Xmx512m','-cp',cp,'Elapsed'])

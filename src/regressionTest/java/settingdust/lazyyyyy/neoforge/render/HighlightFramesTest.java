@@ -1,9 +1,9 @@
 package settingdust.lazyyyyy.neoforge.render;
 
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.Test;
+import static org.junit.Assert.*;
 
-class HighlightFramesTest {
+public class HighlightFramesTest {
     private final HighlightFrames frames = new HighlightFrames();
 
     private void frame(boolean active, boolean skip) {
@@ -11,7 +11,7 @@ class HighlightFramesTest {
         assertEquals(skip, frames.skipDepth());
     }
 
-    @Test void firstFrameAndResizeClearEvenWhenIdle() {
+    @Test public void firstFrameAndResizeClearEvenWhenIdle() {
         assertFalse(frames.skipDepth());
         frame(false, false);
         frame(false, true);
@@ -21,7 +21,7 @@ class HighlightFramesTest {
         frame(false, true);
     }
 
-    @Test void clearOnceAfterLastHighlight() {
+    @Test public void clearOnceAfterLastHighlight() {
         frame(false, false);
         frame(false, true);
         frame(true, false);
@@ -30,7 +30,7 @@ class HighlightFramesTest {
         frame(false, true);
     }
 
-    @Test void selectionBetweenSkyAndEntityPassRestoresDepthAndNextClear() {
+    @Test public void selectionBetweenSkyAndEntityPassRestoresDepthAndNextClear() {
         frame(false, false);
         assertTrue(frames.skipClear(false));
         frames.invalidate();

@@ -14,10 +14,6 @@ open class LazyyyyyMixinPlugin : ConditionalMixinPlugin() {
     lateinit var mixinPackage: String
         private set
 
-    init {
-        LazyyyyyMixinConfig.load()
-    }
-
     override fun onLoad(mixinPackage: String) {
         this.mixinPackage = mixinPackage
     }
