@@ -26,14 +26,16 @@ RTX 4060, 854×480, fixed midnight, 74–75 loaded entities including 66 station
 
 After 75 seconds of warm-up, the test cycled through all four switch combinations for six rounds, discarding the first second of each six-second block. The first round's both-off block had just six frames, so the table uses the remaining five complete rounds (7,720 frames). Each optimization had a lower median in all 10 same-round comparisons with the other switch held fixed. Including the first round (8,349 frames), the medians were 110.6 → 27.6 µs for Warium and 245.8 → 2.0 µs for KubeJS. Window focus changed during the run. [Recalculate the table](benchmarks/render-compat/client-timing/README.md).
 
-**Stellar View 0.5.3: synchronous per-layer culling.** In a separate fixed-camera run, culling reduced submitted sky layers from 88 to 4 per frame. Only this per-layer mode (`CULL`) is enabled by default. `OFF` leaves Stellar View rendering enabled and disables Lazyyyyy's culling.
+**Stellar View 0.5.3 synchronous per-layer culling.** On NeoForge 1.21.1 this runs by default. To disable it, set `render.stellarview=false` in `config/lazyyyyy.mixins.properties` and restart. Existing explicit overrides take precedence. In a separate fixed-camera run, the same night sky went from 88 submitted layers per frame with culling disabled (`OFF`) to 4 with culling enabled (`CULL`).
 
 | Render-thread method | OFF median | CULL median | OFF P95 | CULL P95 |
 | --- | ---: | ---: | ---: | ---: |
 | `ViewCenter.renderSkyObjectsFrom` | 997.35 µs | 580.30 µs | 1,606.20 µs | 911.40 µs |
 | `ViewCenter.renderSky` (includes the row above) | 1,095.80 µs | 667.55 µs | 1,770.80 µs | 1,043.50 µs |
 
-Eight rounds sampled 240 frames per mode per round, excluding warm-up: 7,680 frames across four modes, 1,920 per mode. Both method medians were lower with `CULL` in **8/8 rounds**. The median within-round reductions were 39.74% for sky objects and 36.93% for the whole sky pass. The other two modes (`BODY`, `SOLO`) were experimental comparisons, not shipped modes. Other clients were running during capture. These nested method timings must not be added together or interpreted as GPU time or an FPS gain. [Recalculate all four modes](benchmarks/render-compat/stellar-view/report.py) with `python benchmarks/render-compat/stellar-view/report.py`.
+After warm-up, eight rounds sampled 240 frames per mode per round (1,920 per mode, 7,680 total). Both method medians were lower with `CULL` in **8/8 rounds**. The median within-round reduction was 39.74% for sky objects and 36.93% for the whole sky pass. The two timings overlap and measure render-thread time. GPU time and FPS gains cannot be inferred from them. Another Minecraft client was running during capture.
+
+The benchmark also includes two retired experiments (`BODY` and `SOLO`). [Recalculate the results](benchmarks/render-compat/stellar-view/report.py) from the repository root with `python benchmarks/render-compat/stellar-view/report.py`.
 
 <details>
 <summary>Warium CE 1.0.4: tracer filtering</summary>
