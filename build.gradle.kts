@@ -32,6 +32,10 @@ group = "settingdust.lazyyyyy"
 base { archivesName.set(providers.gradleProperty("archive_name")) }
 
 repositories {
+    exclusiveContent {
+        forRepository { maven("https://www.cursemaven.com") }
+        filter { includeModule("curse.maven", "warium-ce-1708102") }
+    }
     maven("https://ldtteam.jfrog.io/artifactory/modding/") {
         content { includeModule("com.ldtteam", "structurize") }
     }
@@ -387,6 +391,11 @@ cloche {
             if (target == forgeMinecraft) {
                 modCompileOnly(target, rootOwner, mods.botania)
                 modCompileOnly(target, rootOwner, mods.geckolib)
+                modCompileOnly(target, rootOwner, mods.warium)
+            } else if (target == neoMods.getValue(Game.MC211)) {
+                modCompileOnly(target, rootOwner, mods.kubejs)
+                modCompileOnly(target, rootOwner, mods.stellarView)
+                modCompileOnly(target, rootOwner, mods.wariumCE)
             }
             modImplementation(target, rootOwner, mods.klf)
             implementation.add(mods.coroutinesDebug.resolve(rootOwner))

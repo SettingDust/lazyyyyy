@@ -20,9 +20,9 @@ ops = {int(n): (op, args) for n, op, args in re.findall(r'^\s*(\d+): (\w+)([^\n]
 assert 'entitiesForRendering' in ops[40][1] and 'getBlockState' in ops[1394][1] and ops[1696][0] == 'goto'
 pcs = sorted(ops)
 nextpc = dict(zip(pcs, pcs[1:]))
-source = next((ROOT / 'src/neoforge').rglob('TracerCandidates.java')).read_text()
-keys = dict(re.findall(r'(\w+) = tag\("(\w+)"\)', source))
-expr = re.search(r'return (type\.is\(RED\).*?);', source, re.S).group(1)
+source = next((ROOT / 'src/forgelike').rglob('WariumTracers.java')).read_text()
+keys = dict(re.findall(r'(\w+) = TagKey\.create\(Registries\.ENTITY_TYPE, id\.apply\("(\w+)"\)\)', source))
+expr = re.search(r'return (type\.is\(red\).*?);', source, re.S).group(1)
 order = [keys[re.fullmatch(r'type\.is\((\w+)\)', term.strip())[1]] for term in expr.split('||')]
 assert set(order) == set(re.findall(r'// String wariumce:(\w+)', body))
 

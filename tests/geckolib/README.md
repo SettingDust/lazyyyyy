@@ -1,5 +1,7 @@
 # GeckoLib client integration probe
 
+For a quick compatibility check, run `python tests/geckolib/verify_target.py <jar> [<jar> ...]` with a JDK on PATH. It checks the animation loading and publication sites using `javap`. The client probe below also verifies the timing of the bake across reloads.
+
 The test mod contributes one valid, otherwise unused animation. Its required client mixin counts calls to GeckoLib's typed `BakedAnimationsAdapter.deserialize` only when the adapter receives that animation's unique name. This observes baking directly in both stock and optimized paths, independent of their resource-reading methods. It does not measure file I/O or startup time.
 
 On a client tick after the initial loading overlay closes, the probe checks that `containsKey` recognizes the fixture, measures the count, looks up the animation twice, and verifies its name and object identity. It requests a full client resource reload, waits for its future, and repeats the checks, requiring a new baked object. Counts are cumulative.

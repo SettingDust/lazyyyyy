@@ -7,8 +7,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.minecraft.lazy_entity_renderers.RendererConstruction;
 
+@RequiresMod("modernfix")
 @Mixin(value = LivingEntityRenderer.class, priority = 1100)
 abstract class LivingEntityRendererMixin {
     // Runs before subclass constructors install their layers.

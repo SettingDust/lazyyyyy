@@ -2,17 +2,21 @@ package settingdust.lazyyyyy.neoforge.mixin.render.stellarview;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.povstalec.stellarview.client.render.space_objects.TexturedObjectRenderer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion;
+import settingdust.lazyyyyy.minecraft.RequiresMinecraft;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.neoforge.render.StellarVisibility;
 
-@Pseudo
-@Mixin(targets = "net.povstalec.stellarview.client.render.space_objects.TexturedObjectRenderer", remap = false)
+@RequiresMinecraft(MinecraftVersion.V1_21)
+@RequiresMod("stellarview")
+@Mixin(value = TexturedObjectRenderer.class, remap = false)
 abstract class StellarQuadMixin {
     @Inject(method = "renderOnSphere", require = 0, allow = 1, cancellable = true,
         at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/Tesselator;begin(Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;Lcom/mojang/blaze3d/vertex/VertexFormat;)Lcom/mojang/blaze3d/vertex/BufferBuilder;"))

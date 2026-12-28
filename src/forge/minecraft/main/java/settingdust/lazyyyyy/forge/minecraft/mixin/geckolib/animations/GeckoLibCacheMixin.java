@@ -6,14 +6,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion;
 import settingdust.lazyyyyy.minecraft.LazyResourceMap;
+import settingdust.lazyyyyy.minecraft.RequiresMinecraft;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import software.bernie.geckolib.GeckoLib;
 import software.bernie.geckolib.GeckoLibException;
+import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.loading.FileLoader;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 import software.bernie.geckolib.util.JsonUtil;
@@ -25,8 +28,9 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-@Pseudo
-@Mixin(targets = "software.bernie.geckolib.cache.GeckoLibCache", remap = false)
+@RequiresMinecraft(MinecraftVersion.V1_20_1)
+@RequiresMod("geckolib")
+@Mixin(value = GeckoLibCache.class, remap = false)
 abstract class GeckoLibCacheMixin {
     @Shadow
     private static <T> CompletableFuture<Void> loadResources(Executor executor, ResourceManager manager,

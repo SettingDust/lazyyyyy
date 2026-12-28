@@ -2,7 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "settingdust.lazyyyyy.neoforge.mixin",
-  "plugin": "settingdust.lazyyyyy.neoforge.RenderCompatMixinPlugin211",
+  "plugin": "settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "client": [
     "render.wariumce.WariumTracerMixin",

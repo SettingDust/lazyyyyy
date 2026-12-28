@@ -1,22 +1,26 @@
 package settingdust.lazyyyyy.neoforge.mixin.render.kubejs;
 
+import dev.latvian.mods.kubejs.client.highlight.HighlightRenderer;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import settingdust.lazyyyyy.bootstrap.util.MinecraftVersion;
+import settingdust.lazyyyyy.minecraft.RequiresMinecraft;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.neoforge.render.HighlightFrames;
 import settingdust.lazyyyyy.neoforge.render.RenderOptimizations;
 
-@Pseudo
-@Mixin(targets = "dev.latvian.mods.kubejs.client.highlight.HighlightRenderer", remap = false)
+@RequiresMinecraft(MinecraftVersion.V1_21)
+@RequiresMod("kubejs")
+@Mixin(value = HighlightRenderer.class, remap = false)
 abstract class KubeHighlightMixin {
     @Shadow @Final public Long2IntMap highlightedBlocks;
     @Shadow @Final public Reference2IntMap<Entity> highlightedEntities;

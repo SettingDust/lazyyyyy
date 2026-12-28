@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "settingdust.lazyyyyy.forge.minecraft.mixin",
   "compatibilityLevel": "JAVA_17",
-  "plugin": "settingdust.lazyyyyy.forge.minecraft.ForgeMixinPlugin",
+  "plugin": "settingdust.lazyyyyy.minecraft.LazyyyyyMixinPlugin",
   "mixinextras": {
     "minVersion": "0.5.0"
   },
@@ -11,6 +11,7 @@
     "redundant_list_resources.DelegatingPackResourcesMixin"
   ],
   "client": [
+    "render.warium.WariumTracerMixin",
     "geckolib.animations.GeckoLibCacheMixin",
     "lazy_entity_renderers.block_entities.compat.structurize.BlockEntityRenderDispatcherAccessor",
     "lazy_entity_renderers.block_entities.compat.structurize.BlockEntityRenderDispatcherMixin",

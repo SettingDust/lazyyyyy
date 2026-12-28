@@ -4,9 +4,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.minecraft.entity_model_features.EntityModelFeatures;
 import traben.entity_model_features.models.animation.math.variables.factories.ModelPartVariableFactory;
 
+@RequiresMod("entity_model_features")
 @Mixin(value = ModelPartVariableFactory.class, remap = false)
 abstract class ModelPartVariableMixin {
     @WrapOperation(method = "createsThisVariable(Ljava/lang/String;)Z", require = 0, allow = 1,

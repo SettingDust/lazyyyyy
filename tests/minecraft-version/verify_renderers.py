@@ -24,6 +24,22 @@ MIXINS = {
     "26.2": ["v26/async/LevelExtractorMixin"],
     "26.4": ["v264/EntityRenderersMixin", "v264/BlockEntityRenderersMixin"],
 }
+OPTIONAL_MIXINS = {
+    "forgeMod": [
+        ("GeckoLibCacheMixin", "geckolib", "software/bernie/geckolib/cache/GeckoLibCache"),
+        ("WariumTracerMixin", "crusty_chunks", "net/mcreator/crustychunks/procedures/ProjectilesTracersProcedure"),
+    ],
+    "neoforgeMerged": [
+        ("KubeHighlightMixin", "kubejs", "dev/latvian/mods/kubejs/client/highlight/HighlightRenderer"),
+        ("StellarQuadMixin", "stellarview", "net/povstalec/stellarview/client/render/space_objects/TexturedObjectRenderer"),
+        ("WariumTracerMixin", "wariumce", "com/wariumce/procedures/ProjectilesTracersProcedure"),
+    ],
+}
+
+
+def utf8_constant(text):
+    value = text.encode("ascii")
+    return b"\x01" + len(value).to_bytes(2, "big") + value
 
 
 def registrations(jar, target):
@@ -77,6 +93,20 @@ def check(jar, target):
         for name in data.get("client", []) + data.get("mixins", []):
             applied.append((data["package"] + "." + name).replace(".", "/") + ".class")
     assert not set(applied) - files, (target, set(applied) - files)
+    shared = "settingdust/lazyyyyy/forgelike/minecraft/WariumTracers.class"
+    assert (shared in files) == (target in OPTIONAL_MIXINS), target
+    if target.startswith("fabric-"):
+        assert not any(name.endswith("/WariumTracerMixin.class") for name in applied), target
+    for mixin, mod_id, upstream in OPTIONAL_MIXINS.get(target, []):
+        matches = [name for name in applied if name.endswith(f"/{mixin}.class")]
+        assert len(matches) == 1, (target, mixin, matches)
+        data = jar.read(matches[0])
+        for text in ("Lsettingdust/lazyyyyy/minecraft/RequiresMod;", mod_id,
+                     "Lsettingdust/lazyyyyy/minecraft/RequiresMinecraft;", f"L{upstream};"):
+            assert utf8_constant(text) in data, (target, mixin, text)
+        assert utf8_constant("Lorg/spongepowered/asm/mixin/Pseudo;") not in data, (target, mixin)
+        assert utf8_constant(upstream.replace("/", ".")) not in data, (target, mixin)
+        assert upstream + ".class" not in files, (target, upstream)
     reload_hook = "settingdust/lazyyyyy/mixin/minecraft/lazy_entity_renderers/ReloadableResourceManagerMixin.class"
     assert applied.count(reload_hook) == 1, (target, reload_hook)
     for tag in {"26", *MIXINS}:

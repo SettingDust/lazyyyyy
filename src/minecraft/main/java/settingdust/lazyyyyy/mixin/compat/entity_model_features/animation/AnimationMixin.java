@@ -9,8 +9,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import traben.entity_model_features.models.jem_objects.EMFJemData;
 
+@RequiresMod("entity_model_features")
 @Mixin(value = EMFJemData.class, remap = false)
 abstract class AnimationMixin {
     @Definition(id = "THIS", field = "Ltraben/entity_model_features/models/jem_objects/EMFJemData;THIS:Ljava/util/regex/Pattern;")

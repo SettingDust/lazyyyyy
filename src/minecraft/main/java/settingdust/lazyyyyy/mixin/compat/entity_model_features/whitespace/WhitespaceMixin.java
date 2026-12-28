@@ -9,9 +9,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 import settingdust.lazyyyyy.minecraft.entity_model_features.EntityModelFeatures;
 import traben.entity_model_features.models.jem_objects.EMFJemData;
 
+@RequiresMod("entity_model_features")
 @Mixin(value = EMFJemData.class, remap = false)
 abstract class WhitespaceMixin {
     @Definition(id = "WHITESPACE", field = "Ltraben/entity_model_features/models/jem_objects/EMFJemData;WHITESPACE:Ljava/util/regex/Pattern;")

@@ -7,3 +7,9 @@
 - `python tests/verify_bootstrap.py` 单独运行 SPI 和 Mixin 资源回退测试。两项测试共用一次编译和最小接口桩，分别在独立 JVM 中运行。真实 Mixin 版本的字节码验证见 [Faster Mixin](faster-mixin/README.md)。
 
 依赖断言的 Python 检查会拒绝 `-O` 或启用优化的 `PYTHONOPTIMIZE`。上述检查均不启动 Minecraft 客户端。
+
+## Forge Warium
+
+用 `python tests/warium/verify.py <Warium.jar>` 检查原版 Warium 的实体遍历、曳光标签及炮弹和子弹入水分支。需要 JDK 17+ 的 `javap`。
+
+要确认实际注入，可在 Forge 1.20.1 测试实例中安装 Warium 和本次构建，添加 JVM 参数 `-Dmixin.debug.export=true -Dmixin.debug.export.filter=net.mcreator.crustychunks.procedures.ProjectilesTracersProcedure`。启动后，给上面的命令追加 `--export <游戏目录>/.mixin.out/class/net/mcreator/crustychunks/procedures/ProjectilesTracersProcedure.class`。检查会确认过滤调用位于获取实体和创建迭代器之间。

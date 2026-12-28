@@ -37,10 +37,11 @@ object LazyyyyyMixinConfig : FeatureConfig {
     )
 
     init {
+        registerFeature("render.warium", true, "Filter Warium tracer candidates on Forge 1.20.1.")
         registerFeature("render.wariumce", true, "Optimize Warium CE tracer rendering on NeoForge 1.21.1.")
         registerFeature("render.kubejs", true, "Optimize KubeJS highlight rendering on NeoForge 1.21.1.")
         registerFeature("render.stellarview", true, "Cull off-screen Stellar View texture layers synchronously on NeoForge 1.21.1.")
-        registerFeature("geckolib.animations", true, "Bake GeckoLib animations on demand (Forge 1.20.1, GeckoLib 4.8.6).")
+        registerFeature("geckolib.animations", true, "Bake GeckoLib animations on demand (Forge 1.20.1).")
         registerFeature("entity_model_features.variables", true, "Reuse variable patterns in Entity Model Features.")
         registerFeature("entity_model_features.animation", true, "Skip absent animation tokens in Entity Model Features.")
         registerFeature("entity_model_features.arguments", true, "Scan nested function arguments directly in Entity Model Features.")

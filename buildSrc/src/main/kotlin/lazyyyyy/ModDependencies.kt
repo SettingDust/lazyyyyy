@@ -35,6 +35,18 @@ class ModDependencies(private val project: Project, multiversionDependencies: Mu
     val geckolib = multiversionDependencies.create("geckolib") {
         group = "maven.modrinth"; artifact = "geckolib"; version = "l8N3pwg6" // Forge 1.20.1, 4.8.6
     }
+    val warium = multiversionDependencies.create("warium") {
+        group = "maven.modrinth"; artifact = "warium"; version = "IEr2tkzA" // Forge 1.20.1, 1.3.12
+    }
+    val wariumCE = multiversionDependencies.create("wariumCE") {
+        group = "curse.maven"; artifact = "warium-ce-1708102"; version = "9125356" // NeoForge 1.21.1, 1.0.4
+    }
+    val kubejs = multiversionDependencies.create("kubejs") {
+        group = "maven.modrinth"; artifact = "kubejs"; version = "GDXCpKlp" // NeoForge 1.21.1, 2101.7.2-build.381
+    }
+    val stellarView = multiversionDependencies.create("stellarView") {
+        group = "maven.modrinth"; artifact = "stellarview"; version = "g6rSPP7e" // NeoForge 1.21.1, 0.5.3
+    }
     val botania = multiversionDependencies.create("botania") {
         group = "maven.modrinth"; artifact = "botania"
         resolve(version = { loader, mc -> if (mc == "1.20.1") "1.20.1-456-${loader.name}" else null })

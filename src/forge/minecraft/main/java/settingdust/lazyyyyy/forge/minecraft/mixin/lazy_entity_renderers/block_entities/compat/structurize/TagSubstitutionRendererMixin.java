@@ -11,7 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import settingdust.lazyyyyy.forge.minecraft.StructurizeRenderer;
+import settingdust.lazyyyyy.minecraft.RequiresMod;
 
+@RequiresMod("structurize")
 @Mixin(value = TagSubstitutionRenderer.class, remap = false)
 abstract class TagSubstitutionRendererMixin {
     @Shadow private static TagSubstitutionRenderer INSTANCE;
