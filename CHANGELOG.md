@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.16.8] - 2026-12-28
+### :bug: Bug Fixes
+- [`bb755a8`](https://github.com/SettingDust/lazyyyyy/commit/bb755a829f08c3f4b502ffb093fd240cffb89962) - retire stale renderer tables and preserve lazy resource loading *(commit by [@SettingDust](https://github.com/SettingDust))*
+
+
 ## [0.16.7] - 2026-12-28
 ### :sparkles: New Features
 - [`d72730e`](https://github.com/SettingDust/lazyyyyy/commit/d72730e8f4fb14a1b7efd6fd0a3b234997ef7590) - **neoforge**: skip redundant tracer, highlight and sky rendering work *(commit by [@SettingDust](https://github.com/SettingDust))*
@@ -824,3 +829,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [0.16.5]: https://github.com/SettingDust/lazyyyyy/compare/0.16.4...0.16.5
 [0.16.6]: https://github.com/SettingDust/lazyyyyy/compare/0.16.5...0.16.6
 [0.16.7]: https://github.com/SettingDust/lazyyyyy/compare/0.16.6...0.16.7
+[0.16.8]: https://github.com/SettingDust/lazyyyyy/compare/0.16.7...0.16.8
